@@ -45,8 +45,9 @@ export default function AppSidebar() {
         <SidebarMenu>
           {navItems.map((item) => (
             <SidebarMenuItem key={item.href}>
-              <Link href={item.href}>
+              <Link href={item.href} passHref legacyBehavior>
                 <SidebarMenuButton
+                  as="a"
                   isActive={pathname === item.href}
                   tooltip={item.label}
                 >
@@ -69,8 +70,8 @@ export default function AppSidebar() {
               </SidebarTrigger>
             </SidebarMenuItem>
           <SidebarMenuItem>
-             <Link href="/logout">
-                <SidebarMenuButton tooltip="Sair">
+             <Link href="/logout" passHref legacyBehavior>
+                <SidebarMenuButton as="a" tooltip="Sair">
                     <LogOut />
                     <span>Sair</span>
                 </SidebarMenuButton>
