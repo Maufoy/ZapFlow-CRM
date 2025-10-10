@@ -157,6 +157,7 @@ function IntegrationsTab() {
   const { toast } = useToast();
   const [isWhatsappConnected, setIsWhatsappConnected] = useState(false);
   const [qrCode, setQrCode] = useState<string | null>(null);
+  const [qrError, setQrError] = useState<string | null>(null);
   const [isLoadingQr, setIsLoadingQr] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -174,8 +175,10 @@ function IntegrationsTab() {
     stopPolling(); // Garante que não haja múltiplos polls rodando
 
     pollingIntervalRef.current = setInterval(async () => {
+      console.log("Polling for WhatsApp status...");
       const statusResult = await getWhatsappInstanceStatus({});
       if (statusResult.state === 'open') {
+        console.log("Status is 'open'. Connected!");
         setIsWhatsappConnected(true);
         setIsConnecting(false);
         setQrCode(null);
@@ -186,9 +189,13 @@ function IntegrationsTab() {
           description: 'Sua conta do WhatsApp foi conectada com sucesso.',
         });
       } else if (statusResult.error) {
-         console.error("Erro no polling:", statusResult.error);
-         // Opcional: parar em caso de erro
-         // stopPolling();
+         console.error("Erro no polling de status:", statusResult.error);
+         // Opcional: parar em caso de erro dependendo do erro
+         if (statusResult.error.includes('Instância não encontrada')) {
+            stopPolling();
+            setQrError('A instância configurada não foi encontrada. Verifique o nome da instância no arquivo .env.');
+            setIsConnecting(false);
+         }
       }
     }, 5000); // Verifica a cada 5 segundos
   }, [stopPolling, toast]);
@@ -197,21 +204,28 @@ function IntegrationsTab() {
   const fetchQrCode = useCallback(async () => {
     setIsLoadingQr(true);
     setQrCode(null);
+    setQrError(null);
     setIsConnecting(false);
     try {
+      console.log("Fetching QR code...");
       const result = await getWhatsappConnectionQrCode({});
       if (result.base64) {
+        console.log("QR code received.");
         setQrCode(`data:image/png;base64,${result.base64}`);
         setIsConnecting(true);
         startPolling(); // Inicia a verificação do status
       } else {
-        toast({ variant: 'destructive', title: 'Erro ao Gerar QR Code', description: result.error || 'Não foi possível obter o QR Code. A instância já pode estar conectada.' });
-        setIsDialogOpen(false);
+        console.error("Erro ao gerar QR Code:", result.error);
+        const errorMessage = result.error || 'Não foi possível obter o QR Code. Verifique as configurações e tente novamente.';
+        setQrError(errorMessage);
+        toast({ variant: 'destructive', title: 'Erro ao Gerar QR Code', description: errorMessage });
+        // Não fechar o dialog automaticamente para o usuário ver o erro
       }
-    } catch (error) {
-      console.error(error);
-      toast({ variant: 'destructive', title: 'Erro de API', description: 'Não foi possível conectar à Evolution API.' });
-      setIsDialogOpen(false);
+    } catch (error: any) {
+      console.error("Erro catastrófico na API:", error);
+      const errorMessage = error.message || 'Não foi possível conectar à Evolution API.';
+      setQrError(errorMessage);
+      toast({ variant: 'destructive', title: 'Erro de API', description: errorMessage });
     } finally {
       setIsLoadingQr(false);
     }
@@ -250,9 +264,11 @@ function IntegrationsTab() {
     };
   }, [stopPolling]);
   
-  const handleDialogClose = () => {
-    setIsDialogOpen(false);
-    stopPolling();
+  const handleDialogChange = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (!open) {
+      stopPolling();
+    }
   }
 
 
@@ -280,11 +296,11 @@ function IntegrationsTab() {
             {isWhatsappConnected ? (
                 <Button variant="destructive" onClick={handleDisconnectWhatsapp}>Desconectar</Button>
             ) : (
-                <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <AlertDialog open={isDialogOpen} onOpenChange={handleDialogChange}>
                   <AlertDialogTrigger asChild>
                     <Button onClick={handleConnectClick}>Conectar</Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent onEscapeKeyDown={handleDialogClose}>
+                  <AlertDialogContent>
                     <AlertDialogHeader>
                       <AlertDialogTitle>Conectar ao WhatsApp</AlertDialogTitle>
                       <AlertDialogDescription>
@@ -301,15 +317,15 @@ function IntegrationsTab() {
                                 height={256}
                             />
                         )}
-                        {!qrCode && !isLoadingQr && (
-                            <div className="text-center text-muted-foreground">
-                                <p>Não foi possível carregar o QR Code.</p>
-                                <p>Verifique as configurações da API e se a instância já está conectada.</p>
+                        {qrError && !isLoadingQr && (
+                            <div className="text-center text-destructive">
+                                <p className="font-semibold">Erro ao carregar o QR Code</p>
+                                <p className="text-xs mt-2">{qrError}</p>
                             </div>
                         )}
                     </div>
                     <AlertDialogFooter>
-                      <Button variant="outline" onClick={handleDialogClose}>Cancelar</Button>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
                        {isConnecting && (
                         <Button disabled>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />

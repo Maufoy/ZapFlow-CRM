@@ -46,20 +46,21 @@ const getWhatsappQrFlow = ai.defineFlow(
     outputSchema: GetWhatsappQrOutputSchema,
   },
   async (input) => {
-    if (!apiUrl) throw new Error('A variável de ambiente EVOLUTION_API_URL não está definida.');
+    if (!apiUrl || !apiKey) throw new Error('As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas.');
     
     const connectUrl = `${apiUrl}/instance/connect/${instanceName}`;
 
     try {
       const response = await fetch(connectUrl, {
         method: 'GET',
-        headers: { 'apikey': apiKey || '' },
+        headers: { 'apikey': apiKey },
       });
 
-      const responseData = await response.json();
+      // A resposta pode não ser JSON em todos os casos de erro, então tratamos isso
+      const responseData = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        console.error('Erro da API Evolution (QR Code):', responseData);
+        console.error('Erro da API Evolution (QR Code) - Status:', response.status, 'Resposta:', responseData);
         // Verifica se a instância já está conectada
         if (responseData.error?.includes("Instance already connected")) {
             return { error: 'A instância já está conectada.' };
@@ -79,8 +80,9 @@ const getWhatsappQrFlow = ai.defineFlow(
         return { error: 'Não foi possível obter o QR code. Verifique o status da instância.' };
       }
     } catch (error: any) {
+      // Este log é CRUCIAL para diagnosticar o 'fetch failed'
       console.error('Erro detalhado ao conectar-se à API Evolution (QR Code):', error);
-      return { error: error.message || 'Erro desconhecido ao obter QR Code. Verifique o console para detalhes.' };
+      return { error: error.message || 'Erro desconhecido ao obter QR Code. Verifique o console do servidor para detalhes.' };
     }
   }
 );
@@ -94,17 +96,18 @@ const getWhatsappStatusFlow = ai.defineFlow(
     outputSchema: GetWhatsappStatusOutputSchema,
   },
 async () => {
-    if (!apiUrl) throw new Error('A variável de ambiente EVOLUTION_API_URL não está definida.');
+    if (!apiUrl || !apiKey) throw new Error('As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas.');
 
+    // A API para buscar uma instância específica é diferente
     const statusUrl = `${apiUrl}/instance/fetchInstances/${instanceName}`;
 
     try {
       const response = await fetch(statusUrl, {
         method: 'GET',
-        headers: { 'apikey': apiKey || '' },
+        headers: { 'apikey': apiKey },
       });
 
-       const data = await response.json();
+       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         console.error('Erro da API Evolution (Status):', data);
@@ -115,7 +118,7 @@ async () => {
       if (data && data.instance && data.instance.state) {
         return { state: data.instance.state };
       } else {
-        // Caso a instância não exista, a API retorna um array vazio.
+        // Caso a instância não exista, a API retorna um array vazio ou um objeto de erro.
         if (Array.isArray(data) && data.length === 0) {
             return { error: 'Instância não encontrada.' };
         }
