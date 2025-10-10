@@ -1,7 +1,7 @@
 export const COMPANY = {
   id: "fisk-macapa",
-  name: "Fisk Macapá",
-  logoUrl: "/brand/fisk-logo.png",
-  primary: "#DD282E", // Red from Fisk logo
-  domainLabel: "fisk.darccrm.app"
+  name: "ZapFlow",
+  logoUrl: "",
+  primary: "#3B82F6", // Blue-500
+  domainLabel: "zapflow.darccrm.app"
 };
