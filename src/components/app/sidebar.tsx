@@ -54,10 +54,10 @@ function NavItem({ item }: { item: typeof navItems[0] }) {
         return (
             <Tooltip>
                 <TooltipTrigger asChild>
-                    <Link href={item.href} legacyBehavior={false}>
-                        <SidebarMenuButton as="a" isActive={isActive}>
-                            {buttonContent}
-                        </SidebarMenuButton>
+                    <Link href={item.href}>
+                      <SidebarMenuButton isActive={isActive} as="a">
+                        {buttonContent}
+                      </SidebarMenuButton>
                     </Link>
                 </TooltipTrigger>
                 <TooltipContent side="right" align="center">
@@ -68,10 +68,10 @@ function NavItem({ item }: { item: typeof navItems[0] }) {
     }
 
     return (
-        <Link href={item.href} legacyBehavior={false}>
-            <SidebarMenuButton as="a" isActive={isActive}>
-                {buttonContent}
-            </SidebarMenuButton>
+        <Link href={item.href}>
+          <SidebarMenuButton isActive={isActive} as="a">
+            {buttonContent}
+          </SidebarMenuButton>
         </Link>
     );
 }
@@ -95,7 +95,7 @@ export default function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
            <SidebarMenuItem>
-              <SidebarTrigger asChild>
+              <SidebarTrigger>
                 <SidebarMenuButton tooltip="Recolher">
                   <PanelLeft />
                   <span>Recolher</span>
@@ -103,7 +103,7 @@ export default function AppSidebar() {
               </SidebarTrigger>
             </SidebarMenuItem>
           <SidebarMenuItem>
-             <Link href="/logout" legacyBehavior={false}>
+             <Link href="/logout">
                 <SidebarMenuButton as="a" tooltip="Sair">
                     <LogOut />
                     <span>Sair</span>
