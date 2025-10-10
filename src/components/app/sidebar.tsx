@@ -9,7 +9,13 @@ import {
   SidebarMenuButton,
   SidebarFooter,
   SidebarTrigger,
+  useSidebar,
 } from '@/components/ui/sidebar';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import {
   LayoutDashboard,
   Inbox,
@@ -32,9 +38,45 @@ const navItems = [
   { href: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
 
-export default function AppSidebar() {
-  const pathname = usePathname();
+function NavItem({ item }: { item: typeof navItems[0] }) {
+    const pathname = usePathname();
+    const { state, isMobile } = useSidebar();
+    const isActive = pathname === item.href;
 
+    const buttonContent = (
+        <>
+            <item.icon />
+            <span>{item.label}</span>
+        </>
+    );
+
+    if (state === 'collapsed' && !isMobile) {
+        return (
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <Link href={item.href} legacyBehavior={false}>
+                        <SidebarMenuButton as="a" isActive={isActive}>
+                            {buttonContent}
+                        </SidebarMenuButton>
+                    </Link>
+                </TooltipTrigger>
+                <TooltipContent side="right" align="center">
+                    {item.label}
+                </TooltipContent>
+            </Tooltip>
+        );
+    }
+
+    return (
+        <Link href={item.href} legacyBehavior={false}>
+            <SidebarMenuButton as="a" isActive={isActive}>
+                {buttonContent}
+            </SidebarMenuButton>
+        </Link>
+    );
+}
+
+export default function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="flex items-center justify-between">
@@ -45,17 +87,7 @@ export default function AppSidebar() {
         <SidebarMenu>
           {navItems.map((item) => (
             <SidebarMenuItem key={item.href}>
-              <Link href={item.href}>
-                <SidebarMenuButton
-                  as="a"
-                  isActive={pathname === item.href}
-                  tooltip={item.label}
-                  href={item.href}
-                >
-                  <item.icon />
-                  <span>{item.label}</span>
-                </SidebarMenuButton>
-              </Link>
+                <NavItem item={item} />
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
@@ -71,8 +103,8 @@ export default function AppSidebar() {
               </SidebarTrigger>
             </SidebarMenuItem>
           <SidebarMenuItem>
-             <Link href="/logout">
-                <SidebarMenuButton as="a" tooltip="Sair" href="/logout">
+             <Link href="/logout" legacyBehavior={false}>
+                <SidebarMenuButton as="a" tooltip="Sair">
                     <LogOut />
                     <span>Sair</span>
                 </SidebarMenuButton>
