@@ -13,8 +13,8 @@ import { useState, useEffect } from 'react';
 export default function LoginPage() {
   const { login, user, isAuthLoading } = useAuth();
   const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('a.alfaia@yahoo.com');
+  const [password, setPassword] = useState('Genshin@217416');
 
   useEffect(() => {
     if (!isAuthLoading && user) {
@@ -51,8 +51,6 @@ export default function LoginPage() {
                   required 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  // Demo user
-                  defaultValue="carlos@example.com"
                 />
               </div>
               <div className="grid gap-2">
@@ -68,8 +66,6 @@ export default function LoginPage() {
                   required 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                   // Demo user pass
-                  defaultValue="password"
                 />
               </div>
               <Button type="submit" className="w-full">
