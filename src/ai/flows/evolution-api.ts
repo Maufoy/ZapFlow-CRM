@@ -32,7 +32,9 @@ export type GetWhatsappStatusInput = z.infer<typeof GetWhatsappStatusInputSchema
 export type GetWhatsappStatusOutput = z.infer<typeof GetWhatsappStatusOutputSchema>;
 
 
-const instanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
+const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
+// Decodifica o nome da instância caso ele venha com caracteres de URL (ex: %20 para espaço)
+const instanceName = decodeURIComponent(rawInstanceName);
 const apiUrl = process.env.EVOLUTION_API_URL;
 const apiKey = process.env.EVOLUTION_API_KEY;
 
