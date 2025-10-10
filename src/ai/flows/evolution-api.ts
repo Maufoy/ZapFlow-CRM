@@ -7,7 +7,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { defineFlow, runFlow } from 'genkit/flow';
 
 // Carrega as variáveis de ambiente
 import 'dotenv/config';
@@ -22,11 +21,6 @@ const GetWhatsappQrOutputSchema = z.object({
 // Exporte os tipos
 export type GetWhatsappQrInput = z.infer<typeof GetWhatsappQrInputSchema>;
 export type GetWhatsappQrOutput = z.infer<typeof GetWhatsappQrOutputSchema>;
-
-// Crie a função de invólucro que o frontend chamará
-export async function getWhatsappConnectionQrCode(input: GetWhatsappQrInput): Promise<GetWhatsappQrOutput> {
-  return await runFlow(getWhatsappQrFlow, input);
-}
 
 // Defina o fluxo Genkit
 const getWhatsappQrFlow = ai.defineFlow(
@@ -76,3 +70,9 @@ const getWhatsappQrFlow = ai.defineFlow(
     }
   }
 );
+
+
+// Crie a função de invólucro que o frontend chamará
+export async function getWhatsappConnectionQrCode(input: GetWhatsappQrInput): Promise<GetWhatsappQrOutput> {
+  return await getWhatsappQrFlow(input);
+}
