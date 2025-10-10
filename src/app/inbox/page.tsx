@@ -45,7 +45,7 @@ export default function InboxPage() {
 
   const conversationsQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return collection(firestore, `users/${'user.uid'}/conversations`);
+    return collection(firestore, `users/${user.uid}/conversations`);
   }, [firestore, user]);
 
   const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);
