@@ -45,15 +45,16 @@ export default function AppSidebar() {
         <SidebarMenu>
           {navItems.map((item) => (
             <SidebarMenuItem key={item.href}>
-              <Link href={item.href}>
-                <SidebarMenuButton
-                  isActive={pathname === item.href}
-                  tooltip={item.label}
-                >
+              <SidebarMenuButton
+                asChild
+                isActive={pathname === item.href}
+                tooltip={item.label}
+              >
+                <Link href={item.href}>
                   <item.icon />
                   <span>{item.label}</span>
-                </SidebarMenuButton>
-              </Link>
+                </Link>
+              </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
@@ -61,20 +62,20 @@ export default function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
            <SidebarMenuItem>
-                <SidebarTrigger asChild>
-                     <SidebarMenuButton tooltip="Recolher">
-                        <PanelLeft />
-                        <span>Recolher</span>
-                    </SidebarMenuButton>
-                </SidebarTrigger>
+              <SidebarTrigger asChild>
+                <SidebarMenuButton tooltip="Recolher">
+                  <PanelLeft />
+                  <span>Recolher</span>
+                </SidebarMenuButton>
+              </SidebarTrigger>
             </SidebarMenuItem>
           <SidebarMenuItem>
-            <Link href="/logout">
-              <SidebarMenuButton tooltip="Sair">
+            <SidebarMenuButton asChild tooltip="Sair">
+              <Link href="/logout">
                   <LogOut />
                   <span>Sair</span>
-              </SidebarMenuButton>
-            </Link>
+              </Link>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
