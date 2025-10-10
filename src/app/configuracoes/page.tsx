@@ -9,6 +9,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { COMPANY } from '@/lib/company';
 import { useToast } from '@/hooks/use-toast';
 import { users, tags as allTags, pipelineStages } from '@/lib/mock-data';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { MoreHorizontal } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 function GeneralTab() {
   const { toast } = useToast();
@@ -42,15 +47,72 @@ function GeneralTab() {
 
 
 function UsersTab() {
+  const { toast } = useToast();
+
+  const handleInvite = () => {
+    toast({
+      title: 'Convite enviado!',
+      description: 'Um link de convite foi enviado para o novo usuário (simulado).',
+    });
+  };
+  
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Equipe</CardTitle>
-        <CardDescription>Gerencie os membros da sua equipe e suas permissões.</CardDescription>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+            <CardTitle>Equipe</CardTitle>
+            <CardDescription>Gerencie os membros da sua equipe e suas permissões.</CardDescription>
+        </div>
+        <Button onClick={handleInvite}>Convidar usuário</Button>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p>Em breve: Tabela de usuários ({users.length} usuários) com opções de edição.</p>
-        <Button>Convidar usuário</Button>
+      <CardContent>
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Usuário</TableHead>
+                    <TableHead>Função</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {users.map(user => (
+                    <TableRow key={user.id}>
+                        <TableCell>
+                            <div className="flex items-center gap-3">
+                                <Avatar>
+                                    <AvatarImage src={user.avatarUrl} alt={user.name} />
+                                    <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                    <p className="font-medium">{user.name}</p>
+                                    <p className="text-sm text-muted-foreground">{user.email}</p>
+                                </div>
+                            </div>
+                        </TableCell>
+                        <TableCell className="capitalize">{user.role}</TableCell>
+                        <TableCell>
+                            <Badge variant={user.active ? 'secondary' : 'outline'}>
+                                {user.active ? 'Ativo' : 'Inativo'}
+                            </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                           <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem>Editar permissões</DropdownMenuItem>
+                                <DropdownMenuItem>Desativar usuário</DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                        </TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
       </CardContent>
     </Card>
   )
