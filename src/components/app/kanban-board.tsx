@@ -1,10 +1,15 @@
 'use client';
 import { useState, useMemo } from 'react';
 import type { Lead, PipelineStage } from '@/lib/types';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { DndContext, useDraggable, useDroppable, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 interface KanbanBoardProps {
   stages: PipelineStage[];
@@ -12,18 +17,34 @@ interface KanbanBoardProps {
 }
 
 function LeadCard({ lead }: { lead: Lead }) {
+  const { attributes, listeners, setNodeRef, transform, transition } = useDraggable({
+    id: lead.id,
+    data: { lead },
+  });
+
+  const style = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+  };
+
   return (
-    <Card className="mb-4 bg-card/80 hover:bg-card cursor-grab active:cursor-grabbing">
+    <Card
+      ref={setNodeRef}
+      style={style}
+      {...listeners}
+      {...attributes}
+      className="mb-4 bg-card/80 hover:bg-card touch-none cursor-grab active:cursor-grabbing"
+    >
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
-            <Avatar className="w-8 h-8">
-                <AvatarImage src={`https://picsum.photos/seed/${lead.id}/32/32`} />
-                <AvatarFallback>{lead.name[0]}</AvatarFallback>
-            </Avatar>
-            <div className="flex-1">
-                <p className="font-semibold">{lead.name}</p>
-                <p className="text-sm text-muted-foreground">R$ {lead.value.toLocaleString('pt-BR')}</p>
-            </div>
+          <Avatar className="w-8 h-8">
+            <AvatarImage src={`https://picsum.photos/seed/${lead.id}/32/32`} />
+            <AvatarFallback>{lead.name[0]}</AvatarFallback>
+          </Avatar>
+          <div className="flex-1">
+            <p className="font-semibold">{lead.name}</p>
+            <p className="text-sm text-muted-foreground">R$ {lead.value.toLocaleString('pt-BR')}</p>
+          </div>
         </div>
         <p className="text-xs text-muted-foreground mt-2">
           Último contato: {formatDistanceToNow(new Date(lead.lastContactISO), { addSuffix: true, locale: ptBR })}
@@ -33,8 +54,42 @@ function LeadCard({ lead }: { lead: Lead }) {
   );
 }
 
+function KanbanColumn({
+  stage,
+  leads,
+  totalValue,
+}: {
+  stage: PipelineStage;
+  leads: Lead[];
+  totalValue: number;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: stage });
+
+  return (
+    <div className={cn("w-80 flex-shrink-0 flex flex-col", {
+      'bg-accent/10 rounded-lg': isOver,
+    })}>
+      <div className="p-2 mb-4 rounded-lg bg-card">
+        <h2 className="font-semibold">{stage} ({leads.length})</h2>
+        <p className="text-sm text-muted-foreground">R$ {totalValue.toLocaleString('pt-BR')}</p>
+      </div>
+      <div ref={setNodeRef} className="flex-1 overflow-y-auto pr-2 -mr-2">
+        {leads.map((lead) => (
+          <LeadCard key={lead.id} lead={lead} />
+        ))}
+        {leads.length === 0 && (
+          <div className="h-full flex items-center justify-center text-sm text-muted-foreground border-2 border-dashed rounded-lg">
+            Arraste um lead para cá
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function KanbanBoard({ stages, leads: initialLeads }: KanbanBoardProps) {
   const [leads, setLeads] = useState(initialLeads);
+  const { toast } = useToast();
 
   const leadsByStage = useMemo(() => {
     return stages.reduce((acc, stage) => {
@@ -50,26 +105,40 @@ export default function KanbanBoard({ stages, leads: initialLeads }: KanbanBoard
     }, {} as Record<PipelineStage, number>);
   }, [leadsByStage, stages]);
 
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      const activeLeadId = active.id as string;
+      const newStage = over.id as PipelineStage;
+      
+      const leadToMove = leads.find(l => l.id === activeLeadId);
+
+      if (leadToMove && leadToMove.stage !== newStage) {
+        setLeads((prevLeads) =>
+          prevLeads.map((lead) =>
+            lead.id === activeLeadId ? { ...lead, stage: newStage, lastContactISO: new Date().toISOString() } : lead
+          )
+        );
+        toast({
+          title: 'Lead movido!',
+          description: `${leadToMove.name} foi movido para a etapa "${newStage}".`,
+        });
+      }
+    }
+  };
+
   return (
-    <div className="flex gap-6 h-full min-w-max">
-      {stages.map((stage) => (
-        <div key={stage} className="w-80 flex-shrink-0 flex flex-col">
-          <div className="p-2 mb-4 rounded-lg bg-card">
-            <h2 className="font-semibold">{stage} ({leadsByStage[stage].length})</h2>
-            <p className="text-sm text-muted-foreground">R$ {totalValueByStage[stage].toLocaleString('pt-BR')}</p>
-          </div>
-          <div className="flex-1 overflow-y-auto pr-2 -mr-2">
-            {leadsByStage[stage].map((lead) => (
-              <LeadCard key={lead.id} lead={lead} />
-            ))}
-             {leadsByStage[stage].length === 0 && (
-                <div className="h-full flex items-center justify-center text-sm text-muted-foreground border-2 border-dashed rounded-lg">
-                    Nenhum lead nesta etapa
-                </div>
-             )}
-          </div>
-        </div>
-      ))}
-    </div>
+    <DndContext onDragEnd={handleDragEnd}>
+      <div className="flex gap-6 h-full min-w-max">
+        {stages.map((stage) => (
+          <KanbanColumn
+            key={stage}
+            stage={stage}
+            leads={leadsByStage[stage]}
+            totalValue={totalValueByStage[stage]}
+          />
+        ))}
+      </div>
+    </DndContext>
   );
 }
