@@ -12,7 +12,7 @@ import { users, tags as allTags, pipelineStages } from '@/lib/mock-data';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, QrCode, Loader2 } from 'lucide-react';
+import { MoreHorizontal, QrCode, Loader2, AlertCircle } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import Image from 'next/image';
@@ -307,7 +307,7 @@ function IntegrationsTab() {
                         Abra o WhatsApp no seu celular, vá para Aparelhos Conectados e escaneie o código QR abaixo.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <div className="flex justify-center items-center p-4 h-64">
+                    <div className="flex justify-center items-center p-4 h-64 bg-secondary/50 rounded-md">
                         {isLoadingQr && <Loader2 className="h-16 w-16 animate-spin text-primary" />}
                         {qrCode && !isLoadingQr && (
                              <Image
@@ -318,15 +318,19 @@ function IntegrationsTab() {
                             />
                         )}
                         {qrError && !isLoadingQr && (
-                            <div className="text-center text-destructive">
-                                <p className="font-semibold">Erro ao carregar o QR Code</p>
-                                <p className="text-xs mt-2">{qrError}</p>
+                            <div className="text-center text-destructive space-y-4">
+                                <AlertCircle className="h-16 w-16 mx-auto" />
+                                <div>
+                                    <p className="font-semibold">Erro de Conexão com a API</p>
+                                    <p className="text-xs mt-2 text-muted-foreground">{qrError}</p>
+                                </div>
+                                <Button onClick={fetchQrCode}>Tentar Novamente</Button>
                             </div>
                         )}
                     </div>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                       {isConnecting && (
+                       {isConnecting && !qrError && (
                         <Button disabled>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           Aguardando conexão...

@@ -80,9 +80,13 @@ const getWhatsappQrFlow = ai.defineFlow(
         return { error: 'Não foi possível obter o QR code. Verifique o status da instância.' };
       }
     } catch (error: any) {
-      // Este log é CRUCIAL para diagnosticar o 'fetch failed'
-      console.error('Erro detalhado ao conectar-se à API Evolution (QR Code):', error);
-      return { error: error.message || 'Erro desconhecido ao obter QR Code. Verifique o console do servidor para detalhes.' };
+        // Este log é CRUCIAL para diagnosticar o 'fetch failed'
+        console.error('Erro detalhado ao conectar-se à API Evolution (QR Code):', error);
+        if (error.cause) {
+            console.error('Causa do erro:', error.cause);
+        }
+        const errorMessage = `Falha na conexão com a Evolution API. Verifique a URL (${apiUrl}), o acesso à rede, o certificado SSL e as configurações de CORS do servidor. Detalhe: ${error.message}`;
+        return { error: errorMessage };
     }
   }
 );
@@ -127,7 +131,8 @@ async () => {
       }
     } catch (error: any) {
       console.error('Erro detalhado ao conectar-se à API Evolution (Status):', error);
-      return { error: error.message || 'Erro desconhecido ao buscar status.' };
+      const errorMessage = `Falha na conexão com a Evolution API ao buscar status. Detalhe: ${error.message}`;
+      return { error: errorMessage };
     }
   }
 );
