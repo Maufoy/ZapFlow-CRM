@@ -6,16 +6,14 @@
  * - getWhatsappInstanceStatus - Busca o status de uma instância.
  */
 
-// Carrega as variáveis de ambiente. Deve ser a primeira linha!
-import 'dotenv/config';
-
-import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
-
+// As variáveis de ambiente agora são lidas diretamente pelo Next.js
 const apiUrl = process.env.EVOLUTION_API_URL;
 const apiKey = process.env.EVOLUTION_API_KEY;
 const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
 const instanceName = decodeURIComponent(rawInstanceName);
+
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
 
 // Esquemas para QR Code
 const GetWhatsappQrInputSchema = z.object({});
@@ -44,7 +42,9 @@ const getWhatsappQrFlow = ai.defineFlow(
   },
   async (input) => {
     if (!apiUrl || !apiKey) {
-      throw new Error('As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas.');
+      const errorMessage = 'As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas no servidor.';
+      console.error(errorMessage);
+      return { error: errorMessage };
     }
     
     const connectUrl = `${apiUrl}/instance/connect/${instanceName}`;
@@ -55,13 +55,11 @@ const getWhatsappQrFlow = ai.defineFlow(
         headers: { 'apikey': apiKey },
       });
 
-      // A resposta pode não ser JSON em todos os casos de erro, então tratamos isso
       const responseData = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         console.error('Erro da API Evolution (QR Code) - Status:', response.status, 'Resposta:', responseData);
-        // Verifica se a instância já está conectada
-        if (responseData.error?.includes("Instance already connected")) {
+        if (responseData.error?.includes("Instance already connected") || responseData.message?.includes("already connected")) {
             return { error: 'A instância já está conectada.' };
         }
         return { error: `Erro da API: ${responseData.message || response.statusText}` };
@@ -70,8 +68,7 @@ const getWhatsappQrFlow = ai.defineFlow(
       if (responseData.base64) {
         return { base64: responseData.base64 };
       } else {
-        // Se não houver QR code, verificar o status para dar uma mensagem mais clara
-        const statusResult = await getWhatsappInstanceStatus({});
+        const statusResult = await getWhatsappStatusFlow({});
         if (statusResult.state === 'open') {
              return { error: 'A instância já está conectada.' };
         }
@@ -79,7 +76,6 @@ const getWhatsappQrFlow = ai.defineFlow(
         return { error: 'Não foi possível obter o QR code. Verifique o status da instância.' };
       }
     } catch (error: any) {
-        // Este log é CRUCIAL para diagnosticar o 'fetch failed'
         console.error('Erro detalhado ao conectar-se à API Evolution (QR Code):', error);
         if (error.cause) {
             console.error('Causa do erro:', error.cause);
@@ -100,10 +96,11 @@ const getWhatsappStatusFlow = ai.defineFlow(
   },
 async () => {
     if (!apiUrl || !apiKey) {
-      throw new Error('As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas.');
+      const errorMessage = 'As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas no servidor.';
+      console.error(errorMessage);
+      return { error: errorMessage };
     }
 
-    // A API para buscar uma instância específica é diferente
     const statusUrl = `${apiUrl}/instance/fetchInstances/${instanceName}`;
 
     try {
@@ -119,11 +116,9 @@ async () => {
         return { error: `Erro da API: ${data.message || response.statusText}` };
       }
       
-      // A API retorna o status da instância no campo instance.state
       if (data && data.instance && data.instance.state) {
         return { state: data.instance.state };
       } else {
-        // Caso a instância não exista, a API retorna um array vazio ou um objeto de erro.
         if (Array.isArray(data) && data.length === 0) {
             return { error: 'Instância não encontrada.' };
         }
