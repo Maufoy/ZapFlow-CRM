@@ -58,7 +58,7 @@ export default function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <Link href="/login" legacyBehavior>
+            <Link href="/logout" legacyBehavior>
               <SidebarMenuButton tooltip="Sair">
                 <LogOut />
                 <span>Sair</span>

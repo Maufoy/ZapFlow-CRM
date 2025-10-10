@@ -13,15 +13,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { Moon, Search, Sun } from 'lucide-react';
+import { Moon, Search } from 'lucide-react';
+import { COMPANY } from '@/lib/company';
+import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 
 export default function AppHeader() {
   return (
@@ -36,18 +32,8 @@ export default function AppHeader() {
         />
       </div>
       <div className="flex items-center gap-4">
-        <Select defaultValue="acme-inc">
-          <SelectTrigger className="w-[180px] hidden sm:flex">
-            <SelectValue placeholder="Selecionar conta" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="acme-inc">Acme Inc.</SelectItem>
-            <SelectItem value="monsters-inc">Monsters Inc.</SelectItem>
-            <SelectItem value="stark-industries">Stark Industries</SelectItem>
-          </SelectContent>
-        </Select>
+        <Badge variant="outline" className="hidden sm:flex">Ambiente: {COMPANY.domainLabel}</Badge>
         
-        {/* The user only specified dark mode, so this is just a visual placeholder */}
         <Button variant="outline" size="icon" className="h-8 w-8" disabled>
           <Moon className="h-4 w-4" />
           <span className="sr-only">Toggle dark mode</span>
@@ -68,7 +54,9 @@ export default function AppHeader() {
             <DropdownMenuItem>Perfil</DropdownMenuItem>
             <DropdownMenuItem>Assinatura</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Sair</DropdownMenuItem>
+            <Link href="/logout">
+              <DropdownMenuItem>Sair</DropdownMenuItem>
+            </Link>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

@@ -20,8 +20,8 @@ export default function Composer({ onSendMessage }: ComposerProps) {
       onSendMessage(text);
       setText('');
       toast({
-        title: "Mensagem enviada (mock)",
-        description: "Sua mensagem foi adicionada à conversa.",
+        title: "Mensagem enviada",
+        description: "Sua mensagem foi salva localmente.",
       });
     }
   };

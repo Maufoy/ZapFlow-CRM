@@ -15,7 +15,7 @@ export type Tag = {
   color: string;
 };
 
-export type PipelineStage = 'Novo' | 'Qualificando' | 'Negociação' | 'Ganhou' | 'Perdido';
+export type PipelineStage = string;
 
 export type Lead = {
   id: string;
@@ -69,7 +69,7 @@ export type Conversation = {
 
 export type Template = {
   id: string;
-  category: 'Boas-vindas' | 'Follow-up' | 'Lembrete';
+  category: string;
   title: string;
   body: string;
 };

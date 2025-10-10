@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { AuthProvider } from '@/contexts/auth-context';
+import { AppFooter } from '@/components/app/app-footer';
 
 export const metadata: Metadata = {
   title: 'ZapFlow CRM',
-  description: 'Mini-CRM focado em Mensagens de WhatsApp',
+  description: 'CRM de Mensagens para Empresas',
 };
 
 export default function RootLayout({
@@ -21,9 +23,13 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
       </head>
       <body className="font-body antialiased">
-        {children}
+        <AuthProvider>
+          {children}
+          <AppFooter />
+        </AuthProvider>
         <Toaster />
       </body>
     </html>
