@@ -18,11 +18,15 @@ import { Moon, Search } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { ZapFlowLogo } from '../icons';
 
 export default function AppHeader() {
   return (
     <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-card px-4 sm:px-6">
       <SidebarTrigger className="md:hidden" />
+      <div className="hidden md:block">
+        <ZapFlowLogo />
+      </div>
       <div className="relative flex-1">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
@@ -51,7 +55,9 @@ export default function AppHeader() {
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Perfil</DropdownMenuItem>
+            <Link href="/conta">
+              <DropdownMenuItem>Perfil</DropdownMenuItem>
+            </Link>
             <DropdownMenuItem>Assinatura</DropdownMenuItem>
             <DropdownMenuSeparator />
             <Link href="/logout">
