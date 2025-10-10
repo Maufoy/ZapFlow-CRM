@@ -6,11 +6,11 @@
  * - getWhatsappInstanceStatus - Busca o status de uma instância.
  */
 
+// Carrega as variáveis de ambiente. Deve ser a primeira linha!
+import 'dotenv/config';
+
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-
-// Carrega as variáveis de ambiente
-import 'dotenv/config';
 
 
 // Esquemas para QR Code
