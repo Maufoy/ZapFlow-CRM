@@ -37,23 +37,21 @@ export default function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="flex items-center justify-center">
+      <SidebarHeader className="flex items-center justify-between">
         <ZapFlowLogo />
+        <SidebarTrigger className="hidden md:flex" />
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
           {navItems.map((item) => (
             <SidebarMenuItem key={item.href}>
-              <Link href={item.href} passHref>
+              <Link href={item.href}>
                 <SidebarMenuButton
-                  asChild
                   isActive={pathname === item.href}
                   tooltip={item.label}
                 >
-                  <div>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </div>
+                  <item.icon />
+                  <span>{item.label}</span>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
@@ -65,20 +63,16 @@ export default function AppSidebar() {
            <SidebarMenuItem>
                 <SidebarTrigger asChild>
                      <SidebarMenuButton tooltip="Recolher">
-                        <div>
-                            <PanelLeft />
-                            <span>Recolher</span>
-                        </div>
+                        <PanelLeft />
+                        <span>Recolher</span>
                     </SidebarMenuButton>
                 </SidebarTrigger>
             </SidebarMenuItem>
           <SidebarMenuItem>
-            <Link href="/logout" passHref>
-              <SidebarMenuButton asChild tooltip="Sair">
-                <div>
+            <Link href="/logout">
+              <SidebarMenuButton tooltip="Sair">
                   <LogOut />
                   <span>Sair</span>
-                </div>
               </SidebarMenuButton>
             </Link>
           </SidebarMenuItem>
