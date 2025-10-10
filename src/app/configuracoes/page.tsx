@@ -201,7 +201,7 @@ function IntegrationsTab() {
     try {
       const result = await getWhatsappConnectionQrCode({});
       if (result.base64) {
-        setQrCode(`data:image/png;base64,${'result.base64'}`);
+        setQrCode(`data:image/png;base64,${result.base64}`);
         setIsConnecting(true);
         startPolling(); // Inicia a verificação do status
       } else {
