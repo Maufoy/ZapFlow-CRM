@@ -6,7 +6,8 @@ import {
   Paperclip,
   Smile,
   Send,
-  ChevronsRight
+  ChevronsRight,
+  MessageSquare,
 } from 'lucide-react';
 import type { Conversation, Message } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -25,7 +26,7 @@ import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 
 interface ChatWindowProps {
-  conversation: Conversation;
+  conversation: Conversation | null;
   onUpdateConversation: (conversation: Conversation) => void;
   onBack: () => void;
   onOpenLeadDetails: () => void;
@@ -37,6 +38,16 @@ export default function ChatWindow({
   onBack,
   onOpenLeadDetails,
 }: ChatWindowProps) {
+
+  if (!conversation) {
+    return (
+      <div className="hidden md:flex flex-1 flex-col items-center justify-center text-center text-muted-foreground">
+        <MessageSquare className="h-12 w-12 mb-4" />
+        <h2 className="text-xl font-semibold">Selecione uma conversa</h2>
+        <p className="max-w-xs mt-1">Escolha uma conversa da lista à esquerda para começar a conversar.</p>
+      </div>
+    );
+  }
 
   const handleSendMessage = (text: string) => {
     const newMessage: Message = {

@@ -67,13 +67,6 @@ export type Conversation = {
   status: 'novo' | 'aguardando' | 'respondido' | 'resolvido';
 };
 
-export type Template = {
-  id: string;
-  category: string;
-  title: string;
-  body: string;
-};
-
 export type Kpi = {
   title: string;
   value: string;
