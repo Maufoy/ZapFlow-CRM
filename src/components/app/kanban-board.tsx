@@ -1,12 +1,11 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { Lead, PipelineStage } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { DndContext, useDraggable, useDroppable, type DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -14,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 interface KanbanBoardProps {
   stages: PipelineStage[];
   leads: Lead[];
+  onLeadsChange: (leads: Lead[]) => void;
 }
 
 function LeadCard({ lead }: { lead: Lead }) {
@@ -87,8 +87,7 @@ function KanbanColumn({
   );
 }
 
-export default function KanbanBoard({ stages, leads: initialLeads }: KanbanBoardProps) {
-  const [leads, setLeads] = useState(initialLeads);
+export default function KanbanBoard({ stages, leads, onLeadsChange }: KanbanBoardProps) {
   const { toast } = useToast();
 
   const leadsByStage = useMemo(() => {
@@ -114,11 +113,11 @@ export default function KanbanBoard({ stages, leads: initialLeads }: KanbanBoard
       const leadToMove = leads.find(l => l.id === activeLeadId);
 
       if (leadToMove && leadToMove.stage !== newStage) {
-        setLeads((prevLeads) =>
-          prevLeads.map((lead) =>
-            lead.id === activeLeadId ? { ...lead, stage: newStage, lastContactISO: new Date().toISOString() } : lead
-          )
+        const updatedLeads = leads.map((lead) =>
+          lead.id === activeLeadId ? { ...lead, stage: newStage, lastContactISO: new Date().toISOString() } : lead
         );
+        onLeadsChange(updatedLeads);
+
         toast({
           title: 'Lead movido!',
           description: `${leadToMove.name} foi movido para a etapa "${newStage}".`,

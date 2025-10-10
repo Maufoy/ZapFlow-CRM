@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { leads } from '@/lib/mock-data';
+import { leads as initialLeads } from '@/lib/mock-data';
 import { Search, Filter, ChevronDown, UserPlus, Tag, ChevronsRight } from 'lucide-react';
 import SlaBadge from '@/components/app/sla-badge';
 import TagBadge from '@/components/app/tag-badge';
@@ -18,15 +19,24 @@ import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
+import NewLeadDialog from '@/components/app/new-lead-dialog';
+import type { Lead } from '@/lib/types';
 
 export default function LeadsPage() {
+  const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
+  const [leads, setLeads] = useState<Lead[]>(initialLeads);
+
+  const handleAddLead = (newLead: Lead) => {
+    setLeads(prevLeads => [newLead, ...prevLeads]);
+  };
+
   return (
     <AppLayout>
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-2 sm:space-y-0">
           <h1 className="text-3xl font-bold tracking-tight">Leads</h1>
           <div className="flex items-center space-x-2">
-            <Button>Novo Lead</Button>
+            <Button onClick={() => setIsNewLeadOpen(true)}>Novo Lead</Button>
           </div>
         </div>
 
@@ -87,6 +97,7 @@ export default function LeadsPage() {
           </Table>
         </div>
       </div>
+      <NewLeadDialog isOpen={isNewLeadOpen} onOpenChange={setIsNewLeadOpen} onAddLead={handleAddLead} />
     </AppLayout>
   );
 }
