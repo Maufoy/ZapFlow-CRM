@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { COMPANY } from '@/lib/company';
 import Image from 'next/image';
+import Link from 'next/link';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -53,4 +54,3 @@ export default function LoginPage() {
     </div>
   );
 }
-import Link from 'next/link';
