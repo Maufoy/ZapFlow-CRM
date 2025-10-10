@@ -12,11 +12,13 @@ import { users, tags as allTags, pipelineStages } from '@/lib/mock-data';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, QrCode } from 'lucide-react';
+import { MoreHorizontal, QrCode, Loader2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
+import { getWhatsappConnectionQrCode } from '@/ai/flows/evolution-api';
+
 
 function GeneralTab() {
   const { toast } = useToast();
@@ -154,19 +156,41 @@ function TagsAndStagesTab() {
 function IntegrationsTab() {
   const { toast } = useToast();
   const [isWhatsappConnected, setIsWhatsappConnected] = useState(false);
+  const [qrCode, setQrCode] = useState<string | null>(null);
+  const [isLoadingQr, setIsLoadingQr] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
 
-  const handleConnectWhatsapp = () => {
-    // In a real scenario, you would call the Evolution API to get the QR code
-    // and then poll for the connection status.
-    // Here, we just simulate it.
-    setTimeout(() => {
-        setIsWhatsappConnected(true);
-        toast({
-            title: 'WhatsApp Conectado!',
-            description: 'Sua conta do WhatsApp foi conectada com sucesso.',
-        });
-    }, 3000); // Simulate 3 seconds for QR scan
-  };
+  const fetchQrCode = useCallback(async () => {
+    setIsLoadingQr(true);
+    setQrCode(null);
+    try {
+      const result = await getWhatsappConnectionQrCode({});
+      if (result.base64) {
+        setQrCode(`data:image/png;base64,${result.base64}`);
+        
+        // TODO: Start polling for connection status
+        // For now, we simulate connection after 10s
+        setIsConnecting(true);
+        setTimeout(() => {
+          setIsWhatsappConnected(true);
+          setIsConnecting(false);
+          setQrCode(null);
+          toast({
+              title: 'WhatsApp Conectado!',
+              description: 'Sua conta do WhatsApp foi conectada com sucesso (simulado).',
+          });
+        }, 10000);
+
+      } else {
+        toast({ variant: 'destructive', title: 'Erro ao gerar QR Code', description: 'Não foi possível obter o QR Code. A instância já pode estar conectada.' });
+      }
+    } catch (error) {
+      console.error(error);
+      toast({ variant: 'destructive', title: 'Erro de API', description: 'Não foi possível conectar à Evolution API.' });
+    } finally {
+      setIsLoadingQr(false);
+    }
+  }, [toast]);
 
   const handleDisconnectWhatsapp = () => {
       setIsWhatsappConnected(false);
@@ -203,7 +227,7 @@ function IntegrationsTab() {
             ) : (
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button>Conectar</Button>
+                    <Button onClick={fetchQrCode}>Conectar</Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
@@ -212,19 +236,31 @@ function IntegrationsTab() {
                         Abra o WhatsApp no seu celular, vá para Aparelhos Conectados e escaneie o código QR abaixo.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <div className="flex justify-center items-center p-4">
-                        <Image
-                            src="https://placehold.co/256x256/000000/FFFFFF?text=QR+Code"
-                            alt="QR Code Placeholder"
-                            width={256}
-                            height={256}
-                            data-ai-hint="qr code"
-                        />
+                    <div className="flex justify-center items-center p-4 h-64">
+                        {isLoadingQr && <Loader2 className="h-16 w-16 animate-spin text-primary" />}
+                        {qrCode && !isLoadingQr && (
+                             <Image
+                                src={qrCode}
+                                alt="QR Code do WhatsApp"
+                                width={256}
+                                height={256}
+                            />
+                        )}
+                        {!qrCode && !isLoadingQr && (
+                            <div className="text-center text-muted-foreground">
+                                <p>Não foi possível carregar o QR Code.</p>
+                                <p>Verifique as configurações da API.</p>
+                            </div>
+                        )}
                     </div>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                      {/* This button simulates the connection */}
-                      <AlertDialogAction onClick={handleConnectWhatsapp}>Simular Conexão</AlertDialogAction>
+                       {isConnecting && (
+                        <Button disabled>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Aguardando conexão...
+                        </Button>
+                      )}
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
