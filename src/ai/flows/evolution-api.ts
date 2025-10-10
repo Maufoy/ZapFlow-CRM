@@ -29,7 +29,7 @@ const GetWhatsappStatusOutputSchema = z.object({
   error: z.string().optional(),
 });
 export type GetWhatsappStatusInput = z.infer<typeof GetWhatsappStatusInputSchema>;
-export type GetWhatsappStatusOutput = z.infer<typeof GetWhatsappStatusOutputSchema>;
+export type GetWhatsappStatusOutput = z_infer<typeof GetWhatsappStatusOutputSchema>;
 
 
 const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
@@ -88,7 +88,7 @@ const getWhatsappStatusFlow = ai.defineFlow(
     inputSchema: GetWhatsappStatusInputSchema,
     outputSchema: GetWhatsappStatusOutputSchema,
   },
-  async () => {
+async () => {
     if (!apiUrl) throw new Error('A variável de ambiente EVOLUTION_API_URL não está definida.');
 
     const statusUrl = `${apiUrl}/instance/fetchInstances/${instanceName}`;
