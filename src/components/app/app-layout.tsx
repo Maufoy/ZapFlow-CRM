@@ -5,8 +5,6 @@ import AppSidebar from './sidebar';
 import AppHeader from './header';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/auth-context';
-import { AppFooter } from './app-footer';
-
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
