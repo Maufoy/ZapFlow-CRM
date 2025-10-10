@@ -12,6 +12,10 @@ import 'dotenv/config';
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
+const apiUrl = process.env.EVOLUTION_API_URL;
+const apiKey = process.env.EVOLUTION_API_KEY;
+const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
+const instanceName = decodeURIComponent(rawInstanceName);
 
 // Esquemas para QR Code
 const GetWhatsappQrInputSchema = z.object({});
@@ -39,12 +43,9 @@ const getWhatsappQrFlow = ai.defineFlow(
     outputSchema: GetWhatsappQrOutputSchema,
   },
   async (input) => {
-    const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
-    const instanceName = decodeURIComponent(rawInstanceName);
-    const apiUrl = process.env.EVOLUTION_API_URL;
-    const apiKey = process.env.EVOLUTION_API_KEY;
-
-    if (!apiUrl || !apiKey) throw new Error('As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas.');
+    if (!apiUrl || !apiKey) {
+      throw new Error('As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas.');
+    }
     
     const connectUrl = `${apiUrl}/instance/connect/${instanceName}`;
 
@@ -98,12 +99,9 @@ const getWhatsappStatusFlow = ai.defineFlow(
     outputSchema: GetWhatsappStatusOutputSchema,
   },
 async () => {
-    const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
-    const instanceName = decodeURIComponent(rawInstanceName);
-    const apiUrl = process.env.EVOLUTION_API_URL;
-    const apiKey = process.env.EVOLUTION_API_KEY;
-
-    if (!apiUrl || !apiKey) throw new Error('As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas.');
+    if (!apiUrl || !apiKey) {
+      throw new Error('As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas.');
+    }
 
     // A API para buscar uma instância específica é diferente
     const statusUrl = `${apiUrl}/instance/fetchInstances/${instanceName}`;
