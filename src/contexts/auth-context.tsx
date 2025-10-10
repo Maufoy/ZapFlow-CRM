@@ -1,40 +1,62 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { Auth, onAuthStateChanged, User, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { useFirebase } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
 
 interface AuthContextType {
-  isAuthenticated: boolean | null;
-  login: () => void;
-  logout: () => void;
+  user: User | null;
+  isAuthLoading: boolean;
+  login: (email: string, pass: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const { auth } = useFirebase();
+  const { toast } = useToast();
+  const [user, setUser] = useState<User | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
 
   useEffect(() => {
-    // Check for auth state in localStorage on initial load
-    const storedAuthState = localStorage.getItem('isAuthenticated');
-    if (storedAuthState) {
-      setIsAuthenticated(JSON.parse(storedAuthState));
-    } else {
-      setIsAuthenticated(false);
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser);
+      setIsAuthLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [auth]);
+
+  const login = useCallback(async (email: string, pass: string) => {
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+    } catch (error: any) {
+      console.error("Login failed:", error);
+      toast({
+        variant: "destructive",
+        title: "Falha no login",
+        description: "Email ou senha incorretos.",
+      });
     }
-  }, []);
+  }, [auth, toast]);
 
-  const login = () => {
-    localStorage.setItem('isAuthenticated', 'true');
-    setIsAuthenticated(true);
-  };
-
-  const logout = () => {
-    localStorage.removeItem('isAuthenticated');
-    setIsAuthenticated(false);
-  };
+  const logout = useCallback(async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Logout failed:", error);
+       toast({
+        variant: "destructive",
+        title: "Erro ao sair",
+        description: "Não foi possível fazer o logout. Tente novamente.",
+      });
+    }
+  }, [auth, toast]);
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, login, logout }}>
+    <AuthContext.Provider value={{ user, isAuthLoading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

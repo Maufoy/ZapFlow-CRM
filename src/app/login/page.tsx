@@ -7,18 +7,29 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { COMPANY } from '@/lib/company';
-import Image from 'next/image';
 import Link from 'next/link';
+import { useState, useEffect } from 'react';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user, isAuthLoading } = useAuth();
   const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
-  const handleLogin = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!isAuthLoading && user) {
+      router.push('/');
+    }
+  }, [user, isAuthLoading, router]);
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    login();
-    router.push('/');
+    await login(email, password);
   };
+  
+  if (isAuthLoading || user) {
+    return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
+  }
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-background">
@@ -33,7 +44,16 @@ export default function LoginPage() {
             <div className="grid gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" placeholder="seu@email.com" required />
+                <Input 
+                  id="email" 
+                  type="email" 
+                  placeholder="seu@email.com" 
+                  required 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  // Demo user
+                  defaultValue="carlos@example.com"
+                />
               </div>
               <div className="grid gap-2">
                 <div className="flex items-center">
@@ -42,7 +62,15 @@ export default function LoginPage() {
                     Esqueceu sua senha?
                   </Link>
                 </div>
-                <Input id="password" type="password" required />
+                <Input 
+                  id="password" 
+                  type="password" 
+                  required 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                   // Demo user pass
+                  defaultValue="password"
+                />
               </div>
               <Button type="submit" className="w-full">
                 Entrar

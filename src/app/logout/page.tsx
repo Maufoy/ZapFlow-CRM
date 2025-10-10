@@ -8,8 +8,11 @@ export default function LogoutPage() {
   const router = useRouter();
 
   useEffect(() => {
-    logout();
-    router.push('/login');
+    const performLogout = async () => {
+      await logout();
+      router.push('/login');
+    };
+    performLogout();
   }, [logout, router]);
 
   return <div className="flex items-center justify-center min-h-screen">Saindo...</div>;

@@ -7,16 +7,16 @@ import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/auth-context';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (isAuthenticated === false) { // Explicitly check for false to handle initial null state
+    if (!isAuthLoading && !user) {
       router.push('/login');
     }
-  }, [isAuthenticated, router]);
+  }, [user, isAuthLoading, router]);
 
-  if (isAuthenticated === null || isAuthenticated === false) {
+  if (isAuthLoading || !user) {
     // You can render a loading spinner here while checking auth state
     return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
   }
