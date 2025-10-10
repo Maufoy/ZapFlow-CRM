@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { Auth, onAuthStateChanged, User, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { Auth, onAuthStateChanged, User, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword } from 'firebase/auth';
 import { useFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
@@ -21,6 +21,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthLoading, setIsAuthLoading] = useState(true);
 
   useEffect(() => {
+    if (!auth) {
+      setIsAuthLoading(false);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setIsAuthLoading(false);
@@ -30,19 +34,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [auth]);
 
   const login = useCallback(async (email: string, pass: string) => {
+    if (!auth) {
+      toast({
+        variant: "destructive",
+        title: "Erro de Autenticação",
+        description: "O serviço de autenticação não está disponível.",
+      });
+      return;
+    }
     try {
       await signInWithEmailAndPassword(auth, email, pass);
     } catch (error: any) {
-      console.error("Login failed:", error);
-      toast({
-        variant: "destructive",
-        title: "Falha no login",
-        description: "Email ou senha incorretos.",
-      });
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+        try {
+          await createUserWithEmailAndPassword(auth, email, pass);
+          toast({
+            title: "Conta criada com sucesso!",
+            description: "Seu novo usuário foi criado e você foi logado.",
+          });
+        } catch (signUpError: any) {
+          console.error("Sign-up failed:", signUpError);
+          toast({
+            variant: "destructive",
+            title: "Falha ao criar conta",
+            description: signUpError.message || "Não foi possível criar sua conta.",
+          });
+        }
+      } else {
+        console.error("Login failed:", error);
+        toast({
+          variant: "destructive",
+          title: "Falha no login",
+          description: error.message || "Ocorreu um erro durante o login.",
+        });
+      }
     }
   }, [auth, toast]);
 
   const logout = useCallback(async () => {
+    if (!auth) return;
     try {
       await signOut(auth);
     } catch (error) {
