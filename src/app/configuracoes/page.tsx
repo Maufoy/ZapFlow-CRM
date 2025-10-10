@@ -16,8 +16,8 @@ import { MoreHorizontal, QrCode, Loader2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import Image from 'next/image';
-import { useState, useCallback } from 'react';
-import { getWhatsappConnectionQrCode } from '@/ai/flows/evolution-api';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 
 
 function GeneralTab() {
@@ -159,47 +159,102 @@ function IntegrationsTab() {
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [isLoadingQr, setIsLoadingQr] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  const stopPolling = useCallback(() => {
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+      pollingIntervalRef.current = null;
+    }
+  }, []);
+
+  const startPolling = useCallback(() => {
+    stopPolling(); // Garante que não haja múltiplos polls rodando
+
+    pollingIntervalRef.current = setInterval(async () => {
+      const statusResult = await getWhatsappInstanceStatus({});
+      if (statusResult.state === 'open') {
+        setIsWhatsappConnected(true);
+        setIsConnecting(false);
+        setQrCode(null);
+        stopPolling();
+        setIsDialogOpen(false); // Fecha o dialog
+        toast({
+          title: 'WhatsApp Conectado!',
+          description: 'Sua conta do WhatsApp foi conectada com sucesso.',
+        });
+      } else if (statusResult.error) {
+         console.error("Erro no polling:", statusResult.error);
+         // Opcional: parar em caso de erro
+         // stopPolling();
+      }
+    }, 5000); // Verifica a cada 5 segundos
+  }, [stopPolling, toast]);
+
 
   const fetchQrCode = useCallback(async () => {
     setIsLoadingQr(true);
     setQrCode(null);
+    setIsConnecting(false);
     try {
       const result = await getWhatsappConnectionQrCode({});
       if (result.base64) {
         setQrCode(`data:image/png;base64,${result.base64}`);
-        
-        // TODO: Start polling for connection status
-        // For now, we simulate connection after 10s
         setIsConnecting(true);
-        setTimeout(() => {
-          setIsWhatsappConnected(true);
-          setIsConnecting(false);
-          setQrCode(null);
-          toast({
-              title: 'WhatsApp Conectado!',
-              description: 'Sua conta do WhatsApp foi conectada com sucesso (simulado).',
-          });
-        }, 10000);
-
+        startPolling(); // Inicia a verificação do status
       } else {
-        toast({ variant: 'destructive', title: 'Erro ao gerar QR Code', description: 'Não foi possível obter o QR Code. A instância já pode estar conectada.' });
+        toast({ variant: 'destructive', title: 'Erro ao Gerar QR Code', description: result.error || 'Não foi possível obter o QR Code. A instância já pode estar conectada.' });
+        setIsDialogOpen(false);
       }
     } catch (error) {
       console.error(error);
       toast({ variant: 'destructive', title: 'Erro de API', description: 'Não foi possível conectar à Evolution API.' });
+      setIsDialogOpen(false);
     } finally {
       setIsLoadingQr(false);
     }
-  }, [toast]);
+  }, [toast, startPolling]);
+  
+  const handleConnectClick = useCallback(() => {
+      setIsDialogOpen(true);
+      fetchQrCode();
+  }, [fetchQrCode]);
 
   const handleDisconnectWhatsapp = () => {
       setIsWhatsappConnected(false);
+      // TODO: Adicionar chamada à API para desconectar a instância
       toast({
           title: 'WhatsApp Desconectado',
           description: 'Sua conta foi desconectada.',
           variant: 'destructive'
       });
   }
+  
+  // Efeito para verificar o status inicial ao carregar o componente
+  useEffect(() => {
+    const checkInitialStatus = async () => {
+      const statusResult = await getWhatsappInstanceStatus({});
+      if (statusResult.state === 'open') {
+        setIsWhatsappConnected(true);
+      }
+    };
+    checkInitialStatus();
+  }, []);
+
+  // Limpa o intervalo quando o componente é desmontado
+  useEffect(() => {
+    return () => {
+      stopPolling();
+    };
+  }, [stopPolling]);
+  
+  const handleDialogClose = () => {
+    setIsDialogOpen(false);
+    stopPolling();
+  }
+
 
     return (
     <Card>
@@ -225,11 +280,11 @@ function IntegrationsTab() {
             {isWhatsappConnected ? (
                 <Button variant="destructive" onClick={handleDisconnectWhatsapp}>Desconectar</Button>
             ) : (
-                <AlertDialog>
+                <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                   <AlertDialogTrigger asChild>
-                    <Button onClick={fetchQrCode}>Conectar</Button>
+                    <Button onClick={handleConnectClick}>Conectar</Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent>
+                  <AlertDialogContent onEscapeKeyDown={handleDialogClose}>
                     <AlertDialogHeader>
                       <AlertDialogTitle>Conectar ao WhatsApp</AlertDialogTitle>
                       <AlertDialogDescription>
@@ -249,12 +304,12 @@ function IntegrationsTab() {
                         {!qrCode && !isLoadingQr && (
                             <div className="text-center text-muted-foreground">
                                 <p>Não foi possível carregar o QR Code.</p>
-                                <p>Verifique as configurações da API.</p>
+                                <p>Verifique as configurações da API e se a instância já está conectada.</p>
                             </div>
                         )}
                     </div>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <Button variant="outline" onClick={handleDialogClose}>Cancelar</Button>
                        {isConnecting && (
                         <Button disabled>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
