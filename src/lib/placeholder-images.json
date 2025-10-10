@@ -1,3 +1,64 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "user-1",
+      "description": "Avatar for Marcos",
+      "imageUrl": "https://picsum.photos/seed/1/40/40",
+      "imageHint": "man portrait"
+    },
+    {
+      "id": "user-2",
+      "description": "Avatar for Ana",
+      "imageUrl": "https://picsum.photos/seed/2/40/40",
+      "imageHint": "woman portrait"
+    },
+    {
+      "id": "user-3",
+      "description": "Avatar for Carlos",
+      "imageUrl": "https://picsum.photos/seed/3/40/40",
+      "imageHint": "man portrait"
+    },
+    {
+      "id": "user-4",
+      "description": "Avatar for Sofia",
+      "imageUrl": "https://picsum.photos/seed/4/40/40",
+      "imageHint": "woman portrait"
+    },
+    {
+      "id": "contact-1",
+      "description": "Avatar for Fisk",
+      "imageUrl": "https://picsum.photos/seed/101/40/40",
+      "imageHint": "person"
+    },
+    {
+      "id": "contact-2",
+      "description": "Avatar for Piticas XP",
+      "imageUrl": "https://picsum.photos/seed/102/40/40",
+      "imageHint": "person"
+    },
+    {
+      "id": "contact-3",
+      "description": "Avatar for Kopenhagen",
+      "imageUrl": "https://picsum.photos/seed/103/40/40",
+      "imageHint": "person"
+    },
+    {
+      "id": "contact-4",
+      "description": "Avatar for Forte Imobiliária",
+      "imageUrl": "https://picsum.photos/seed/104/40/40",
+      "imageHint": "person"
+    },
+    {
+      "id": "contact-5",
+      "description": "Avatar for Lead 5",
+      "imageUrl": "https://picsum.photos/seed/105/40/40",
+      "imageHint": "person"
+    },
+    {
+      "id": "contact-6",
+      "description": "Avatar for Lead 6",
+      "imageUrl": "https://picsum.photos/seed/106/40/40",
+      "imageHint": "person"
+    }
+  ]
 }
