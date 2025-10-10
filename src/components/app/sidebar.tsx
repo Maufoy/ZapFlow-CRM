@@ -14,6 +14,7 @@ import {
 import {
     Tooltip,
     TooltipContent,
+    TooltipProvider, // This is not used but let's keep it for future uses.
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {
@@ -55,7 +56,7 @@ function NavItem({ item }: { item: typeof navItems[0] }) {
             <Tooltip>
                 <TooltipTrigger asChild>
                     <Link href={item.href}>
-                      <SidebarMenuButton isActive={isActive} as="a">
+                      <SidebarMenuButton isActive={isActive}>
                         {buttonContent}
                       </SidebarMenuButton>
                     </Link>
@@ -69,7 +70,7 @@ function NavItem({ item }: { item: typeof navItems[0] }) {
 
     return (
         <Link href={item.href}>
-          <SidebarMenuButton isActive={isActive} as="a">
+          <SidebarMenuButton isActive={isActive}>
             {buttonContent}
           </SidebarMenuButton>
         </Link>
@@ -79,9 +80,8 @@ function NavItem({ item }: { item: typeof navItems[0] }) {
 export default function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="flex items-center justify-between">
+      <SidebarHeader>
         <ZapFlowLogo />
-        <SidebarTrigger className="hidden md:flex" />
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
@@ -104,7 +104,7 @@ export default function AppSidebar() {
             </SidebarMenuItem>
           <SidebarMenuItem>
              <Link href="/logout">
-                <SidebarMenuButton as="a" tooltip="Sair">
+                <SidebarMenuButton tooltip="Sair">
                     <LogOut />
                     <span>Sair</span>
                 </SidebarMenuButton>
