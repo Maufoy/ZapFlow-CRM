@@ -12,8 +12,11 @@ import { users, tags as allTags, pipelineStages } from '@/lib/mock-data';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, QrCode } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import Image from 'next/image';
+import { useState } from 'react';
 
 function GeneralTab() {
   const { toast } = useToast();
@@ -149,6 +152,31 @@ function TagsAndStagesTab() {
 }
 
 function IntegrationsTab() {
+  const { toast } = useToast();
+  const [isWhatsappConnected, setIsWhatsappConnected] = useState(false);
+
+  const handleConnectWhatsapp = () => {
+    // In a real scenario, you would call the Evolution API to get the QR code
+    // and then poll for the connection status.
+    // Here, we just simulate it.
+    setTimeout(() => {
+        setIsWhatsappConnected(true);
+        toast({
+            title: 'WhatsApp Conectado!',
+            description: 'Sua conta do WhatsApp foi conectada com sucesso.',
+        });
+    }, 3000); // Simulate 3 seconds for QR scan
+  };
+
+  const handleDisconnectWhatsapp = () => {
+      setIsWhatsappConnected(false);
+      toast({
+          title: 'WhatsApp Desconectado',
+          description: 'Sua conta foi desconectada.',
+          variant: 'destructive'
+      });
+  }
+
     return (
     <Card>
       <CardHeader>
@@ -165,10 +193,42 @@ function IntegrationsTab() {
         </div>
          <div className="flex items-center justify-between p-4 border rounded-lg">
             <div>
-                <h3 className="font-semibold">WhatsApp Business API</h3>
-                <p className="text-sm text-muted-foreground">Conecte sua conta oficial.</p>
+                <h3 className="font-semibold">WhatsApp Business API (Evolution)</h3>
+                <p className="text-sm text-muted-foreground">
+                    {isWhatsappConnected ? 'Sua conta está conectada.' : 'Conecte sua conta para sincronizar mensagens.'}
+                </p>
             </div>
-            <Switch />
+            {isWhatsappConnected ? (
+                <Button variant="destructive" onClick={handleDisconnectWhatsapp}>Desconectar</Button>
+            ) : (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button>Conectar</Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Conectar ao WhatsApp</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Abra o WhatsApp no seu celular, vá para Aparelhos Conectados e escaneie o código QR abaixo.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <div className="flex justify-center items-center p-4">
+                        <Image
+                            src="https://placehold.co/256x256/000000/FFFFFF?text=QR+Code"
+                            alt="QR Code Placeholder"
+                            width={256}
+                            height={256}
+                            data-ai-hint="qr code"
+                        />
+                    </div>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      {/* This button simulates the connection */}
+                      <AlertDialogAction onClick={handleConnectWhatsapp}>Simular Conexão</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+            )}
         </div>
          <div className="flex items-center justify-between p-4 border rounded-lg">
             <div>
@@ -187,7 +247,7 @@ export default function SettingsPage() {
     <AppLayout>
       <div className="space-y-6">
         <h1 className="text-3xl font-bold tracking-tight">Configurações</h1>
-        <Tabs defaultValue="general" className="w-full">
+        <Tabs defaultValue="integrations" className="w-full">
           <TabsList>
             <TabsTrigger value="general">Geral</TabsTrigger>
             <TabsTrigger value="users">Equipe</TabsTrigger>
