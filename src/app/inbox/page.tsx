@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import LeadDrawer from '@/components/app/lead-drawer';
 import { leads as mockLeads } from '@/lib/mock-data'; // Ainda usando mock para o drawer por enquanto
 import { Skeleton } from '@/components/ui/skeleton';
+import { MessageSquare } from 'lucide-react';
 
 function InboxSkeleton() {
   return (
@@ -44,7 +45,7 @@ export default function InboxPage() {
 
   const conversationsQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return collection(firestore, `users/${user.uid}/conversations`);
+    return collection(firestore, `users/${'user.uid'}/conversations`);
   }, [firestore, user]);
 
   const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);
