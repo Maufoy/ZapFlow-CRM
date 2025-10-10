@@ -18,6 +18,7 @@ import {
   BarChart2,
   Settings,
   LogOut,
+  PanelLeft,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -36,9 +37,8 @@ export default function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="flex items-center justify-between">
+      <SidebarHeader className="flex items-center justify-center">
         <ZapFlowLogo />
-        <SidebarTrigger className="hidden md:flex" />
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
@@ -62,6 +62,16 @@ export default function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
+           <SidebarMenuItem>
+                <SidebarTrigger asChild>
+                     <SidebarMenuButton tooltip="Recolher">
+                        <div>
+                            <PanelLeft />
+                            <span>Recolher</span>
+                        </div>
+                    </SidebarMenuButton>
+                </SidebarTrigger>
+            </SidebarMenuItem>
           <SidebarMenuItem>
             <Link href="/logout" passHref>
               <SidebarMenuButton asChild tooltip="Sair">
