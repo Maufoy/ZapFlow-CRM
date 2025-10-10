@@ -31,13 +31,6 @@ const GetWhatsappStatusOutputSchema = z.object({
 export type GetWhatsappStatusInput = z.infer<typeof GetWhatsappStatusInputSchema>;
 export type GetWhatsappStatusOutput = z.infer<typeof GetWhatsappStatusOutputSchema>;
 
-
-const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
-// Decodifica o nome da instância caso ele venha com caracteres de URL (ex: %20 para espaço)
-const instanceName = decodeURIComponent(rawInstanceName);
-const apiUrl = process.env.EVOLUTION_API_URL;
-const apiKey = process.env.EVOLUTION_API_KEY;
-
 // Fluxo para obter o QR Code
 const getWhatsappQrFlow = ai.defineFlow(
   {
@@ -46,6 +39,11 @@ const getWhatsappQrFlow = ai.defineFlow(
     outputSchema: GetWhatsappQrOutputSchema,
   },
   async (input) => {
+    const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
+    const instanceName = decodeURIComponent(rawInstanceName);
+    const apiUrl = process.env.EVOLUTION_API_URL;
+    const apiKey = process.env.EVOLUTION_API_KEY;
+
     if (!apiUrl || !apiKey) throw new Error('As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas.');
     
     const connectUrl = `${apiUrl}/instance/connect/${instanceName}`;
@@ -100,6 +98,11 @@ const getWhatsappStatusFlow = ai.defineFlow(
     outputSchema: GetWhatsappStatusOutputSchema,
   },
 async () => {
+    const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
+    const instanceName = decodeURIComponent(rawInstanceName);
+    const apiUrl = process.env.EVOLUTION_API_URL;
+    const apiKey = process.env.EVOLUTION_API_KEY;
+
     if (!apiUrl || !apiKey) throw new Error('As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas.');
 
     // A API para buscar uma instância específica é diferente
