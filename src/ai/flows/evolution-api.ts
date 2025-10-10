@@ -29,7 +29,7 @@ const GetWhatsappStatusOutputSchema = z.object({
   error: z.string().optional(),
 });
 export type GetWhatsappStatusInput = z.infer<typeof GetWhatsappStatusInputSchema>;
-export type GetWhatsappStatusOutput = z_infer<typeof GetWhatsappStatusOutputSchema>;
+export type GetWhatsappStatusOutput = z.infer<typeof GetWhatsappStatusOutputSchema>;
 
 
 const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
@@ -56,26 +56,31 @@ const getWhatsappQrFlow = ai.defineFlow(
         headers: { 'apikey': apiKey || '' },
       });
 
+      const responseData = await response.json();
+
       if (!response.ok) {
-        const errorData = await response.json();
-        console.error('Erro da API Evolution (QR Code):', errorData);
-        return { error: `Erro da API: ${errorData.message || response.statusText}` };
+        console.error('Erro da API Evolution (QR Code):', responseData);
+        // Verifica se a instância já está conectada
+        if (responseData.error?.includes("Instance already connected")) {
+            return { error: 'A instância já está conectada.' };
+        }
+        return { error: `Erro da API: ${responseData.message || response.statusText}` };
       }
 
-      const data = await response.json();
-
-      if (data.base64) {
-        return { base64: data.base64 };
+      if (responseData.base64) {
+        return { base64: responseData.base64 };
       } else {
-        const status = await getWhatsappInstanceStatus({});
-        if (status.state === 'open') {
+        // Se não houver QR code, verificar o status para dar uma mensagem mais clara
+        const statusResult = await getWhatsappInstanceStatus({});
+        if (statusResult.state === 'open') {
              return { error: 'A instância já está conectada.' };
         }
+        console.warn('Resposta da API sem QR code:', responseData);
         return { error: 'Não foi possível obter o QR code. Verifique o status da instância.' };
       }
     } catch (error: any) {
-      console.error('Erro ao conectar-se à API Evolution (QR Code):', error);
-      return { error: error.message || 'Erro desconhecido ao obter QR Code.' };
+      console.error('Erro detalhado ao conectar-se à API Evolution (QR Code):', error);
+      return { error: error.message || 'Erro desconhecido ao obter QR Code. Verifique o console para detalhes.' };
     }
   }
 );
@@ -99,22 +104,26 @@ async () => {
         headers: { 'apikey': apiKey || '' },
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error('Erro da API Evolution (Status):', errorData);
-        return { error: `Erro da API: ${errorData.message || response.statusText}` };
-      }
+       const data = await response.json();
 
-      const data = await response.json();
+      if (!response.ok) {
+        console.error('Erro da API Evolution (Status):', data);
+        return { error: `Erro da API: ${data.message || response.statusText}` };
+      }
       
       // A API retorna o status da instância no campo instance.state
       if (data && data.instance && data.instance.state) {
         return { state: data.instance.state };
       } else {
+        // Caso a instância não exista, a API retorna um array vazio.
+        if (Array.isArray(data) && data.length === 0) {
+            return { error: 'Instância não encontrada.' };
+        }
+        console.warn('Resposta de status inesperada da API:', data);
         return { error: 'Resposta de status inesperada da API.' };
       }
     } catch (error: any) {
-      console.error('Erro ao conectar-se à API Evolution (Status):', error);
+      console.error('Erro detalhado ao conectar-se à API Evolution (Status):', error);
       return { error: error.message || 'Erro desconhecido ao buscar status.' };
     }
   }
