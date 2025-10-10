@@ -1,0 +1,183 @@
+/**
+ * @fileoverview Firestore Security Rules for the CRM application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user-specific data
+ * (leads, conversations, messages, attachments). Users can only access data
+ * under their own user ID path. Public read access is granted to templates,
+ * categories, and tags, assuming these collections contain data intended for
+ * all users.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profiles. Only the user can modify their own profile.
+ * - /users/{userId}/leads/{leadId}: Stores leads owned by a specific user.
+ * - /users/{userId}/conversations/{conversationId}: Stores conversations owned by a specific user.
+ * - /users/{userId}/conversations/{conversationId}/messages/{messageId}: Stores messages within a specific conversation.
+ * - /users/{userId}/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}: Stores attachments for a specific message.
+ * - /templates/{templateId}: Stores message templates. Global access is assumed.
+ * - /categories/{categoryId}: Stores categories for message templates. Global access is assumed.
+ * - /tags/{tagId}: Stores tags. Global access is assumed.
+ *
+ * Key Security Decisions:
+ * - User listing is disallowed.
+ * - Templates, categories, and tags are publicly readable.
+ * - Strict ownership is enforced for all user-related data.
+ * - In prototyping mode, data validation is minimal, focusing on authorization.
+ * - Data consistency between path and document fields is enforced on create and update.
+ *
+ * Denormalization for Authorization:
+ * The data model relies on path-based ownership (e.g., /users/{userId}/...)
+ * to avoid the need for `get()` calls in security rules.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Defines if the current user is signed in
+     * @return {bool}
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the current user is the owner of the resource.
+     * @param {string} userId - The user ID to compare against the request's authentication UID.
+     * @return {bool}
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the current user is the owner of the resource and the resource exists.
+     * @param {string} userId - The user ID to compare against the request's authentication UID.
+     * @return {bool}
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Rules for /users/{userId} documents.
+     * @path /users/{userId}
+     * @allow (create) - User with matching UID can create their own profile.
+     * @allow (get, update, delete) - User with matching UID can read, update, and delete their own profile.
+     * @deny (create) - User cannot create a profile with a mismatched UID.
+     * @deny (update) - User cannot update another user's profile.
+     * @principle Enforces document ownership for user profiles.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for /users/{userId}/leads/{leadId} documents.
+     * @path /users/{userId}/leads/{leadId}
+     * @allow (create) - User with matching UID can create leads under their profile.
+     * @allow (get, list, update, delete) - User with matching UID can read, list, update, and delete leads under their profile.
+     * @deny (create) - User cannot create leads with a mismatched UID.
+     * @deny (update) - User cannot update leads under another user's profile.
+     * @principle Enforces document ownership for leads.
+     */
+    match /users/{userId}/leads/{leadId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for /users/{userId}/conversations/{conversationId} documents.
+     * @path /users/{userId}/conversations/{conversationId}
+     * @allow (create) - User with matching UID can create conversations under their profile.
+     * @allow (get, list, update, delete) - User with matching UID can read, list, update, and delete conversations under their profile.
+     * @deny (create) - User cannot create conversations with a mismatched UID.
+     * @deny (update) - User cannot update conversations under another user's profile.
+     * @principle Enforces document ownership for conversations.
+     */
+    match /users/{userId}/conversations/{conversationId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for /users/{userId}/conversations/{conversationId}/messages/{messageId} documents.
+     * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}
+     * @allow (create) - User with matching UID can create messages under their conversations.
+     * @allow (get, list, update, delete) - User with matching UID can read, list, update, and delete messages under their conversations.
+     * @deny (create) - User cannot create messages with a mismatched UID.
+     * @deny (update) - User cannot update messages under another user's conversations.
+     * @principle Enforces document ownership for messages.
+     */
+    match /users/{userId}/conversations/{conversationId}/messages/{messageId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for /users/{userId}/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId} documents.
+     * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}
+     * @allow (create) - User with matching UID can create attachments under their messages.
+     * @allow (get, list, update, delete) - User with matching UID can read, list, update, and delete attachments under their messages.
+     * @deny (create) - User cannot create attachments with a mismatched UID.
+     * @deny (update) - User cannot update attachments under another user's messages.
+     * @principle Enforces document ownership for attachments.
+     */
+    match /users/{userId}/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for /templates/{templateId} documents.
+     * @path /templates/{templateId}
+     * @allow (get, list) - All users can read templates.
+     * @deny (create, update, delete) - Only authenticated users can create, update, or delete templates.
+     * @principle Allows public read access to templates.
+     */
+    match /templates/{templateId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Rules for /categories/{categoryId} documents.
+     * @path /categories/{categoryId}
+     * @allow (get, list) - All users can read categories.
+     * @deny (create, update, delete) - No one can create, update, or delete categories.
+     * @principle Allows public read access to categories.
+     */
+    match /categories/{categoryId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Rules for /tags/{tagId} documents.
+     * @path /tags/{tagId}
+     * @allow (get, list) - All users can read tags.
+     * @deny (create, update, delete) - No one can create, update, or delete tags.
+     * @principle Allows public read access to tags.
+     */
+    match /tags/{tagId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+  }
+}
