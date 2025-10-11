@@ -176,7 +176,7 @@ function IntegrationsTab() {
 
     pollingIntervalRef.current = setInterval(async () => {
       console.log("Polling for WhatsApp status...");
-      const statusResult = await getWhatsappInstanceStatus({});
+      const statusResult = await getWhatsappInstanceStatus();
       if (statusResult.state === 'open') {
         console.log("Status is 'open'. Connected!");
         setIsWhatsappConnected(true);
@@ -208,7 +208,7 @@ function IntegrationsTab() {
     setIsConnecting(false);
     try {
       console.log("Fetching QR code...");
-      const result = await getWhatsappConnectionQrCode({});
+      const result = await getWhatsappConnectionQrCode();
       if (result.base64) {
         console.log("QR code received.");
         setQrCode(`data:image/png;base64,${result.base64}`);
@@ -249,7 +249,7 @@ function IntegrationsTab() {
   // Efeito para verificar o status inicial ao carregar o componente
   useEffect(() => {
     const checkInitialStatus = async () => {
-      const statusResult = await getWhatsappInstanceStatus({});
+      const statusResult = await getWhatsappInstanceStatus();
       if (statusResult.state === 'open') {
         setIsWhatsappConnected(true);
       }
