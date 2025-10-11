@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview Fluxo para interagir com a Evolution API para conexão do WhatsApp.
+ * @fileOverview Fluxo para interagir com a Evolution API via n8n para conexão do WhatsApp.
  *
  * - getWhatsappConnectionQrCode - Busca o QR code para conectar uma instância.
  * - getWhatsappInstanceStatus - Busca o status de uma instância.
@@ -9,152 +9,107 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
-const EvolutionApiCredsSchema = z.object({
-  apiUrl: z.string(),
-  apiKey: z.string(),
-  instanceName: z.string(),
+// Esquema de entrada para o fluxo genérico do n8n
+const N8nWebhookInputSchema = z.object({
+  webhookUrl: z.string().url(),
+  action: z.enum(['get_qr', 'get_status']),
 });
 
-// Esquemas para QR Code
-const GetWhatsappQrInputSchema = z.object({
-  creds: EvolutionApiCredsSchema,
-});
+// Esquemas de saída permanecem os mesmos
 const GetWhatsappQrOutputSchema = z.object({
   base64: z.string().optional(),
   error: z.string().optional(),
 });
-export type GetWhatsappQrInput = z.infer<typeof GetWhatsappQrInputSchema>;
 export type GetWhatsappQrOutput = z.infer<typeof GetWhatsappQrOutputSchema>;
 
-// Esquemas para Status da Instância
-const GetWhatsappStatusInputSchema = z.object({
-  creds: EvolutionApiCredsSchema,
-});
 const GetWhatsappStatusOutputSchema = z.object({
   state: z.string().optional(), // ex: "open", "connecting", "close"
   error: z.string().optional(),
 });
-export type GetWhatsappStatusInput = z.infer<typeof GetWhatsappStatusInputSchema>;
 export type GetWhatsappStatusOutput = z.infer<typeof GetWhatsappStatusOutputSchema>;
 
 
-// Fluxo para obter o QR Code
-const getWhatsappQrFlow = ai.defineFlow(
+// Fluxo genérico para chamar um webhook do n8n
+const callN8nWebhookFlow = ai.defineFlow(
   {
-    name: 'getWhatsappQrFlow',
-    inputSchema: GetWhatsappQrInputSchema,
-    outputSchema: GetWhatsappQrOutputSchema,
+    name: 'callN8nWebhookFlow',
+    inputSchema: N8nWebhookInputSchema,
+    // A saída é genérica porque o n8n pode retornar diferentes formatos
+    outputSchema: z.any(),
   },
-  async ({ creds }) => {
-    const { apiUrl, apiKey, instanceName } = creds;
-    const connectUrl = `${apiUrl}/instance/connect/${instanceName}`;
-
+  async ({ webhookUrl, action }) => {
     try {
-      const response = await fetch(connectUrl, {
-        method: 'GET',
-        headers: { 'apikey': apiKey },
+      const response = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action }),
       });
 
-      const responseData = await response.json().catch(() => ({}));
-
       if (!response.ok) {
-        console.error('Erro da API Evolution (QR Code) - Status:', response.status, 'Resposta:', responseData);
-        if (responseData.error?.includes("Instance already connected") || responseData.message?.includes("already connected")) {
-            return { error: 'A instância já está conectada.' };
-        }
-        return { error: `Erro da API: ${responseData.message || response.statusText}` };
+        const errorText = await response.text();
+        console.error(`Erro na chamada do webhook n8n (${response.status}):`, errorText);
+        return { error: `O workflow do n8n respondeu com um erro: ${errorText || response.statusText}` };
       }
 
-      if (responseData.base64) {
-        return { base64: responseData.base64 };
-      } else {
-        // Se não veio QR code, vamos checar o status pra dar um erro mais claro.
-        const statusResult = await getWhatsappStatusFlow({ creds });
-        if (statusResult.state === 'open') {
-             return { error: 'A instância já está conectada.' };
-        }
-        console.warn('Resposta da API sem QR code:', responseData);
-        return { error: 'Não foi possível obter o QR code. Verifique o status da instância.' };
-      }
+      const responseData = await response.json();
+      return responseData;
+
     } catch (error: any) {
-        console.error('Erro detalhado ao conectar-se à API Evolution (QR Code):', error);
-        if (error.cause) {
-            console.error('Causa do erro:', error.cause);
-        }
-        const errorMessage = `Falha na conexão com a Evolution API. Verifique a URL (${apiUrl}), o acesso à rede, o certificado SSL e as configurações de CORS do servidor. Detalhe: ${error.message}`;
-        return { error: errorMessage };
-    }
-  }
-);
-
-
-// Fluxo para verificar o Status
-const getWhatsappStatusFlow = ai.defineFlow(
-  {
-    name: 'getWhatsappStatusFlow',
-    inputSchema: GetWhatsappStatusInputSchema,
-    outputSchema: GetWhatsappStatusOutputSchema,
-  },
-  async ({ creds }) => {
-    const { apiUrl, apiKey, instanceName } = creds;
-    const statusUrl = `${apiUrl}/instance/fetchInstances/${instanceName}`;
-
-    try {
-      const response = await fetch(statusUrl, {
-        method: 'GET',
-        headers: { 'apikey': apiKey },
-      });
-
-       const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        console.error('Erro da API Evolution (Status):', data);
-        return { error: `Erro da API: ${data.message || response.statusText}` };
-      }
-      
-      if (data && data.instance && data.instance.state) {
-        return { state: data.instance.state };
-      } else {
-        if (Array.isArray(data) && data.length === 0) {
-            return { error: 'Instância não encontrada.' };
-        }
-        console.warn('Resposta de status inesperada da API:', data);
-        return { error: 'Resposta de status inesperada da API.' };
-      }
-    } catch (error: any) {
-      console.error('Erro detalhado ao conectar-se à API Evolution (Status):', error);
-      const errorMessage = `Falha na conexão com a Evolution API ao buscar status. Detalhe: ${error.message}`;
+      console.error('Erro detalhado ao chamar o webhook do n8n:', error);
+      const errorMessage = `Não foi possível conectar-se ao webhook do n8n. Verifique a URL (${webhookUrl}) e se o workflow está ativo. Detalhe: ${error.message}`;
       return { error: errorMessage };
     }
   }
 );
 
 
-// Funções de invólucro que o frontend chamará
+// Função de invólucro que o frontend chamará
 export async function getWhatsappConnectionQrCode(): Promise<GetWhatsappQrOutput> {
-  const apiUrl = process.env.EVOLUTION_API_URL;
-  const apiKey = process.env.EVOLUTION_API_KEY;
-  const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME;
+  const webhookUrl = process.env.N8N_WEBHOOK_URL;
 
-  if (!apiUrl || !apiKey || !rawInstanceName) {
-    return { error: 'As variáveis de ambiente EVOLUTION_API_URL, EVOLUTION_API_KEY e EVOLUTION_INSTANCE_NAME não estão definidas no servidor.' };
+  if (!webhookUrl) {
+    return { error: 'A variável de ambiente N8N_WEBHOOK_URL não está definida no servidor. Por favor, adicione a URL do seu webhook do n8n.' };
+  }
+
+  const result = await callN8nWebhookFlow({ webhookUrl, action: 'get_qr' });
+
+  // Valida e formata a resposta do n8n para o formato esperado
+  if (result.error) {
+    return { error: result.error };
+  }
+  if (result.base64) {
+    return { base64: result.base64 };
+  }
+  if (result.instance?.state === 'open' || result.error?.includes("already connected")) {
+    return { error: 'A instância já está conectada.' };
   }
   
-  const instanceName = decodeURIComponent(rawInstanceName);
-
-  return await getWhatsappQrFlow({ creds: { apiUrl, apiKey, instanceName } });
+  console.warn("Resposta inesperada do webhook n8n (QR Code):", result);
+  return { error: 'Resposta inesperada do workflow do n8n. Verifique o retorno do seu workflow.' };
 }
 
 export async function getWhatsappInstanceStatus(): Promise<GetWhatsappStatusOutput> {
-    const apiUrl = process.env.EVOLUTION_API_URL;
-    const apiKey = process.env.EVOLUTION_API_KEY;
-    const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME;
+  const webhookUrl = process.env.N8N_WEBHOOK_URL;
+  
+  if (!webhookUrl) {
+    return { error: 'A variável de ambiente N8N_WEBHOOK_URL não está definida no servidor.' };
+  }
 
-    if (!apiUrl || !apiKey || !rawInstanceName) {
-        return { error: 'As variáveis de ambiente EVOLUTION_API_URL, EVOLUTION_API_KEY e EVOLUTION_INSTANCE_NAME não estão definidas no servidor.' };
-    }
+  const result = await callN8nWebhookFlow({ webhookUrl, action: 'get_status' });
 
-    const instanceName = decodeURIComponent(rawInstanceName);
-
-    return await getWhatsappStatusFlow({ creds: { apiUrl, apiKey, instanceName } });
+  // Valida e formata a resposta do n8n
+  if (result.error) {
+    return { error: result.error };
+  }
+  if (result.instance?.state) {
+    return { state: result.instance.state };
+  }
+  if (Array.isArray(result) && result.length === 0) {
+      return { error: 'Instância não encontrada (retorno n8n).' };
+  }
+  
+  console.warn("Resposta inesperada do webhook n8n (Status):", result);
+  return { error: 'Resposta de status inesperada do workflow do n8n.' };
 }
