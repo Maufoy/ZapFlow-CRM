@@ -6,12 +6,6 @@
  * - getWhatsappInstanceStatus - Busca o status de uma instância.
  */
 
-// As variáveis de ambiente agora são lidas diretamente pelo Next.js
-const apiUrl = process.env.EVOLUTION_API_URL;
-const apiKey = process.env.EVOLUTION_API_KEY;
-const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
-const instanceName = decodeURIComponent(rawInstanceName);
-
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
@@ -40,10 +34,11 @@ const getWhatsappQrFlow = ai.defineFlow(
     inputSchema: GetWhatsappQrInputSchema,
     outputSchema: GetWhatsappQrOutputSchema,
   },
-  async (input) => {
-    // REMOVED: A verificação de erro manual que estava mascarando o problema real.
-    // Agora, se as variáveis de ambiente estiverem ausentes, o fetch falhará,
-    // e o bloco catch abaixo capturará um erro de rede mais informativo.
+  async () => {
+    const apiUrl = process.env.EVOLUTION_API_URL;
+    const apiKey = process.env.EVOLUTION_API_KEY;
+    const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
+    const instanceName = decodeURIComponent(rawInstanceName);
     
     const connectUrl = `${apiUrl}/instance/connect/${instanceName}`;
 
@@ -93,7 +88,10 @@ const getWhatsappStatusFlow = ai.defineFlow(
     outputSchema: GetWhatsappStatusOutputSchema,
   },
 async () => {
-    // REMOVED: A verificação de erro manual que estava mascarando o problema real.
+    const apiUrl = process.env.EVOLUTION_API_URL;
+    const apiKey = process.env.EVOLUTION_API_KEY;
+    const rawInstanceName = process.env.EVOLUTION_INSTANCE_NAME || 'default';
+    const instanceName = decodeURIComponent(rawInstanceName);
 
     const statusUrl = `${apiUrl}/instance/fetchInstances/${instanceName}`;
 
