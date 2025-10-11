@@ -41,11 +41,9 @@ const getWhatsappQrFlow = ai.defineFlow(
     outputSchema: GetWhatsappQrOutputSchema,
   },
   async (input) => {
-    if (!apiUrl || !apiKey) {
-      const errorMessage = 'As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas no servidor.';
-      console.error(errorMessage);
-      return { error: errorMessage };
-    }
+    // REMOVED: A verificação de erro manual que estava mascarando o problema real.
+    // Agora, se as variáveis de ambiente estiverem ausentes, o fetch falhará,
+    // e o bloco catch abaixo capturará um erro de rede mais informativo.
     
     const connectUrl = `${apiUrl}/instance/connect/${instanceName}`;
 
@@ -95,11 +93,7 @@ const getWhatsappStatusFlow = ai.defineFlow(
     outputSchema: GetWhatsappStatusOutputSchema,
   },
 async () => {
-    if (!apiUrl || !apiKey) {
-      const errorMessage = 'As variáveis de ambiente EVOLUTION_API_URL e EVOLUTION_API_KEY não estão definidas no servidor.';
-      console.error(errorMessage);
-      return { error: errorMessage };
-    }
+    // REMOVED: A verificação de erro manual que estava mascarando o problema real.
 
     const statusUrl = `${apiUrl}/instance/fetchInstances/${instanceName}`;
 
