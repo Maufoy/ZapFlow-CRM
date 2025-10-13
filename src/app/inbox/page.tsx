@@ -8,7 +8,7 @@ import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebas
 import type { Conversation, Message, Contact, User } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import LeadDrawer from '@/components/app/lead-drawer';
-import { leads as mockLeads, users as mockUsers } from '@/lib/mock-data'; // Importa mockUsers
+import { leads as mockLeads, users as mockUsers } from '@/lib/mock-data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MessageSquare } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -66,18 +66,26 @@ export default function InboxPage() {
   // Lógica para lidar com mensagens recebidas via webhook
   const handleIncomingMessage = useCallback(async (data: any) => {
     if (!user || !firestore) return;
-
+    
+    // O n8n pode enviar um array, pegamos o primeiro item
+    const messageData = Array.isArray(data) ? data[0] : data;
+    
     try {
-      const { sender, text, ownerId } = data;
+      const { sender, text, ownerId } = messageData.body || messageData;
+      
+      if(!sender || !text || !ownerId) {
+          console.log("Mensagem recebida ignorada: dados incompletos.", messageData);
+          return;
+      }
+
       const phone = sender.split('@')[0];
 
       // Garante que a mensagem é para o usuário logado
       const ownerUser = mockUsers.find(u => u.id === ownerId);
-      if (!ownerUser || ownerUser.email !== user.email) {
-          console.log(`Mensagem para ${ownerId} ignorada, usuário logado é ${user.email}.`);
-          return;
+      if (!ownerUser) {
+          console.warn(`OwnerId "${ownerId}" não encontrado nos usuários mock. A mensagem será processada, mas pode não ser atribuída corretamente.`);
       }
-
+      
       const conversationsRef = collection(firestore, `users/${user.uid}/conversations`);
       const q = query(conversationsRef, where('contact.phone', '==', phone), limit(1));
       const querySnapshot = await getDocs(q);
@@ -96,7 +104,7 @@ export default function InboxPage() {
         
         const newConversationData: Omit<Conversation, 'id'> = {
           contact: newContact,
-          owner: ownerUser as User,
+          owner: ownerUser || mockUsers[0], // Fallback para o primeiro usuário
           stage: 'Novo Lead',
           tags: [],
           origin: 'WhatsApp',
@@ -138,31 +146,35 @@ export default function InboxPage() {
     }
   }, [user, firestore, toast]);
       
-  // Simulação de recebimento de webhook para teste
+  // Conectar ao stream de eventos do servidor (SSE)
   useEffect(() => {
-      const testWebhook = (e: KeyboardEvent) => {
-        if (e.key === 'm' && e.ctrlKey && user) {
-          e.preventDefault();
-          console.log("Simulando recebimento de mensagem no cliente...");
-          const currentUserMock = mockUsers.find(u => u.email === user.email);
-          if (!currentUserMock) {
-            console.error("Usuário mock não encontrado para o usuário logado.");
-            return;
-          }
-          handleIncomingMessage({
-            sender: `551198888${Math.floor(Math.random() * 10000)}@s.whatsapp.net`,
-            text: "Olá, esta é uma mensagem de teste simulada no cliente!",
-            ownerId: currentUserMock.id,
-          });
+    const eventSource = new EventSource('/api/webhook');
+
+    eventSource.onopen = () => {
+        console.log("Conexão SSE estabelecida com /api/webhook");
+    };
+
+    eventSource.onmessage = (event) => {
+        try {
+            const data = JSON.parse(event.data);
+            console.log("Mensagem recebida do servidor:", data);
+            handleIncomingMessage(data);
+        } catch (error) {
+            console.error("Erro ao parsear mensagem SSE:", error);
         }
-      }
-      window.addEventListener('keydown', testWebhook);
+    };
 
-      return () => {
-          window.removeEventListener('keydown', testWebhook);
-      }
+    eventSource.onerror = (error) => {
+        console.error("Erro na conexão SSE:", error);
+        eventSource.close();
+    };
 
-  }, [user, handleIncomingMessage]);
+    // Cleanup: fechar a conexão quando o componente for desmontado
+    return () => {
+        console.log("Fechando conexão SSE.");
+        eventSource.close();
+    };
+  }, [handleIncomingMessage]);
 
   const handleSelectConversation = (conversation: Conversation) => {
     setSelectedConversation(conversation);
@@ -219,7 +231,7 @@ export default function InboxPage() {
                 <>
                   <MessageSquare className="h-12 w-12 mb-4" />
                   <h2 className="text-xl font-semibold">Nenhuma conversa encontrada</h2>
-                  <p className="max-w-xs mt-1">Conecte seu WhatsApp para começar a receber mensagens ou pressione Ctrl+M para simular uma.</p>
+                  <p className="max-w-xs mt-1">Conecte seu WhatsApp para começar a receber mensagens.</p>
                 </>
               )}
                {!conversationsError && conversations && conversations.length > 0 && (
