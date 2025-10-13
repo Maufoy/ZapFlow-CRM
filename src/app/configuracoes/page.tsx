@@ -221,18 +221,29 @@ function IntegrationsTab() {
       console.log(`Buscando QR code para a instância: ${instanceName}...`);
       const result = await getWhatsappConnectionQrCode({ instanceName });
       
-      // Alterado: agora esperamos um objeto JSON com uma propriedade `qrcode.base64`
-      if (result.qrcode?.base64) {
-        console.log("QR Code recebido com sucesso.");
-        // A API Evolution já retorna a string completa, não precisamos adicionar o prefixo.
-        setQrCode(result.qrcode.base64);
+      // Lógica resiliente para extrair o base64
+      let base64String = null;
+      if (result) {
+          // Tenta acessar diretamente
+          if (result.qrcode?.base64) {
+              base64String = result.qrcode.base64;
+          } 
+          // Se for um array, tenta o primeiro elemento
+          else if (Array.isArray(result) && result[0]?.qrcode?.base64) {
+              base64String = result[0].qrcode.base64;
+          }
+      }
+
+      if (base64String) {
+        console.log("QR Code base64 recebido com sucesso.");
+        setQrCode(base64String); // A API já deve retornar a string completa 'data:image/png;base64,...'
         setIsConnecting(true);
-        startPolling();
+        // startPolling(); // O polling está temporariamente desativado
       } else {
-        console.error("Erro ao gerar QR Code:", result.error);
-        const errorMessage = result.error || 'Não foi possível obter o QR Code. A resposta do n8n não continha a propriedade `qrcode.base64`.';
+        console.error("Erro ao gerar QR Code:", result?.error);
+        const errorMessage = result?.error || 'Não foi possível obter o QR Code. A resposta do n8n não continha a propriedade `qrcode.base64`.';
         setQrError(errorMessage);
-        setShowQrScreen(true);
+        setShowQrScreen(true); // Mantém a tela de QR para mostrar o erro
         toast({ variant: 'destructive', title: 'Erro ao Gerar QR Code', description: errorMessage });
       }
     } catch (error: any) {
