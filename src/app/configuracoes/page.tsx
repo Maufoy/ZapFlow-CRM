@@ -182,18 +182,15 @@ function IntegrationsTab() {
       
       if (statusResult.error) {
           console.error("Erro no polling:", statusResult.error);
-          // Opcional: parar o polling se houver erro
-          // stopPolling();
           return;
       }
       
       let state;
       // n8n pode retornar um array, então verificamos isso primeiro.
-      if (Array.isArray(statusResult) && statusResult[0]?.state) {
-        state = statusResult[0].state;
-      } else if (!Array.isArray(statusResult)) {
-        // @ts-ignore
-        state = statusResult.state;
+      if (Array.isArray(statusResult) && statusResult[0]?.instance?.state) {
+        state = statusResult[0].instance.state;
+      } else if (!Array.isArray(statusResult) && (statusResult as any)?.instance?.state) {
+        state = (statusResult as any).instance.state;
       }
 
       console.log('Status recebido:', state);

@@ -31,7 +31,10 @@ const GetWhatsappQrOutputSchema = z.object({
 export type GetWhatsappQrOutput = z.infer<typeof GetWhatsappQrOutputSchema>;
 
 const GetWhatsappStatusOutputSchema = z.object({
-  state: z.string().optional(),
+  instance: z.object({
+      instanceName: z.string(),
+      state: z.string(),
+  }).optional(),
   error: z.string().optional(),
 });
 export type GetWhatsappStatusOutput = z.infer<typeof GetWhatsappStatusOutputSchema>;
@@ -74,6 +77,12 @@ const getQrFlow = ai.defineFlow(
 
       const jsonResponse = await response.json();
       
+      // O n8n pode retornar uma mensagem de erro estruturada
+      if (jsonResponse.message === "Workflow did not return any data") {
+        console.error('n8n workflow did not return data. Check the "Respond to Webhook" node configuration.');
+        return { error: 'O workflow do n8n não retornou dados. Verifique o nó "Respond to Webhook".' };
+      }
+
       if (jsonResponse.error || jsonResponse.errorMessage) {
          const errorMessage = jsonResponse.error?.message || jsonResponse.errorMessage || 'Erro desconhecido da API.';
          console.error('API Error:', errorMessage, 'Full Response:', jsonResponse);
@@ -100,7 +109,7 @@ const getStatusFlow = ai.defineFlow(
     const webhookUrl = process.env.N8N_GET_STATUS_WEBHOOK_URL;
     if (!webhookUrl) {
         console.warn('Polling de status desativado: N8N_GET_STATUS_WEBHOOK_URL não definida.');
-        return { state: 'closed', error: 'URL de status não configurada.' };
+        return { error: 'URL de status não configurada.' };
     }
     try {
         const response = await fetch(`${webhookUrl}?instanceName=${instanceName}`, {
