@@ -1,4 +1,4 @@
-import { initializeApp, getApps, App, cert } from 'firebase-admin/app';
+import { initializeApp, getApps, App } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { firebaseConfig } from './config';
 
@@ -12,8 +12,9 @@ let db: FirebaseFirestore.Firestore;
  */
 export async function initializeServerApp() {
   if (getApps().length === 0) {
-    // No credential is passed, relying on Application Default Credentials
-    // This is the standard practice for server-side Google Cloud environments.
+    // No credential is passed, relying on Application Default Credentials.
+    // Explicitly providing the projectId helps the SDK locate the project
+    // and its associated services in a cloud environment.
     app = initializeApp({
       projectId: firebaseConfig.projectId,
       // The databaseURL is often necessary for the Realtime Database, but good to have for Firestore as well.

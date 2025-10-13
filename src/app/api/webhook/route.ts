@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { initializeServerApp } from '@/firebase/server-init';
 import type { Conversation, User, Contact, Message } from '@/lib/types';
-import { users } from '@/lib/mock-data';
+import { users as mockUsers } from '@/lib/mock-data'; // Renomeado para evitar conflito de nome
 import { z } from 'zod';
 
 const IncomingMessageDataSchema = z.object({
@@ -19,12 +19,18 @@ export async function POST(request: Request) {
     
     const phone = data.sender.split('@')[0];
     
-    const assignedOwner = users.find(u => u.role === 'admin');
+    // CORREÇÃO: Encontrar o usuário com base no ownerId recebido do n8n.
+    // No futuro, isso seria uma busca no banco de dados, mas por agora, usamos o mock-data.
+    const assignedOwner = mockUsers.find(u => u.id === data.ownerId || u.name.toLowerCase() === data.ownerId.toLowerCase());
+
     if (!assignedOwner) {
-        console.error("Nenhum usuário dono (admin) encontrado nos dados mock.");
-        return NextResponse.json({ success: false, message: "Nenhum usuário dono (admin) encontrado para atribuir a conversa." }, { status: 500 });
+        console.error(`Nenhum usuário dono encontrado para o ownerId: "${data.ownerId}".`);
+        return NextResponse.json({ success: false, message: `Nenhum usuário dono encontrado para o ownerId: "${data.ownerId}". Verifique o valor enviado pelo n8n.` }, { status: 400 });
     }
-    const ownerUid = "03953454-7265-41a4-9e7f-689e3599d14b"; 
+    
+    // O ID do documento do usuário no Firestore. Em um app real, o ownerId já seria o UID.
+    // Para este caso, vamos assumir que o 'id' do mock é o UID.
+    const ownerUid = assignedOwner.id; 
 
     let conversationId: string;
 
