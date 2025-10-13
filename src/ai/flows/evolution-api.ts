@@ -20,9 +20,7 @@ const GetWhatsappQrOutputSchema = z.object({
       instanceId: z.string(),
       owner: z.string().optional(),
     }).optional(),
-  hash: z.object({
-    instance: z.string(),
-  }).optional(),
+  hash: z.string().optional(),
   qrcode: z.object({
     base64: z.string(),
     pairingCode: z.string().nullable().optional(),
