@@ -108,14 +108,15 @@ const getQrFlow = ai.defineFlow(
 
       const responseText = await response.text();
       
-      // Cenário de Erro: Instância já existe (403 Forbidden)
-      if (!response.ok && response.status === 403 && responseText.includes("is already in use")) {
-        console.log(`Instância "${instanceName}" já existe. Verificando status...`);
+      // Cenário de Erro do N8N que precisa ser tratado (ex: 403, "already in use")
+      // Com "Continue on Fail" ativo no n8n, o erro 403 da API virá no corpo da resposta.
+      if (responseText.includes("is already in use") || responseText.includes("Forbidden")) {
+        console.log(`Instância "${instanceName}" já existe ou ocorreu um erro 403. Verificando status...`);
         // Se a instância já existe, chamamos o fluxo de status para ver se está conectada.
         return await getStatusFlow({ instanceName });
       }
 
-      // Outros cenários de erro do n8n
+      // Se a resposta não for OK, mas não for o caso de "already in use", tratamos como erro.
       if (!response.ok) {
         console.error(`n8n (QR) workflow error: HTTP ${response.status}`, responseText);
         try {
@@ -123,6 +124,7 @@ const getQrFlow = ai.defineFlow(
            const errorMessage = errorJson.message || errorJson.error || 'Erro desconhecido do n8n.';
            return { error: `O workflow de QR Code do n8n respondeu com um erro (HTTP ${response.status}): ${errorMessage}` };
         } catch(e) {
+            // Se o responseText não for um JSON válido
             return { error: `O workflow de QR Code do n8n respondeu com um erro (HTTP ${response.status}): ${responseText}` };
         }
       }
