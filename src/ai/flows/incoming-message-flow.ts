@@ -3,6 +3,7 @@
  * @fileOverview Fluxo para processar mensagens de entrada do WhatsApp via n8n.
  *
  * - processIncomingMessage: Recebe uma mensagem, encontra/cria a conversa e a salva no Firestore.
+ * Este fluxo é projetado para ser chamado por um webhook do n8n que, por sua vez, é acionado pela API Evolution.
  */
 
 import { ai } from '@/ai/genkit';
