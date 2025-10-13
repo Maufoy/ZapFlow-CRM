@@ -12,12 +12,15 @@ import { users, tags as allTags, pipelineStages } from '@/lib/mock-data';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, QrCode, Loader2, AlertCircle } from 'lucide-react';
+import { MoreHorizontal, QrCode, Loader2, AlertCircle, KeyRound, CheckCircle } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import Image from 'next/image';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc } from 'firebase/firestore';
+import type { WhatsappInstance } from '@/lib/types';
 
 
 function GeneralTab() {
@@ -155,14 +158,27 @@ function TagsAndStagesTab() {
 
 function IntegrationsTab() {
   const { toast } = useToast();
-  const [isWhatsappConnected, setIsWhatsappConnected] = useState(false);
+  const { user } = useUser();
+  const firestore = useFirestore();
+  
+  const instanceQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `users/${user.uid}/whatsappInstances`), limit(1));
+  }, [firestore, user]);
+  
+  const { data: instances, isLoading: isLoadingInstances } = useCollection<WhatsappInstance>(instanceQuery);
+  const connectedInstance = instances?.[0];
+
   const [instanceName, setInstanceName] = useState('');
+  const [apiKey, setApiKey] = useState('');
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [qrError, setQrError] = useState<string | null>(null);
   const [isLoadingQr, setIsLoadingQr] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [showQrScreen, setShowQrScreen] = useState(false);
+  
+  type Screen = 'initial' | 'qr' | 'apiKey' | 'success';
+  const [currentScreen, setCurrentScreen] = useState<Screen>('initial');
 
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -173,18 +189,54 @@ function IntegrationsTab() {
     }
   }, []);
   
-  const finishConnection = useCallback(() => {
-    setIsWhatsappConnected(true);
+  const finishConnection = useCallback(async () => {
+    if (!user) return;
+    
     setIsConnecting(false);
     setQrCode(null);
     stopPolling();
-    setIsDialogOpen(false);
-    setShowQrScreen(false);
-    toast({
-      title: 'WhatsApp Conectado!',
-      description: `A instância "${instanceName}" foi conectada com sucesso.`,
-    });
-  }, [instanceName, stopPolling, toast]);
+    setCurrentScreen('apiKey');
+  }, [user, stopPolling]);
+
+  const handleSaveInstance = async () => {
+    if (!user || !instanceName || !apiKey) {
+      toast({ variant: 'destructive', title: 'Erro', description: 'Nome da instância e API Key são obrigatórios.' });
+      return;
+    }
+
+    const instanceRef = collection(firestore, `users/${user.uid}/whatsappInstances`);
+    const newInstance: Omit<WhatsappInstance, 'id'> = {
+      userId: user.uid,
+      instanceName,
+      apiKey,
+      isConnected: true
+    };
+
+    try {
+      // Deleta instâncias antigas antes de adicionar a nova, para garantir uma por usuário
+      const q = query(instanceRef);
+      const existingDocs = await getDocs(q);
+      for (const doc of existingDocs.docs) {
+        await deleteDoc(doc.ref);
+      }
+
+      await addDoc(instanceRef, newInstance);
+      setCurrentScreen('success');
+       setTimeout(() => {
+        setIsDialogOpen(false);
+        setCurrentScreen('initial');
+      }, 2000);
+      toast({
+        title: 'WhatsApp Conectado!',
+        description: `A instância "${instanceName}" foi configurada com sucesso.`,
+      });
+
+    } catch (error: any) {
+        console.error("Erro ao salvar instância:", error);
+        toast({ variant: 'destructive', title: 'Erro ao Salvar', description: error.message });
+    }
+  };
+
 
   const startPolling = useCallback(() => {
     if (!instanceName || pollingIntervalRef.current) return;
@@ -195,7 +247,7 @@ function IntegrationsTab() {
       
       if (statusResult.error) {
           console.error("Erro no polling:", statusResult.error);
-          return; // Continue polling even if one check fails
+          return;
       }
       
       const resultData = Array.isArray(statusResult) ? statusResult[0] : statusResult;
@@ -220,10 +272,9 @@ function IntegrationsTab() {
     setQrCode(null);
     setQrError(null);
     setIsConnecting(false);
-    setShowQrScreen(true);
+    setCurrentScreen('qr');
     
     try {
-      console.log(`Buscando QR code para a instância: ${instanceName}...`);
       const result = await getWhatsappConnectionQrCode({ instanceName });
       
       const errorMessage = result.error || result.errorMessage;
@@ -232,28 +283,25 @@ function IntegrationsTab() {
       }
       
       const responseData = Array.isArray(result) ? result[0] : result;
-      
       const currentState = responseData?.instance?.state || responseData?.instance?.status;
+
       if (currentState === 'open' || currentState === 'connected') {
-        console.log("Instância já está conectada.");
         finishConnection();
         return;
       }
       
       if (responseData?.qrcode?.base64) {
-        console.log("QR Code base64 recebido.");
         setQrCode(responseData.qrcode.base64); 
         setIsConnecting(true);
         startPolling();
       } else {
-        const errorDetail = `A resposta do n8n não continha 'qrcode.base64' nem um status 'open'. Verifique a configuração do nó 'Respond to Webhook' no n8n. Resposta recebida: ${JSON.stringify(result)}`;
+        const errorDetail = `A resposta não continha um QR code. Resposta recebida: ${JSON.stringify(result)}`;
         throw new Error(errorDetail);
       }
     } catch (error: any) {
       console.error("Erro na busca do QR Code:", error);
       const errorMessage = error.message || 'Não foi possível conectar ao n8n.';
       setQrError(errorMessage);
-      setShowQrScreen(true); 
       toast({ variant: 'destructive', title: 'Erro de Conexão', description: errorMessage });
     } finally {
       setIsLoadingQr(false);
@@ -262,38 +310,155 @@ function IntegrationsTab() {
   
   const handleInitialConnectClick = () => {
     setIsDialogOpen(true);
-    // Reseta estados anteriores
-    setShowQrScreen(false);
+    setCurrentScreen('initial');
+    setInstanceName('');
+    setApiKey('');
     setQrCode(null);
     setQrError(null);
     setIsConnecting(false);
-    setInstanceName('');
   };
 
-  const handleDisconnectWhatsapp = () => {
-      setIsWhatsappConnected(false);
-      // TODO: Adicionar chamada ao webhook n8n para desconectar a instância
-      toast({
-          title: 'WhatsApp Desconectado',
-          description: 'Sua conta foi desconectada (simulado).',
-          variant: 'destructive'
-      });
+  const handleDisconnectWhatsapp = async () => {
+      if (!connectedInstance) return;
+
+      const instanceDocRef = doc(firestore, `users/${user.uid}/whatsappInstances`, connectedInstance.id);
+      try {
+        await deleteDoc(instanceDocRef);
+        // TODO: Adicionar chamada ao webhook n8n para desconectar a instância na Evolution API
+        toast({
+            title: 'WhatsApp Desconectado',
+            description: `A instância "${connectedInstance.instanceName}" foi desconectada.`,
+            variant: 'destructive'
+        });
+      } catch (error: any) {
+        console.error("Erro ao desconectar:", error);
+        toast({ variant: 'destructive', title: 'Erro', description: 'Não foi possível desconectar a instância.' });
+      }
   }
   
   useEffect(() => {
-    return () => {
-      stopPolling();
-    };
+    return () => stopPolling();
   }, [stopPolling]);
   
   const handleDialogChange = (open: boolean) => {
     setIsDialogOpen(open);
     if (!open) {
       stopPolling();
-      setShowQrScreen(false); // Reseta a tela do QR ao fechar o diálogo
+      setCurrentScreen('initial');
     }
   }
 
+  const renderDialogContent = () => {
+    switch (currentScreen) {
+      case 'initial':
+        return (
+          <>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Conectar ao WhatsApp</AlertDialogTitle>
+              <AlertDialogDescription>
+                Digite um nome para sua instância. Use apenas letras, números e underscore (_).
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="space-y-2 py-4">
+              <Label htmlFor="instanceName">Nome da Instância</Label>
+              <Input
+                id="instanceName"
+                value={instanceName}
+                onChange={(e) => setInstanceName(e.target.value.replace(/[^a-zA-Z0-9_]/g, ''))}
+                placeholder="Ex: minha_empresa_1"
+              />
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <Button onClick={fetchQrCode}>Gerar QR Code</Button>
+            </AlertDialogFooter>
+          </>
+        );
+      case 'qr':
+        return (
+          <>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Escaneie o QR Code</AlertDialogTitle>
+              <AlertDialogDescription>
+                Abra o WhatsApp no seu celular, vá para Aparelhos Conectados e escaneie o código.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="flex justify-center items-center p-4 h-64 bg-secondary/50 rounded-md">
+                {isLoadingQr && <Loader2 className="h-16 w-16 animate-spin text-primary" />}
+                {qrCode && !isLoadingQr && (
+                    <Image
+                        src={qrCode}
+                        alt="QR Code do WhatsApp"
+                        width={256}
+                        height={256}
+                    />
+                )}
+                {qrError && !isLoadingQr && (
+                    <div className="text-center text-destructive space-y-4">
+                        <AlertCircle className="h-16 w-16 mx-auto" />
+                        <div>
+                            <p className="font-semibold">Erro de Conexão</p>
+                            <p className="text-xs mt-2 text-muted-foreground break-words">{qrError}</p>
+                        </div>
+                        <Button onClick={fetchQrCode}>Tentar Novamente</Button>
+                    </div>
+                )}
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              {isConnecting && !qrError && (
+                <Button disabled>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Aguardando conexão...
+                </Button>
+              )}
+            </AlertDialogFooter>
+          </>
+        );
+        case 'apiKey':
+            return (
+              <>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Conexão Estabelecida!</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Sua instância está conectada. Agora, insira sua API Key da Evolution para concluir.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <div className="space-y-2 py-4">
+                  <Label htmlFor="apiKey" className="flex items-center gap-2">
+                    <KeyRound className="h-4 w-4" />
+                    API Key
+                  </Label>
+                  <Input
+                    id="apiKey"
+                    type="password"
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                    placeholder="Sua chave secreta da API"
+                  />
+                </div>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <Button onClick={handleSaveInstance}>Salvar e Concluir</Button>
+                </AlertDialogFooter>
+              </>
+            );
+        case 'success':
+            return (
+                <>
+                <AlertDialogHeader>
+                    <div className="flex flex-col items-center justify-center text-center py-8">
+                        <CheckCircle className="h-20 w-20 text-green-500 mb-4" />
+                        <AlertDialogTitle>Tudo Certo!</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Sua integração com o WhatsApp está ativa.
+                        </AlertDialogDescription>
+                    </div>
+                </AlertDialogHeader>
+                </>
+            );
+    }
+  };
 
     return (
     <Card>
@@ -313,10 +478,10 @@ function IntegrationsTab() {
             <div>
                 <h3 className="font-semibold">WhatsApp Business API (via n8n)</h3>
                 <p className="text-sm text-muted-foreground">
-                    {isWhatsappConnected ? 'Sua conta está conectada.' : 'Conecte sua conta para sincronizar mensagens.'}
+                    {isLoadingInstances ? 'Verificando conexão...' : connectedInstance ? `Conectado como "${connectedInstance.instanceName}"` : 'Nenhuma conta conectada.'}
                 </p>
             </div>
-            {isWhatsappConnected ? (
+            {connectedInstance ? (
                 <Button variant="destructive" onClick={handleDisconnectWhatsapp}>Desconectar</Button>
             ) : (
                 <AlertDialog open={isDialogOpen} onOpenChange={handleDialogChange}>
@@ -324,68 +489,7 @@ function IntegrationsTab() {
                     <Button onClick={handleInitialConnectClick}>Conectar</Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
-                    {!showQrScreen ? (
-                      <>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Conectar ao WhatsApp</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Digite um nome para sua instância. Use apenas letras, números e underscore (_).
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <div className="space-y-2 py-4">
-                          <Label htmlFor="instanceName">Nome da Instância</Label>
-                          <Input
-                            id="instanceName"
-                            value={instanceName}
-                            onChange={(e) => setInstanceName(e.target.value.replace(/[^a-zA-Z0-9_]/g, ''))}
-                            placeholder="Ex: minha_empresa_1"
-                          />
-                        </div>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <Button onClick={fetchQrCode}>Gerar QR Code</Button>
-                        </AlertDialogFooter>
-                      </>
-                    ) : (
-                      <>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Conectar ao WhatsApp</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Abra o WhatsApp no seu celular, vá para Aparelhos Conectados e escaneie o código QR abaixo.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <div className="flex justify-center items-center p-4 h-64 bg-secondary/50 rounded-md">
-                            {isLoadingQr && <Loader2 className="h-16 w-16 animate-spin text-primary" />}
-                            {qrCode && !isLoadingQr && (
-                                <Image
-                                    src={qrCode}
-                                    alt="QR Code do WhatsApp"
-                                    width={256}
-                                    height={256}
-                                />
-                            )}
-                            {qrError && !isLoadingQr && (
-                                <div className="text-center text-destructive space-y-4">
-                                    <AlertCircle className="h-16 w-16 mx-auto" />
-                                    <div>
-                                        <p className="font-semibold">Erro de Conexão</p>
-                                        <p className="text-xs mt-2 text-muted-foreground break-words">{qrError}</p>
-                                    </div>
-                                    <Button onClick={fetchQrCode}>Tentar Novamente</Button>
-                                </div>
-                            )}
-                        </div>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          {isConnecting && !qrError && (
-                            <Button disabled>
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              Aguardando conexão...
-                            </Button>
-                          )}
-                        </AlertDialogFooter>
-                      </>
-                    )}
+                    {renderDialogContent()}
                   </AlertDialogContent>
                 </AlertDialog>
             )}

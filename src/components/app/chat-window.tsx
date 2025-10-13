@@ -9,7 +9,7 @@ import {
   Archive,
   MailWarning,
 } from 'lucide-react';
-import type { Conversation, Message } from '@/lib/types';
+import type { Conversation, Message, WhatsappInstance } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import TagBadge from './tag-badge';
 import {
@@ -25,7 +25,7 @@ import Composer from './composer';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, doc, updateDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
+import { collection, addDoc, doc, updateDoc, query, orderBy, deleteDoc, getDocs, where, limit } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -87,11 +87,41 @@ export default function ChatWindow({
     }
   }, [messages]);
 
+  const getApiKeyForInstance = async (instanceName: string): Promise<string | null> => {
+      const instancesRef = collection(firestore, `users/${userId}/whatsappInstances`);
+      const q = query(instancesRef, where("instanceName", "==", instanceName), limit(1));
+      
+      const querySnapshot = await getDocs(q);
+      if (querySnapshot.empty) {
+          console.error(`Nenhuma API Key encontrada para a instância: ${instanceName}`);
+          return null;
+      }
+      
+      const instanceDoc = querySnapshot.docs[0];
+      const instanceData = instanceDoc.data() as WhatsappInstance;
+      return instanceData.apiKey;
+  }
+
   const handleSendMessage = async (text: string) => {
     if (!text.trim()) return;
 
     const messagesRef = collection(firestore, `users/${userId}/conversations/${conversation.id}/messages`);
     const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
+
+    const instanceName = conversation.owner.id; // Assumindo que o owner.id é o instanceName
+    
+    // Buscar a API Key
+    const apiKey = await getApiKeyForInstance(instanceName);
+
+    if (!apiKey) {
+      toast({
+        variant: 'destructive',
+        title: "Erro de Configuração",
+        description: `Não foi possível encontrar a API Key para a instância "${instanceName}". Verifique as configurações.`,
+      });
+      return;
+    }
+
 
     const newMessage: Omit<Message, 'id'> = {
       type: 'out',
@@ -113,10 +143,10 @@ export default function ChatWindow({
       
       // Envia a mensagem via Evolution API (n8n)
       const sendResult = await sendWhatsappMessage({
-        instanceName: conversation.owner.id, // Assumindo que o owner.id é o instanceName
+        instanceName: instanceName,
         number: conversation.contact.phone,
         text: text,
-        apikey: 'Gk-s9vFFX_#619@2174' // Chave da API adicionada
+        apikey: apiKey
       });
 
       if (sendResult.success) {

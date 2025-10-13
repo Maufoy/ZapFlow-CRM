@@ -77,3 +77,11 @@ export type Kpi = {
   change: string;
   icon: LucideIcon;
 };
+
+export type WhatsappInstance = {
+  id?: string;
+  userId: string;
+  instanceName: string;
+  apiKey: string;
+  isConnected: boolean;
+};

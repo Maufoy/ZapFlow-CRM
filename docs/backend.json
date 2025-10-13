@@ -377,6 +377,36 @@
         "id",
         "name"
       ]
+    },
+    "WhatsappInstance": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "WhatsappInstance",
+      "type": "object",
+      "description": "Stores configuration for a user's WhatsApp Business API instance.",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this instance."
+        },
+        "instanceName": {
+          "type": "string",
+          "description": "The unique name of the Evolution API instance."
+        },
+        "apiKey": {
+          "type": "string",
+          "description": "The API key for the Evolution API instance."
+        },
+        "isConnected": {
+          "type": "boolean",
+          "description": "The connection status of the instance."
+        }
+      },
+      "required": [
+        "userId",
+        "instanceName",
+        "apiKey",
+        "isConnected"
+      ]
     }
   },
   "auth": {
@@ -542,8 +572,28 @@
             }
           ]
         }
+      },
+       {
+        "path": "/users/{userId}/whatsappInstances/{instanceId}",
+        "definition": {
+          "entityName": "WhatsappInstance",
+          "schema": {
+            "$ref": "#/backend/entities/WhatsappInstance"
+          },
+          "description": "Stores WhatsApp instance configurations for a specific user. Path-based ownership ensures users can only access their own instance data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication UID of the user."
+            },
+            {
+              "name": "instanceId",
+              "description": "The unique identifier of the WhatsApp instance configuration."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "The Firestore structure is designed to support a CRM application focused on managing conversations, leads, and related data. It prioritizes Authorization Independence, Clarity of Intent, and follows the DBAC principle for role-based access control. The structure leverages path-based ownership for user-specific data and membership maps for collaborative access. Denormalization is used extensively to ensure that security rules can be evaluated without requiring `get()` calls, thus ensuring atomic operations. Segregation of data into separate collections based on access requirements simplifies security rules and enhances QAPs (Rules Are Not Filters). Ownership and timestamps are strictly enforced to maintain data integrity. The structure supports the core features of the CRM application, including managing leads, conversations, templates, users, tags, and categories."
+    "reasoning": "The Firestore structure is designed to support a CRM application focused on managing conversations, leads, and related data. It prioritizes Authorization Independence, Clarity of Intent, and follows the DBAC principle for role-based access control. The structure leverages path-based ownership for user-specific data and membership maps for collaborative access. Denormalization is used extensively to ensure that security rules can be evaluated without requiring `get()` calls, thus ensuring atomic operations. Segregation of data into separate collections based on access requirements simplifies security rules and enhances QAPs (Rules Are Not Filters). Ownership and timestamps are strictly enforced to maintain data integrity. The structure supports the core features of the CRM application, including managing leads, conversations, templates, users, tags, and categories. Added a collection for whatsappInstances to securely store API keys per user."
   }
 }
