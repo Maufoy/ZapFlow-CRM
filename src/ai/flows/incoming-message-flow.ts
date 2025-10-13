@@ -8,9 +8,9 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
+import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp, updateDoc, doc, runTransaction } from 'firebase/firestore';
 import { initializeFirebase } from '@/firebase';
-import type { Conversation, User, Contact } from '@/lib/types';
+import type { Conversation, User, Contact, Message } from '@/lib/types';
 import { users } from '@/lib/mock-data'; // Usando mock por enquanto para donos.
 
 // Schema para os dados da mensagem que esperamos receber do n8n
@@ -48,40 +48,43 @@ const incomingMessageFlow = ai.defineFlow(
     const { firestore } = initializeFirebase();
     const phone = data.sender.split('@')[0];
     
-    // Simplesmente pegue o primeiro usuário como dono. Em uma app real, isso seria mais complexo.
-    const assignedOwner = users[0];
+    // ATENÇÃO: A lógica do dono está simplificada.
+    // Em um app real, o ownerId vindo do n8n seria usado para buscar o usuário correto no Firestore.
+    // Por enquanto, atribuímos ao primeiro usuário da lista de mock.
+    const assignedOwner = users.find(u => u.role === 'admin'); // Ex: Atribuir a um admin
     if (!assignedOwner) {
-        return { success: false, message: "Nenhum usuário dono encontrado." };
+        console.error("Nenhum usuário dono (admin) encontrado nos dados mock.");
+        return { success: false, message: "Nenhum usuário dono (admin) encontrado para atribuir a conversa." };
     }
-    const ownerUid = "03953454-7265-41a4-9e7f-689e3599d14b"; // UID Fixo para o ambiente de dev
+    // O UID do usuário no Firebase Auth. No nosso caso de dev, estamos usando um fixo para o admin "Carlos".
+    const ownerUid = "03953454-7265-41a4-9e7f-689e3599d14b"; 
 
     try {
+      let conversationId: string;
+
       const conversationsRef = collection(firestore, `users/${ownerUid}/conversations`);
       const q = query(conversationsRef, where("contact.phone", "==", phone));
       const querySnapshot = await getDocs(q);
 
-      let conversationId: string;
-      let conversationDoc: Conversation;
-
       if (querySnapshot.empty) {
-        // Conversa não existe, criar uma nova
+        // --- CONVERSA NÃO EXISTE: CRIAR UMA NOVA ---
         console.log(`Nenhuma conversa encontrada para ${phone}. Criando uma nova.`);
         
         const newContact: Contact = {
-            id: `contact-${Date.now()}`,
+            id: `contact-${Date.now()}`, // ID temporário
             name: `Novo Contato (${phone})`, // Nome temporário
             phone: phone,
             avatarUrl: `https://picsum.photos/seed/${phone}/40/40`,
         };
 
-        const newConversationData = {
+        const newConversationData: Omit<Conversation, 'id' | 'messages'> = {
           contact: newContact,
           owner: assignedOwner,
           stage: 'Novo Lead',
           tags: [],
           origin: 'WhatsApp',
           lastContactISO: new Date().toISOString(),
-          slaStatus: 'amarelo',
+          slaStatus: 'amarelo', // Amarelo pois requer atenção
           unreadCount: 1,
           status: 'novo',
         };
@@ -91,26 +94,33 @@ const incomingMessageFlow = ai.defineFlow(
         console.log(`Nova conversa criada com ID: ${conversationId}`);
 
       } else {
-        // Conversa existe, usar a existente
+        // --- CONVERSA EXISTE: ATUALIZAR ---
         const conversationDocSnapshot = querySnapshot.docs[0];
         conversationId = conversationDocSnapshot.id;
-        conversationDoc = conversationDocSnapshot.data() as Conversation;
+        const conversationDoc = conversationDocSnapshot.data() as Conversation;
         console.log(`Conversa existente encontrada com ID: ${conversationId}`);
 
-        // Atualiza o contador de não lidas e o status
-        const newUnreadCount = (conversationDoc.unreadCount || 0) + 1;
-        await updateDoc(doc(firestore, `users/${ownerUid}/conversations`, conversationId), {
-            unreadCount: newUnreadCount,
-            lastContactISO: new Date().toISOString(),
-            status: 'aguardando',
-            slaStatus: 'amarelo'
+        // Atualiza o contador de não lidas e o status em uma transação
+        const conversationRef = doc(firestore, `users/${ownerUid}/conversations`, conversationId);
+        await runTransaction(firestore, async (transaction) => {
+            const freshDoc = await transaction.get(conversationRef);
+            if (!freshDoc.exists()) {
+                throw "Document does not exist!";
+            }
+            const newUnreadCount = (freshDoc.data().unreadCount || 0) + 1;
+            transaction.update(conversationRef, { 
+                unreadCount: newUnreadCount,
+                lastContactISO: new Date().toISOString(),
+                status: 'aguardando', // Status muda para 'aguardando resposta'
+                slaStatus: 'amarelo'
+            });
         });
       }
 
-      // Adicionar a nova mensagem à subcoleção 'messages'
+      // --- ADICIONAR A MENSAGEM ---
       const messagesRef = collection(firestore, `users/${ownerUid}/conversations/${conversationId}/messages`);
-      const newMessage = {
-        type: 'in',
+      const newMessage: Omit<Message, 'id'> = {
+        type: 'in', // 'in' pois é uma mensagem de entrada
         text: data.text,
         timeISO: new Date().toISOString(),
         status: 'delivered'
