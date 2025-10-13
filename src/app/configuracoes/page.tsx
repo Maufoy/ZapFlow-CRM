@@ -198,12 +198,9 @@ function IntegrationsTab() {
           return;
       }
       
-      let state;
       // A resposta pode ser um array com um objeto, ou apenas o objeto
       const resultData = Array.isArray(statusResult) ? statusResult[0] : statusResult;
-      if (resultData?.instance?.state) {
-        state = resultData.instance.state;
-      }
+      const state = resultData?.instance?.state;
 
       console.log('Status recebido:', state);
 
@@ -211,7 +208,7 @@ function IntegrationsTab() {
         finishConnection();
       }
     }, 10000);
-  }, [stopPolling, instanceName, finishConnection]);
+  }, [instanceName, finishConnection]);
 
 
   const fetchQrCode = useCallback(async () => {
@@ -234,10 +231,11 @@ function IntegrationsTab() {
         throw new Error(result.error);
       }
       
+      // O n8n pode retornar um array, então sempre pegamos o primeiro elemento se for o caso.
       const responseData = Array.isArray(result) ? result[0] : result;
 
-      // Cenário 1: Instância já está conectada
-      if (responseData?.instance?.status === 'open' || responseData?.instance?.status === 'connected') {
+      // Cenário 1: Instância já está conectada (vem do fluxo de status)
+      if (responseData?.instance?.state === 'open' || responseData?.instance?.status === 'open' || responseData?.instance?.status === 'connected') {
         console.log("Instância já está conectada.");
         finishConnection();
         return;
@@ -246,7 +244,6 @@ function IntegrationsTab() {
       // Cenário 2: QR Code foi gerado
       if (responseData?.qrcode?.base64) {
         console.log("QR Code base64 recebido.");
-        // A API da Evolution já retorna o URI completo
         setQrCode(responseData.qrcode.base64); 
         setIsConnecting(true);
         startPolling();
