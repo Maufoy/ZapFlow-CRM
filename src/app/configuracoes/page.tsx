@@ -173,14 +173,19 @@ function IntegrationsTab() {
     }
   }, []);
 
-  // A verificação de status está temporariamente desativada para focar no QR code
   const startPolling = useCallback(() => {
-    if (!instanceName) return;
-    stopPolling(); 
+    if (!instanceName || pollingIntervalRef.current) return;
 
     pollingIntervalRef.current = setInterval(async () => {
-      console.log("Polling de status do WhatsApp (temporariamente mockado)...");
+      console.log(`Polling de status do WhatsApp para: ${instanceName}`);
       const statusResult = await getWhatsappInstanceStatus({ instanceName });
+      
+      if (statusResult.error) {
+          console.error("Erro no polling:", statusResult.error);
+          // Opcional: mostrar um toast para o usuário sobre o erro de polling
+          return;
+      }
+      
       if (statusResult.state === 'open') {
         setIsWhatsappConnected(true);
         setIsConnecting(false);
@@ -190,7 +195,7 @@ function IntegrationsTab() {
         setShowQrScreen(false);
         toast({
           title: 'WhatsApp Conectado!',
-          description: 'Sua conta do WhatsApp foi conectada com sucesso.',
+          description: `A instância "${instanceName}" foi conectada com sucesso.`,
         });
       }
     }, 10000); // Verificação a cada 10 segundos
@@ -217,12 +222,12 @@ function IntegrationsTab() {
         console.log("QR Code recebido com sucesso.");
         setQrCode(`data:image/png;base64,${result.base64}`);
         setIsConnecting(true);
-        // startPolling(); // O polling está temporariamente desativado
+        startPolling();
       } else {
         console.error("Erro ao gerar QR Code:", result.error);
         const errorMessage = result.error || 'Não foi possível obter o QR Code. Verifique as configurações e tente novamente.';
         setQrError(errorMessage);
-        setShowQrScreen(true); // Mantém a tela de QR para mostrar o erro
+        setShowQrScreen(true);
         toast({ variant: 'destructive', title: 'Erro ao Gerar QR Code', description: errorMessage });
       }
     } catch (error: any) {
@@ -234,7 +239,7 @@ function IntegrationsTab() {
     } finally {
       setIsLoadingQr(false);
     }
-  }, [instanceName, toast]);
+  }, [instanceName, toast, startPolling]);
   
   const handleInitialConnectClick = () => {
     setIsDialogOpen(true);
