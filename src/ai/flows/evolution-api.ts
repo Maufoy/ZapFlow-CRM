@@ -4,6 +4,7 @@
  *
  * - getWhatsappConnectionQrCode: Orquestra a obtenção do QR code ou a verificação de status se a instância já existir.
  * - getWhatsappInstanceStatus: Busca o status de uma instância.
+ * - sendWhatsappMessage: Envia uma mensagem de texto para um número via Evolution API.
  */
 
 import { ai } from '@/ai/genkit';
@@ -141,6 +142,57 @@ const getQrFlow = ai.defineFlow(
   }
 );
 
+// --- FLUXO PARA ENVIAR MENSAGEM ---
+const SendMessageInputSchema = z.object({
+    instanceName: z.string(),
+    number: z.string(),
+    text: z.string(),
+});
+
+const SendMessageOutputSchema = z.object({
+    success: z.boolean(),
+    error: z.string().optional(),
+});
+
+const sendMessageFlow = ai.defineFlow(
+    {
+        name: 'sendWhatsappMessageFlow',
+        inputSchema: SendMessageInputSchema,
+        outputSchema: SendMessageOutputSchema,
+    },
+    async ({ instanceName, number, text }) => {
+        const webhookUrl = process.env.N8N_SEND_MESSAGE_WEBHOOK_URL;
+
+        if (!webhookUrl) {
+            const errorMessage = 'A variável de ambiente N8N_SEND_MESSAGE_WEBHOOK_URL não está definida.';
+            console.error(errorMessage);
+            return { success: false, error: errorMessage };
+        }
+
+        try {
+            const response = await fetch(webhookUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ instanceName, number, text }),
+                cache: 'no-cache',
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error(`n8n (Send Message) workflow error: ${response.status} ${errorText}`);
+                return { success: false, error: `O workflow de envio de mensagem do n8n respondeu com um erro: ${errorText}` };
+            }
+            
+            // Assumindo que uma resposta 2xx significa sucesso.
+            return { success: true };
+
+        } catch (error: any) {
+            console.error(`Falha na conexão com o n8n (Send Message): ${error.message}`);
+            return { success: false, error: `Falha na conexão com o webhook de envio de mensagem do n8n: ${error.message}` };
+        }
+    }
+);
+
 
 // --- Funções de invólucro que o frontend chamará ---
 export async function getWhatsappConnectionQrCode({ instanceName }: { instanceName: string }): Promise<GetWhatsappQrOutput> {
@@ -149,4 +201,8 @@ export async function getWhatsappConnectionQrCode({ instanceName }: { instanceNa
 
 export async function getWhatsappInstanceStatus({ instanceName }: { instanceName: string }): Promise<GetWhatsappStatusOutput> {
   return await getStatusFlow({ instanceName });
+}
+
+export async function sendWhatsappMessage(input: z.infer<typeof SendMessageInputSchema>): Promise<z.infer<typeof SendMessageOutputSchema>> {
+  return await sendMessageFlow(input);
 }

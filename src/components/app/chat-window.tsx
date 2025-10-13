@@ -46,6 +46,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { sendWhatsappMessage } from '@/ai/flows/evolution-api';
+
 
 interface ChatWindowProps {
   conversation: Conversation;
@@ -99,17 +101,37 @@ export default function ChatWindow({
     };
     
     try {
+      // Salva a mensagem no Firestore para exibição imediata
       await addDoc(messagesRef, newMessage);
+      
+      // Atualiza o status da conversa
       await updateDoc(conversationRef, {
           lastContactISO: new Date().toISOString(),
           status: 'respondido',
           unreadCount: 0
       });
+      
+      // Envia a mensagem via Evolution API (n8n)
+      const sendResult = await sendWhatsappMessage({
+        instanceName: conversation.owner.id, // Assumindo que o owner.id é o instanceName
+        number: conversation.contact.phone,
+        text: text,
+      });
+
+      if (sendResult.success) {
+        toast({
+            title: "Mensagem enviada",
+            description: "Sua mensagem foi enviada para o WhatsApp.",
+        });
+      } else {
+         throw new Error(sendResult.error || "Erro desconhecido ao enviar para o WhatsApp");
+      }
+
     } catch (error) {
        toast({
         variant: 'destructive',
         title: "Erro ao enviar",
-        description: "Não foi possível enviar a mensagem.",
+        description: `Não foi possível enviar a mensagem. Detalhe: ${error instanceof Error ? error.message : 'Erro desconhecido.'}`,
       });
       console.error("Error sending message:", error);
     }

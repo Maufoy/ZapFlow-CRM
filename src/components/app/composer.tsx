@@ -8,21 +8,17 @@ import { useToast } from '@/hooks/use-toast';
 import { Chip } from '../ui/chip';
 
 interface ComposerProps {
-  onSendMessage: (text: string) => void;
+  onSendMessage: (text: string) => Promise<void>;
 }
 
 export default function Composer({ onSendMessage }: ComposerProps) {
   const [text, setText] = useState('');
   const { toast } = useToast();
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (text.trim()) {
-      onSendMessage(text);
+      await onSendMessage(text);
       setText('');
-      toast({
-        title: "Mensagem enviada",
-        description: "Sua mensagem foi salva localmente.",
-      });
     }
   };
 
@@ -72,7 +68,7 @@ export default function Composer({ onSendMessage }: ComposerProps) {
         </div>
         <div className="flex items-center gap-2">
             <Button variant="secondary">Marcar como resolvido</Button>
-            <Button>Enviar</Button>
+            <Button onClick={handleSend}>Enviar</Button>
         </div>
       </div>
     </div>
