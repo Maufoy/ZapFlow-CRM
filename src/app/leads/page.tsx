@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import NewLeadDialog from '@/components/app/new-lead-dialog';
 import type { Lead, Conversation } from '@/lib/types';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, addDoc } from 'firebase/firestore';
+import { collection, query, addDoc, orderBy } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 
@@ -69,7 +69,7 @@ export default function LeadsPage() {
 
   const conversationsQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return query(collection(firestore, `users/${user.uid}/conversations`));
+    return query(collection(firestore, `users/${user.uid}/conversations`), orderBy('lastContactISO', 'desc'));
   }, [firestore, user]);
 
   const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);

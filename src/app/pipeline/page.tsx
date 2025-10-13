@@ -7,7 +7,7 @@ import { useState, useMemo } from 'react';
 import type { Lead, Conversation } from '@/lib/types';
 import NewLeadDialog from '@/components/app/new-lead-dialog';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, updateDoc, doc, addDoc } from 'firebase/firestore';
+import { collection, query, updateDoc, doc, addDoc, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -49,7 +49,7 @@ export default function PipelinePage() {
 
   const conversationsQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return query(collection(firestore, `users/${user.uid}/conversations`));
+    return query(collection(firestore, `users/${user.uid}/conversations`), orderBy('lastContactISO', 'desc'));
   }, [firestore, user]);
 
   const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);
