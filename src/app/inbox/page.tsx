@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
-import { collection, doc, query, orderBy, getDocs, addDoc, updateDoc, increment, where } from 'firebase/firestore';
+import { collection, doc, query, orderBy, getDocs, addDoc, updateDoc, increment, where, serverTimestamp } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import type { Conversation, Message, Contact, User } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -72,25 +72,19 @@ export default function InboxPage() {
       const phone = sender.split('@')[0];
 
       // Garante que a mensagem é para o usuário logado
-      if (ownerId !== user.uid && mockUsers.find(u => u.id === ownerId)?.email !== user.email) {
-          console.log(`Mensagem para ${ownerId} ignorada, usuário logado é ${user.uid}.`);
+      const ownerUser = mockUsers.find(u => u.id === ownerId);
+      if (!ownerUser || ownerUser.email !== user.email) {
+          console.log(`Mensagem para ${ownerId} ignorada, usuário logado é ${user.email}.`);
           return;
       }
 
       const conversationsRef = collection(firestore, `users/${user.uid}/conversations`);
-      const q = query(conversationsRef, where('contact.phone', '==', phone));
+      const q = query(conversationsRef, where('contact.phone', '==', phone), limit(1));
       const querySnapshot = await getDocs(q);
 
       let conversationId: string;
       let isNew = false;
       
-      const ownerUser = mockUsers.find(u => u.id === ownerId || (u.email && u.email.split('@')[0] === ownerId));
-      if (!ownerUser) {
-        console.error(`Dono da instância com id/email ${ownerId} não encontrado nos dados mock.`);
-        return;
-      }
-
-
       if (querySnapshot.empty) {
         isNew = true;
         const newContact: Contact = {
@@ -149,10 +143,15 @@ export default function InboxPage() {
       const testWebhook = (e: KeyboardEvent) => {
         if (e.key === 't' && e.ctrlKey && user) {
           console.log("Simulando recebimento de mensagem no cliente...");
+          const currentUserMock = mockUsers.find(u => u.email === user.email);
+          if (!currentUserMock) {
+            console.error("Usuário mock não encontrado para o usuário logado.");
+            return;
+          }
           handleIncomingMessage({
             sender: `551198888${Math.floor(Math.random() * 10000)}@s.whatsapp.net`,
             text: "Olá, esta é uma mensagem de teste simulada no cliente!",
-            ownerId: mockUsers.find(u => u.email === user.email)?.id || user.uid, // Simula para o usuário atual
+            ownerId: currentUserMock.id,
           });
         }
       }
@@ -243,3 +242,5 @@ export default function InboxPage() {
     </AppLayout>
   );
 }
+
+    
