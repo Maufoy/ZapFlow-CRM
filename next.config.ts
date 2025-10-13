@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  env: {
+    N8N_GET_QR_WEBHOOK_URL: process.env.N8N_GET_QR_WEBHOOK_URL,
+    N8N_GET_STATUS_WEBHOOK_URL: process.env.N8N_GET_STATUS_WEBHOOK_URL,
+  },
 };
 
 export default nextConfig;
