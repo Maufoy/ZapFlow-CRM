@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
-import { collection, doc, query, orderBy, getDocs, addDoc, updateDoc, increment, where, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, query, orderBy, getDocs, addDoc, updateDoc, increment, where, limit, serverTimestamp } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import type { Conversation, Message, Contact, User } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -141,7 +141,8 @@ export default function InboxPage() {
   // Simulação de recebimento de webhook para teste
   useEffect(() => {
       const testWebhook = (e: KeyboardEvent) => {
-        if (e.key === 't' && e.ctrlKey && user) {
+        if (e.key === 'm' && e.ctrlKey && user) {
+          e.preventDefault();
           console.log("Simulando recebimento de mensagem no cliente...");
           const currentUserMock = mockUsers.find(u => u.email === user.email);
           if (!currentUserMock) {
@@ -218,7 +219,7 @@ export default function InboxPage() {
                 <>
                   <MessageSquare className="h-12 w-12 mb-4" />
                   <h2 className="text-xl font-semibold">Nenhuma conversa encontrada</h2>
-                  <p className="max-w-xs mt-1">Conecte seu WhatsApp para começar a receber mensagens ou pressione Ctrl+T para simular uma.</p>
+                  <p className="max-w-xs mt-1">Conecte seu WhatsApp para começar a receber mensagens ou pressione Ctrl+M para simular uma.</p>
                 </>
               )}
                {!conversationsError && conversations && conversations.length > 0 && (
@@ -242,5 +243,3 @@ export default function InboxPage() {
     </AppLayout>
   );
 }
-
-    
