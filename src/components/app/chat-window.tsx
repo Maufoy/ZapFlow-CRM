@@ -24,8 +24,8 @@ import MessageBubble from './message-bubble';
 import Composer from './composer';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, doc, updateDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { collection, addDoc, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -64,9 +64,19 @@ export default function ChatWindow({
 }: ChatWindowProps) {
 
   const firestore = useFirestore();
+  const { user } = useUser();
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+
+  const whatsappInstancesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `users/${user.uid}/whatsappInstances`), limit(1));
+  }, [firestore, user]);
+  
+  const { data: whatsappInstances } = useCollection<WhatsappInstance>(whatsappInstancesQuery);
+  const connectedInstance = whatsappInstances?.[0];
+
 
   const messagesQuery = useMemoFirebase(() => {
     if (!userId || !conversation.id) return null;
@@ -89,11 +99,18 @@ export default function ChatWindow({
 
   const handleSendMessage = async (text: string) => {
     if (!text.trim()) return;
+    
+    if (!connectedInstance || !connectedInstance.instanceName) {
+        toast({
+            variant: 'destructive',
+            title: "WhatsApp não conectado",
+            description: "Não foi possível encontrar uma instância do WhatsApp conectada para enviar a mensagem.",
+        });
+        return;
+    }
 
     const messagesRef = collection(firestore, `users/${userId}/conversations/${conversation.id}/messages`);
     const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
-
-    const instanceName = conversation.owner.id; 
 
     const newMessage: Omit<Message, 'id'> = {
       type: 'out',
@@ -115,7 +132,7 @@ export default function ChatWindow({
       
       // Envia a mensagem via Evolution API (n8n)
       const sendResult = await sendWhatsappMessage({
-        instanceName: instanceName,
+        instanceName: connectedInstance.instanceName,
         number: conversation.contact.phone,
         text: text,
       });
@@ -305,3 +322,5 @@ export default function ChatWindow({
     </div>
   );
 }
+
+    

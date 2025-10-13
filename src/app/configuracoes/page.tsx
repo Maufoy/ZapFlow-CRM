@@ -19,8 +19,10 @@ import Image from 'next/image';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc } from 'firebase/firestore';
+import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit } from 'firebase/firestore';
 import type { WhatsappInstance } from '@/lib/types';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 
 function GeneralTab() {
@@ -161,14 +163,13 @@ function IntegrationsTab() {
   const { user } = useUser();
   const firestore = useFirestore();
   
-  const instanceQuery = useMemoFirebase(() => {
+  const instanceCollectionQuery = useMemoFirebase(() => {
     if (!user) return null;
-    // O ID do documento é o nome da instância para garantir unicidade por nome.
-    return doc(firestore, `users/${user.uid}/whatsappInstances`, 'default_instance');
+    return query(collection(firestore, `users/${user.uid}/whatsappInstances`), limit(1));
   }, [firestore, user]);
   
-  // Usando useDoc para um único documento
-  const { data: connectedInstance, isLoading: isLoadingInstances } = useCollection<WhatsappInstance>(instanceQuery);
+  const { data: connectedInstances, isLoading: isLoadingInstances } = useCollection<WhatsappInstance>(instanceCollectionQuery);
+  const connectedInstance = connectedInstances?.[0];
 
   const [instanceName, setInstanceName] = useState('');
   const [qrCode, setQrCode] = useState<string | null>(null);
@@ -189,7 +190,7 @@ function IntegrationsTab() {
     }
   }, []);
   
-  const finishConnection = useCallback(async () => {
+  const finishConnection = useCallback(() => {
     if (!user || !instanceName) return;
 
     const instanceRef = doc(firestore, `users/${user.uid}/whatsappInstances`, instanceName);
@@ -199,26 +200,28 @@ function IntegrationsTab() {
       isConnected: true
     };
     
-    try {
-        await setDoc(instanceRef, newInstance);
-        setIsConnecting(false);
-        setQrCode(null);
-        stopPolling();
-        setCurrentScreen('success');
-         setTimeout(() => {
-            setIsDialogOpen(false);
-            setCurrentScreen('initial');
-        }, 2000);
-        toast({
-            title: 'WhatsApp Conectado!',
-            description: `A instância "${instanceName}" foi configurada com sucesso.`,
+    setDoc(instanceRef, newInstance, { merge: true }).catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: instanceRef.path,
+            operation: 'write',
+            requestResourceData: newInstance,
         });
-
-    } catch (error: any) {
-        console.error("Erro ao salvar instância:", error);
-        toast({ variant: 'destructive', title: 'Erro ao Salvar', description: error.message });
-        setQrError(`Falha ao salvar o status da conexão: ${error.message}`)
-    }
+        errorEmitter.emit('permission-error', permissionError);
+        setQrError(`Falha ao salvar o status da conexão: ${serverError.message}`);
+    });
+    
+    setIsConnecting(false);
+    setQrCode(null);
+    stopPolling();
+    setCurrentScreen('success');
+      setTimeout(() => {
+        setIsDialogOpen(false);
+        setCurrentScreen('initial');
+    }, 2000);
+    toast({
+        title: 'WhatsApp Conectado!',
+        description: `A instância "${instanceName}" foi configurada com sucesso.`,
+    });
     
   }, [user, instanceName, firestore, stopPolling, toast]);
 
@@ -494,3 +497,5 @@ export default function SettingsPage() {
     </AppLayout>
   );
 }
+
+    
