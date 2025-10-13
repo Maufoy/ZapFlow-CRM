@@ -12,25 +12,26 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { users, pipelineStages, tags as allTags } from '@/lib/mock-data';
-import type { Lead, User, Tag } from '@/lib/types';
+import type { Conversation, Tag, User } from '@/lib/types';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '../ui/checkbox';
+import { useUser } from '@/firebase';
 
 interface NewLeadDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onAddLead: (newLead: Lead) => void;
+  onAddLead: (newConversation: Omit<Conversation, 'id' | 'lastContactISO' | 'slaStatus' | 'unreadCount' | 'status'>) => void;
 }
 
 export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLeadDialogProps) {
   const { toast } = useToast();
+  const { user: authUser } = useUser();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [value, setValue] = useState(0);
-  const [ownerId, setOwnerId] = useState<string | undefined>();
-  const [stage, setStage] = useState<string | undefined>();
+  const [ownerId, setOwnerId] = useState<string | undefined>(authUser?.uid || users[0].id);
+  const [stage, setStage] = useState<string | undefined>(pipelineStages[0]);
   const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
 
   const handleTagChange = (checked: boolean, tag: Tag) => {
@@ -52,22 +53,21 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
       return;
     }
 
-    const newLead: Lead = {
-      id: `l${Date.now()}`,
-      name,
-      email,
-      phone,
-      value,
-      owner,
-      stage,
+    const newConversationData: Omit<Conversation, 'id' | 'lastContactISO' | 'slaStatus' | 'unreadCount' | 'status'> = {
+      contact: {
+        id: `contact-${Date.now()}`,
+        name,
+        phone,
+        email: email || undefined,
+        avatarUrl: `https://picsum.photos/seed/${phone}/40/40`,
+      },
       tags: selectedTags,
-      lastContactISO: new Date().toISOString(),
-      slaStatus: 'verde',
+      stage,
+      owner,
       origin: 'Manual',
-      utms: { source: '', medium: '', campaign: '' },
     };
 
-    onAddLead(newLead);
+    onAddLead(newConversationData);
     toast({
       title: 'Lead criado!',
       description: `${name} foi adicionado à sua lista de leads.`,
@@ -77,9 +77,8 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
     setName('');
     setEmail('');
     setPhone('');
-    setValue(0);
-    setOwnerId(undefined);
-    setStage(undefined);
+    setOwnerId(authUser?.uid || users[0].id);
+    setStage(pipelineStages[0]);
     setSelectedTags([]);
   };
 
@@ -103,10 +102,6 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="phone" className="text-right">Telefone</Label>
               <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="col-span-3" placeholder="+55 99 99999-9999" required />
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="value" className="text-right">Valor (R$)</Label>
-              <Input id="value" type="number" value={value} onChange={(e) => setValue(Number(e.target.value))} className="col-span-3" />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="owner" className="text-right">Dono</Label>

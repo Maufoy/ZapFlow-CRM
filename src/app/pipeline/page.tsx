@@ -7,7 +7,7 @@ import { useState, useMemo } from 'react';
 import type { Lead, Conversation } from '@/lib/types';
 import NewLeadDialog from '@/components/app/new-lead-dialog';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, updateDoc, doc } from 'firebase/firestore';
+import { collection, query, updateDoc, doc, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -90,13 +90,32 @@ export default function PipelinePage() {
     }
   };
   
-  // O NewLeadDialog ainda adiciona leads ao mock, precisa ser ajustado
-  const handleAddLead = (newLead: Lead) => {
-    // TODO: Implementar a criação de um novo lead/conversa no Firestore
-     toast({
-      title: 'Funcionalidade em desenvolvimento',
-      description: 'A criação de novos leads por aqui será implementada em breve.',
-    });
+  const handleAddLead = async (newConversationData: Omit<Conversation, 'id' | 'lastContactISO' | 'slaStatus' | 'unreadCount' | 'status'>) => {
+    if (!user) {
+        toast({
+            variant: 'destructive',
+            title: 'Erro',
+            description: 'Você precisa estar logado para criar um lead.',
+        });
+        return;
+    }
+    const conversationsRef = collection(firestore, `users/${user.uid}/conversations`);
+    try {
+        await addDoc(conversationsRef, {
+            ...newConversationData,
+            lastContactISO: new Date().toISOString(),
+            slaStatus: 'verde',
+            unreadCount: 0,
+            status: 'novo',
+        });
+    } catch (error) {
+        console.error("Error creating new lead: ", error);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao criar lead',
+            description: 'Não foi possível salvar o novo lead no banco de dados.',
+        });
+    }
   };
 
   if (isUserLoading || isConversationsLoading) {

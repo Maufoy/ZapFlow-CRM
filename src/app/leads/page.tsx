@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import NewLeadDialog from '@/components/app/new-lead-dialog';
 import type { Lead, Conversation } from '@/lib/types';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, addDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 
@@ -92,11 +92,32 @@ export default function LeadsPage() {
     }));
   }, [conversations]);
 
-  const handleAddLead = (newLead: Lead) => {
-     toast({
-      title: 'Funcionalidade em desenvolvimento',
-      description: 'A criação de novos leads por aqui será implementada em breve.',
-    });
+  const handleAddLead = async (newConversationData: Omit<Conversation, 'id' | 'lastContactISO' | 'slaStatus' | 'unreadCount' | 'status'>) => {
+    if (!user) {
+        toast({
+            variant: 'destructive',
+            title: 'Erro',
+            description: 'Você precisa estar logado para criar um lead.',
+        });
+        return;
+    }
+    const conversationsRef = collection(firestore, `users/${user.uid}/conversations`);
+    try {
+        await addDoc(conversationsRef, {
+            ...newConversationData,
+            lastContactISO: new Date().toISOString(),
+            slaStatus: 'verde',
+            unreadCount: 0,
+            status: 'novo',
+        });
+    } catch (error) {
+        console.error("Error creating new lead: ", error);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao criar lead',
+            description: 'Não foi possível salvar o novo lead no banco de dados.',
+        });
+    }
   };
 
   if (isUserLoading || isConversationsLoading) {
