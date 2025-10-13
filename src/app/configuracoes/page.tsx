@@ -174,9 +174,6 @@ function IntegrationsTab() {
   }, []);
 
   const startPolling = useCallback(() => {
-    // O polling está desativado temporariamente
-    return;
-    /*
     if (!instanceName || pollingIntervalRef.current) return;
 
     pollingIntervalRef.current = setInterval(async () => {
@@ -185,10 +182,21 @@ function IntegrationsTab() {
       
       if (statusResult.error) {
           console.error("Erro no polling:", statusResult.error);
+          // Opcional: parar o polling se houver erro
+          // stopPolling();
           return;
       }
       
-      if (statusResult.state === 'open') {
+      let state;
+      if (Array.isArray(statusResult) && statusResult[0]?.state) {
+        state = statusResult[0].state;
+      } else if (!Array.isArray(statusResult)) {
+        state = statusResult.state;
+      }
+
+      console.log('Status recebido:', state);
+
+      if (state === 'open') {
         setIsWhatsappConnected(true);
         setIsConnecting(false);
         setQrCode(null);
@@ -201,7 +209,6 @@ function IntegrationsTab() {
         });
       }
     }, 10000);
-    */
   }, [stopPolling, toast, instanceName]);
 
 
@@ -221,33 +228,35 @@ function IntegrationsTab() {
       console.log(`Buscando QR code para a instância: ${instanceName}...`);
       const result = await getWhatsappConnectionQrCode({ instanceName });
       
-      // Lógica resiliente para extrair o base64
+      if (result.error) {
+        throw new Error(result.error);
+      }
+
       let base64String = null;
-      if (result) {
-          // Tenta acessar diretamente
-          if (result.qrcode?.base64) {
-              base64String = result.qrcode.base64;
-          } 
-          // Se for um array, tenta o primeiro elemento
-          else if (Array.isArray(result) && result[0]?.qrcode?.base64) {
-              base64String = result[0].qrcode.base64;
-          }
+      // Trata o caso de a resposta ser um array (comum no n8n)
+      if (Array.isArray(result) && result[0]?.qrcode?.base64) {
+          base64String = result[0].qrcode.base64;
+      } 
+      // Trata o caso de ser um objeto direto
+      else if (!Array.isArray(result) && result.qrcode?.base64) {
+          base64String = result.qrcode.base64;
       }
 
       if (base64String) {
-        console.log("QR Code base64 recebido com sucesso.");
-        setQrCode(base64String); // A API já deve retornar a string completa 'data:image/png;base64,...'
+        console.log("QR Code base64 recebido.");
+        // A API da Evolution já retorna a string completa 'data:image/png;base64,...'
+        setQrCode(base64String); 
         setIsConnecting(true);
-        // startPolling(); // O polling está temporariamente desativado
+        startPolling();
       } else {
-        console.error("Erro ao gerar QR Code:", result?.error);
-        const errorMessage = result?.error || 'Não foi possível obter o QR Code. A resposta do n8n não continha a propriedade `qrcode.base64`.';
+        console.error("Erro ao obter QR code: a resposta não continha 'qrcode.base64'. Resposta recebida:", JSON.stringify(result, null, 2));
+        const errorMessage = 'Não foi possível obter o QR Code. A resposta do n8n não continha a propriedade `qrcode.base64`.';
         setQrError(errorMessage);
-        setShowQrScreen(true); // Mantém a tela de QR para mostrar o erro
+        setShowQrScreen(true);
         toast({ variant: 'destructive', title: 'Erro ao Gerar QR Code', description: errorMessage });
       }
     } catch (error: any) {
-      console.error("Erro catastrófico na API:", error);
+      console.error("Erro na busca do QR Code:", error);
       const errorMessage = error.message || 'Não foi possível conectar ao n8n.';
       setQrError(errorMessage);
       setShowQrScreen(true); 
