@@ -101,7 +101,7 @@ export default function InboxPage() {
           id: `contact-${Date.now()}`,
           name: pushName || `Novo Contato (${phone})`, // Usa o nome do WhatsApp ou um fallback
           phone: phone,
-          avatarUrl: profilePicUrl || `https://picsum.photos/seed/${phone}/40/40`, // Usa a foto do WhatsApp ou um fallback
+          avatarUrl: profilePicUrl, // Usa a foto do WhatsApp, se disponível. Se não, o componente de Avatar usará o fallback.
         };
         
         const newConversationData: Omit<Conversation, 'id'> = {
