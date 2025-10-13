@@ -20,7 +20,6 @@ export async function POST(request: Request) {
     const phone = data.sender.split('@')[0];
     
     // CORREÇÃO: Encontrar o usuário com base no ownerId recebido do n8n.
-    // No futuro, isso seria uma busca no banco de dados, mas por agora, usamos o mock-data.
     const assignedOwner = mockUsers.find(u => u.id === data.ownerId || u.name.toLowerCase() === data.ownerId.toLowerCase());
 
     if (!assignedOwner) {
