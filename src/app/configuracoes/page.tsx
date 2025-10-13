@@ -194,10 +194,11 @@ function IntegrationsTab() {
         });
       } else if (statusResult.error) {
          console.error("Erro no polling de status:", statusResult.error);
+         // Se o erro indicar que a instância não foi encontrada, não faz sentido continuar.
          if (statusResult.error.includes('Instância não encontrada')) {
             stopPolling();
-            setQrError('A instância configurada não foi encontrada. Verifique as configurações do seu workflow no n8n.');
-            setIsConnecting(false);
+            // Não vamos necessariamente mostrar um erro, apenas parar o polling.
+            // O erro será mostrado na tela do QR code se a busca inicial falhar.
          }
       }
     }, 5000); // Verifica a cada 5 segundos
@@ -219,6 +220,7 @@ function IntegrationsTab() {
     try {
       console.log(`Fetching QR code for instance: ${instanceName}...`);
       const result = await getWhatsappConnectionQrCode({ instanceName });
+      
       if (result.base64) {
         console.log("QR code received.");
         setQrCode(`data:image/png;base64,${result.base64}`);

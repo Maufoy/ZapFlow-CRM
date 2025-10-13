@@ -40,18 +40,34 @@ const callN8nWebhookFlow = ai.defineFlow(
   },
   async ({ webhookUrl, action, instanceName }) => {
     try {
-      const response = await fetch(webhookUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ action, instanceName }),
+      // Modificado para usar GET e passar parâmetros na URL
+      const urlWithParams = new URL(webhookUrl);
+      urlWithParams.searchParams.append('action', action);
+      urlWithParams.searchParams.append('instanceName', instanceName);
+
+      const response = await fetch(urlWithParams.toString(), {
+        method: 'GET', // Alterado de POST para GET
       });
 
       if (!response.ok) {
         const errorText = await response.text();
         console.error(`Erro na chamada do webhook n8n (${response.status}):`, errorText);
-        return { error: `O workflow do n8n respondeu com um erro: ${errorText || response.statusText}` };
+        // Tenta fazer o parse do erro, se for um JSON.
+        try {
+            const errorJson = JSON.parse(errorText);
+            const friendlyMessage = `O workflow do n8n respondeu com um erro: ${errorJson.message || errorText}`;
+            return { error: friendlyMessage };
+        } catch (e) {
+            return { error: `O workflow do n8n respondeu com um erro: ${errorText || response.statusText}` };
+        }
+      }
+
+      // Se a resposta for uma imagem (QR Code), o n8n deve retornar o base64
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.startsWith('image/')) {
+        const buffer = await response.arrayBuffer();
+        const base64 = Buffer.from(buffer).toString('base64');
+        return { base64: base64 };
       }
 
       const responseData = await response.json();
@@ -80,7 +96,7 @@ export async function getWhatsappConnectionQrCode({ instanceName }: { instanceNa
   if (result.error) {
     return { error: result.error };
   }
-  // Supondo que seu workflow n8n retorne a base64 diretamente no corpo da resposta
+  // Se o fluxo já retorna o base64 diretamente
   if (result.base64) {
     return { base64: result.base64 };
   }
@@ -113,8 +129,8 @@ export async function getWhatsappInstanceStatus({ instanceName }: { instanceName
     return { state: result.instance.state };
   }
    // Adicionado para o caso de a resposta ser um array (comum no n8n)
-  if (Array.isArray(result) && result.length > 0 && result[0]?.instance?.state) {
-    return { state: result[0].instance.state };
+  if (Array.isArray(result) && result.length > 0 && result[0]?.json?.instance?.state) {
+    return { state: result[0].json.instance.state };
   }
   if (Array.isArray(result) && result.length === 0) {
       return { error: 'Instância não encontrada (retorno n8n).' };

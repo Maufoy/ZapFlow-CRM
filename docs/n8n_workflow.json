@@ -14,7 +14,7 @@
     },
     {
       "parameters": {
-        "path": "evolution",
+        "path": "firebase",
         "responseMode": "lastNode",
         "options": {}
       },
@@ -35,7 +35,7 @@
           "conditions": [
             {
               "id": "226b52a1-e07e-40dd-a36c-922615a133f9",
-              "leftValue": "={{ $json.body.action }}",
+              "leftValue": "={{ $json.query.action }}",
               "rightValue": "get_qr",
               "operator": {
                 "type": "string",
@@ -44,7 +44,7 @@
             },
             {
               "id": "f5c15668-2339-4467-9c86-1d13ca01f464",
-              "leftValue": "={{ $json.body.action }}",
+              "leftValue": "={{ $json.query.action }}",
               "rightValue": "get_status",
               "operator": {
                 "type": "string",
@@ -67,14 +67,14 @@
     },
     {
       "parameters": {
-        "url": "={{ आपका_evolution_api_url }}/instance/create",
+        "url": "={{ 'https://evolution.darcfilmes.com.br' }}/instance/create",
         "method": "POST",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "apikey",
-              "value": "={{ आपका_evolution_api_key }}"
+              "value": "={{ 'Gk-s9vFFX_#619@2174' }}"
             }
           ]
         },
@@ -83,7 +83,7 @@
           "parameters": [
             {
               "name": "instanceName",
-              "value": "={{ $json.body.instanceName }}"
+              "value": "={{ $json.query.instanceName }}"
             },
             {
               "name": "qrcode",
@@ -104,13 +104,13 @@
     },
     {
       "parameters": {
-        "url": "={{ आपका_evolution_api_url }}/instance/connectionState/{{ $json.body.instanceName }}",
+        "url": "={{ 'https://evolution.darcfilmes.com.br' }}/instance/connectionState/{{ $json.query.instanceName }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "apikey",
-              "value": "={{ आपका_evolution_api_key }}"
+              "value": "={{ 'Gk-s9vFFX_#619@2174' }}"
             }
           ]
         },
@@ -242,5 +242,3 @@
   },
   "tags": []
 }
-
-    
