@@ -15,15 +15,21 @@ const InstanceInputSchema = z.object({
 
 // A saída agora é o objeto JSON que esperamos do n8n
 const GetWhatsappQrOutputSchema = z.object({
-  instance: z.string().optional(),
+  instance: z.object({
+      instanceName: z.string(),
+      instanceId: z.string(),
+      owner: z.string().optional(),
+    }).optional(),
   hash: z.object({
     instance: z.string(),
   }).optional(),
   qrcode: z.object({
     base64: z.string(),
+    pairingCode: z.string().nullable().optional(),
   }).optional(),
   error: z.string().optional(),
 });
+
 export type GetWhatsappQrOutput = z.infer<typeof GetWhatsappQrOutputSchema>;
 
 const GetWhatsappStatusOutputSchema = z.object({
@@ -70,8 +76,10 @@ const getQrFlow = ai.defineFlow(
 
       const jsonResponse = await response.json();
       
-      if (jsonResponse.error) {
-        return { error: jsonResponse.error.message || 'Erro desconhecido da API.' };
+      if (jsonResponse.error || jsonResponse.errorMessage) {
+         const errorMessage = jsonResponse.error?.message || jsonResponse.errorMessage || 'Erro desconhecido da API.';
+         console.error('API Error:', errorMessage, 'Full Response:', jsonResponse);
+         return { error: errorMessage };
       }
       
       return jsonResponse;
