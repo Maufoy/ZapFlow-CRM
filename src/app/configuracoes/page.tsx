@@ -174,6 +174,9 @@ function IntegrationsTab() {
   }, []);
 
   const startPolling = useCallback(() => {
+    // Polling desativado temporariamente
+    return;
+    /*
     if (!instanceName || pollingIntervalRef.current) return;
 
     pollingIntervalRef.current = setInterval(async () => {
@@ -182,7 +185,6 @@ function IntegrationsTab() {
       
       if (statusResult.error) {
           console.error("Erro no polling:", statusResult.error);
-          // Opcional: mostrar um toast para o usuário sobre o erro de polling
           return;
       }
       
@@ -198,7 +200,8 @@ function IntegrationsTab() {
           description: `A instância "${instanceName}" foi conectada com sucesso.`,
         });
       }
-    }, 10000); // Verificação a cada 10 segundos
+    }, 10000);
+    */
   }, [stopPolling, toast, instanceName]);
 
 
