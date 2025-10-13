@@ -1,11 +1,15 @@
 {
-  "name": "ZapFlow - Gerador de QR Code (Ultra-Simplificado)",
+  "name": "ZapFlow - Gerador de QR Code (JSON)",
   "nodes": [
     {
       "parameters": {
         "path": "firebase",
         "responseMode": "lastNode",
-        "options": {}
+        "options": {
+          "allowedMethods": [
+            "POST"
+          ]
+        }
       },
       "id": "webhook-trigger",
       "name": "Webhook",
@@ -14,8 +18,7 @@
       "position": [
         -500,
         340
-      ],
-      "webhookId": "seu-novo-webhook-id-aqui"
+      ]
     },
     {
       "parameters": {
@@ -35,7 +38,7 @@
           "parameters": [
             {
               "name": "instanceName",
-              "value": "={{ $json.query.instanceName }}"
+              "value": "={{ $json.body.instanceName }}"
             },
             {
               "name": "qrcode",
@@ -75,8 +78,8 @@
   },
   "active": false,
   "settings": {},
-  "versionId": "simplified-for-zapflow-v2",
-  "id": "zapflow-qr-gen",
+  "versionId": "zapflow-json-response-v1",
+  "id": "zapflow-qr-gen-json",
   "meta": {
     "templateCredsSetupCompleted": true
   },

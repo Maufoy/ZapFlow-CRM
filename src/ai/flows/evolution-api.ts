@@ -13,8 +13,15 @@ const InstanceInputSchema = z.object({
   instanceName: z.string(),
 });
 
+// A saída agora é o objeto JSON que esperamos do n8n
 const GetWhatsappQrOutputSchema = z.object({
-  base64: z.string().optional(),
+  instance: z.string().optional(),
+  hash: z.object({
+    instance: z.string(),
+  }).optional(),
+  qrcode: z.object({
+    base64: z.string(),
+  }).optional(),
   error: z.string().optional(),
 });
 export type GetWhatsappQrOutput = z.infer<typeof GetWhatsappQrOutputSchema>;
@@ -44,10 +51,15 @@ const getQrFlow = ai.defineFlow(
     
     try {
       const url = new URL(webhookUrl);
-      url.searchParams.append('instanceName', instanceName);
+      // Os parâmetros são enviados no corpo da requisição POST
+      const body = { instanceName };
 
       const response = await fetch(url.toString(), {
         method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
         cache: 'no-cache',
       });
 
@@ -57,11 +69,15 @@ const getQrFlow = ai.defineFlow(
         return { error: `O workflow de QR Code do n8n respondeu com um erro: ${errorText}` };
       }
 
-      // Espera-se que a resposta seja a imagem PNG diretamente
-      const buffer = await response.arrayBuffer();
-      const base64 = Buffer.from(buffer).toString('base64');
+      // Espera-se que a resposta seja o JSON diretamente da Evolution API
+      const jsonResponse = await response.json();
       
-      return { base64 };
+      // Se a resposta tiver um campo de erro, propaga ele
+      if (jsonResponse.error) {
+        return { error: jsonResponse.error.message || 'Erro desconhecido da API.' };
+      }
+      
+      return jsonResponse;
 
     } catch (error: any) {
       console.error(`Falha na conexão com o n8n (QR): ${error.message}`);

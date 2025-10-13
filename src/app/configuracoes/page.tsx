@@ -221,14 +221,16 @@ function IntegrationsTab() {
       console.log(`Buscando QR code para a instância: ${instanceName}...`);
       const result = await getWhatsappConnectionQrCode({ instanceName });
       
-      if (result.base64) {
+      // Alterado: agora esperamos um objeto JSON com uma propriedade `qrcode.base64`
+      if (result.qrcode?.base64) {
         console.log("QR Code recebido com sucesso.");
-        setQrCode(`data:image/png;base64,${result.base64}`);
+        // A API Evolution já retorna a string completa, não precisamos adicionar o prefixo.
+        setQrCode(result.qrcode.base64);
         setIsConnecting(true);
         startPolling();
       } else {
         console.error("Erro ao gerar QR Code:", result.error);
-        const errorMessage = result.error || 'Não foi possível obter o QR Code. Verifique as configurações e tente novamente.';
+        const errorMessage = result.error || 'Não foi possível obter o QR Code. A resposta do n8n não continha a propriedade `qrcode.base64`.';
         setQrError(errorMessage);
         setShowQrScreen(true);
         toast({ variant: 'destructive', title: 'Erro ao Gerar QR Code', description: errorMessage });
