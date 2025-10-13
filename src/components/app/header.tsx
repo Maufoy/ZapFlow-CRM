@@ -69,10 +69,8 @@ export default function AppHeader({ unreadCount }: AppHeaderProps) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
-            <DropdownMenuSeparator />
             <Link href="/conta">
-              <DropdownMenuItem>Perfil</DropdownMenuItem>
+              <DropdownMenuItem>Minha Conta</DropdownMenuItem>
             </Link>
             <DropdownMenuItem>Assinatura</DropdownMenuItem>
             <DropdownMenuSeparator />
