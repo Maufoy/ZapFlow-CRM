@@ -173,35 +173,27 @@ function IntegrationsTab() {
     }
   }, []);
 
+  // A verificação de status está temporariamente desativada para focar no QR code
   const startPolling = useCallback(() => {
     if (!instanceName) return;
-    stopPolling(); // Garante que não haja múltiplos polls rodando
+    stopPolling(); 
 
     pollingIntervalRef.current = setInterval(async () => {
-      console.log("Polling for WhatsApp status...");
+      console.log("Polling de status do WhatsApp (temporariamente mockado)...");
       const statusResult = await getWhatsappInstanceStatus({ instanceName });
       if (statusResult.state === 'open') {
-        console.log("Status is 'open'. Connected!");
         setIsWhatsappConnected(true);
         setIsConnecting(false);
         setQrCode(null);
         stopPolling();
-        setIsDialogOpen(false); // Fecha o dialog
+        setIsDialogOpen(false); 
         setShowQrScreen(false);
         toast({
           title: 'WhatsApp Conectado!',
           description: 'Sua conta do WhatsApp foi conectada com sucesso.',
         });
-      } else if (statusResult.error) {
-         console.error("Erro no polling de status:", statusResult.error);
-         // Se o erro indicar que a instância não foi encontrada, não faz sentido continuar.
-         if (statusResult.error.includes('Instância não encontrada')) {
-            stopPolling();
-            // Não vamos necessariamente mostrar um erro, apenas parar o polling.
-            // O erro será mostrado na tela do QR code se a busca inicial falhar.
-         }
       }
-    }, 5000); // Verifica a cada 5 segundos
+    }, 10000); // Verificação a cada 10 segundos
   }, [stopPolling, toast, instanceName]);
 
 
@@ -218,14 +210,14 @@ function IntegrationsTab() {
     setShowQrScreen(true);
     
     try {
-      console.log(`Fetching QR code for instance: ${instanceName}...`);
+      console.log(`Buscando QR code para a instância: ${instanceName}...`);
       const result = await getWhatsappConnectionQrCode({ instanceName });
       
       if (result.base64) {
-        console.log("QR code received.");
+        console.log("QR Code recebido com sucesso.");
         setQrCode(`data:image/png;base64,${result.base64}`);
         setIsConnecting(true);
-        startPolling(); // Inicia a verificação do status
+        // startPolling(); // O polling está temporariamente desativado
       } else {
         console.error("Erro ao gerar QR Code:", result.error);
         const errorMessage = result.error || 'Não foi possível obter o QR Code. Verifique as configurações e tente novamente.';
@@ -237,12 +229,12 @@ function IntegrationsTab() {
       console.error("Erro catastrófico na API:", error);
       const errorMessage = error.message || 'Não foi possível conectar ao n8n.';
       setQrError(errorMessage);
-      setShowQrScreen(true); // Mantém a tela de QR para mostrar o erro
+      setShowQrScreen(true); 
       toast({ variant: 'destructive', title: 'Erro de Conexão', description: errorMessage });
     } finally {
       setIsLoadingQr(false);
     }
-  }, [instanceName, toast, startPolling]);
+  }, [instanceName, toast]);
   
   const handleInitialConnectClick = () => {
     setIsDialogOpen(true);
@@ -264,17 +256,6 @@ function IntegrationsTab() {
       });
   }
   
-  // Efeito para verificar o status inicial ao carregar o componente
-  // Este efeito pode precisar ser adaptado ou removido se a instância não for conhecida no carregamento
-  useEffect(() => {
-    // const checkInitialStatus = async () => {
-    //   // Precisamos de um nome de instância para verificar o status
-    //   // A menos que haja uma instância padrão/salva, esta verificação pode não ser possível aqui.
-    // };
-    // checkInitialStatus();
-  }, []);
-
-  // Limpa o intervalo quando o componente é desmontado
   useEffect(() => {
     return () => {
       stopPolling();

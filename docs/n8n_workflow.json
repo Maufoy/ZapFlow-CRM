@@ -2,17 +2,6 @@
   "name": "ZapFlow-EvolutionAPI-Backend",
   "nodes": [
     {
-      "parameters": {},
-      "id": "e6df1e1a-c18b-49f3-8094-1a3b9af64f02",
-      "name": "START",
-      "type": "n8n-nodes-base.start",
-      "typeVersion": 1,
-      "position": [
-        -680,
-        340
-      ]
-    },
-    {
       "parameters": {
         "path": "firebase",
         "responseMode": "lastNode",
@@ -27,43 +16,6 @@
         340
       ],
       "webhookId": "fd7d3298-5a2a-436f-9a73-5a0d1e5ecf91"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {},
-          "conditions": [
-            {
-              "id": "226b52a1-e07e-40dd-a36c-922615a133f9",
-              "leftValue": "={{ $json.query.action }}",
-              "rightValue": "get_qr",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            },
-            {
-              "id": "f5c15668-2339-4467-9c86-1d13ca01f464",
-              "leftValue": "={{ $json.query.action }}",
-              "rightValue": "get_status",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "or"
-        },
-        "options": {}
-      },
-      "id": "b3e3e0d8-0433-4f96-857a-e4ac81f18507",
-      "name": "Switch Action",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        -260,
-        340
-      ]
     },
     {
       "parameters": {
@@ -98,44 +50,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        40,
-        240
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ 'https://evolution.darcfilmes.com.br' }}/instance/connectionState/{{ $json.query.instanceName }}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "apikey",
-              "value": "={{ 'Gk-s9vFFX_#619@2174' }}"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "1c53e8e2-c7f7-4b77-8c87-8d7d9a1a8c54",
-      "name": "Get Instance Status",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        40,
-        440
-      ]
-    },
-    {
-      "parameters": {
-        "options": {}
-      },
-      "id": "e86d06e4-44e2-4bd5-947b-7b0f69a572a7",
-      "name": "Respond to Webhook",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.2,
-      "position": [
-        280,
-        440
+        -260,
+        340
       ]
     },
     {
@@ -147,8 +63,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        280,
-        240
+        -20,
+        340
       ]
     },
     {
@@ -163,8 +79,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        520,
-        240
+        220,
+        340
       ]
     }
   ],
@@ -174,25 +90,7 @@
       "main": [
         [
           {
-            "node": "Switch Action",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Switch Action": {
-      "main": [
-        [
-          {
             "node": "Create Instance & Get QR",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Get Instance Status",
             "type": "main",
             "index": 0
           }
@@ -204,17 +102,6 @@
         [
           {
             "node": "Prepare QR Image",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get Instance Status": {
-      "main": [
-        [
-          {
-            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
@@ -235,7 +122,7 @@
   },
   "active": false,
   "settings": {},
-  "versionId": "2c67645f-409e-436f-8700-1c0512803b9b",
+  "versionId": "simplified-qr-gen",
   "id": "z8aYVf5cZnPzXq7E",
   "meta": {
     "templateCredsSetupCompleted": true
