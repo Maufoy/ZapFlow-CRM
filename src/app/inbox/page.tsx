@@ -64,28 +64,35 @@ export default function InboxPage() {
   }, [conversations, selectedConversation]);
 
   // Lógica para lidar com mensagens recebidas via webhook
-  const handleIncomingMessage = useCallback(async (data: any) => {
+  const handleIncomingMessage = useCallback(async (webhookData: any) => {
     if (!user || !firestore) return;
     
-    // O n8n pode enviar um array, pegamos o primeiro item
-    const messageData = Array.isArray(data) ? data[0] : data;
-    
+    console.log("Processando webhookData:", webhookData);
+
+    // O n8n pode enviar um array, pegamos o primeiro item. Também verificamos se há um objeto `body`
+    const data = (Array.isArray(webhookData) ? webhookData[0] : webhookData)?.body || webhookData;
+
     try {
-      // Extrai os campos do corpo da mensagem
-      const { sender, text, ownerId, pushName, profilePicUrl } = messageData.body || messageData;
-      
-      if(!sender || !text || !ownerId) {
-          console.log("Mensagem recebida ignorada: dados incompletos.", messageData);
-          return;
-      }
+        // Extrai os campos do corpo da mensagem, adaptando-se a múltiplos formatos
+        const sender = data.sender || data.data?.key?.remoteJid;
+        const text = data.text || data.data?.message?.conversation || data.data?.message?.extendedTextMessage?.text;
+        const ownerId = data.ownerId || data.instance;
+        const pushName = data.pushName || data.data?.pushName;
+        // O Evolution API não parece enviar a URL da foto no webhook 'message-upsert'
+        const profilePicUrl = data.profilePicUrl || ''; 
 
-      const phone = sender.split('@')[0];
+        if (!sender || !text || !ownerId) {
+            console.log("Mensagem recebida ignorada: dados essenciais ausentes.", { sender, text, ownerId });
+            return;
+        }
 
-      // Garante que a mensagem é para o usuário logado
-      const ownerUser = mockUsers.find(u => u.id === ownerId);
-      if (!ownerUser) {
-          console.warn(`OwnerId "${ownerId}" não encontrado nos usuários mock. A mensagem será processada, mas pode não ser atribuída corretamente.`);
-      }
+        const phone = sender.split('@')[0];
+
+        // Garante que a mensagem é para o usuário logado
+        const ownerUser = mockUsers.find(u => u.id === ownerId);
+        if (!ownerUser) {
+            console.warn(`OwnerId "${ownerId}" não encontrado nos usuários mock. A mensagem será processada, mas pode não ser atribuída corretamente.`);
+        }
       
       const conversationsRef = collection(firestore, `users/${user.uid}/conversations`);
       const q = query(conversationsRef, where('contact.phone', '==', phone), limit(1));
@@ -101,7 +108,7 @@ export default function InboxPage() {
           id: `contact-${Date.now()}`,
           name: pushName || `Contato (${phone})`, // Usa o nome do WhatsApp ou um fallback
           phone: phone,
-          avatarUrl: profilePicUrl || '', // Usa a foto do WhatsApp ou string vazia.
+          avatarUrl: profilePicUrl,
         };
         
         const newConversationData: Omit<Conversation, 'id'> = {
