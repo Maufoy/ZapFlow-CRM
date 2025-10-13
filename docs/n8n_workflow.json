@@ -1,5 +1,5 @@
 {
-  "name": "ZapFlow - Gerador de QR Code (Simplificado)",
+  "name": "ZapFlow - Gerador de QR Code (Ultra-Simplificado)",
   "nodes": [
     {
       "parameters": {
@@ -7,7 +7,7 @@
         "responseMode": "lastNode",
         "options": {}
       },
-      "id": "8b3e83b5-7489-485a-a309-32d0577a760b",
+      "id": "webhook-trigger",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -15,7 +15,7 @@
         -500,
         340
       ],
-      "webhookId": "fd7d3298-5a2a-436f-9a73-5a0d1e5ecf91"
+      "webhookId": "seu-novo-webhook-id-aqui"
     },
     {
       "parameters": {
@@ -45,7 +45,7 @@
         },
         "options": {}
       },
-      "id": "3e9b1d7d-3d44-4f36-9b16-43d9a1f267a1",
+      "id": "http-request",
       "name": "Create Instance & Get QR",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -53,66 +53,15 @@
         -260,
         340
       ]
-    },
-    {
-      "parameters": {
-        "jsCode": "const full_b64 = $json.qrcode?.base64 || $json.base64 || '';\nconst clean_b64 = full_b64.replace(/^data:image\\/png;base64,/, '');\n\n$binary.data = {\n  data: clean_b64,\n  mimeType: 'image/png',\n  fileName: 'qrcode.png'\n};\n\nreturn { json: { status: 'ok' } };"
-      },
-      "id": "1c74a0fd-96c2-4a4b-ab29-f53835e23635",
-      "name": "Prepare QR Image",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -20,
-        340
-      ]
-    },
-    {
-      "parameters": {
-        "respondWith": "binary",
-        "responseDataSource": "binary",
-        "inputFieldName": "data",
-        "options": {}
-      },
-      "id": "a9e69e4f-2d7c-4ab4-8094-0f18833957a6",
-      "name": "Respond with QR Code",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
-      "position": [
-        220,
-        340
-      ]
     }
   ],
   "pinData": {},
   "connections": {
-    "Webhook": {
+    "webhook-trigger": {
       "main": [
         [
           {
-            "node": "Create Instance & Get QR",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Create Instance & Get QR": {
-      "main": [
-        [
-          {
-            "node": "Prepare QR Image",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Prepare QR Image": {
-      "main": [
-        [
-          {
-            "node": "Respond with QR Code",
+            "node": "http-request",
             "type": "main",
             "index": 0
           }
@@ -122,8 +71,8 @@
   },
   "active": false,
   "settings": {},
-  "versionId": "simplified-qr-gen",
-  "id": "z8aYVf5cZnPzXq7E",
+  "versionId": "simplified-for-zapflow",
+  "id": "zapflow-qr-gen",
   "meta": {
     "templateCredsSetupCompleted": true
   },

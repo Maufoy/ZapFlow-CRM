@@ -1,9 +1,9 @@
 'use server';
 /**
- * @fileOverview Fluxos para interagir com os webhooks do n8n para a Evolution API.
+ * @fileOverview Fluxo para interagir com o webhook do n8n para a Evolution API.
  *
  * - getWhatsappConnectionQrCode: Busca o QR code para conectar uma instância.
- * - getWhatsappInstanceStatus: Busca o status de uma instância.
+ * - getWhatsappInstanceStatus: Busca o status de uma instância (atualmente desativado).
  */
 
 import { ai } from '@/ai/genkit';
@@ -18,7 +18,6 @@ const GetWhatsappQrOutputSchema = z.object({
   error: z.string().optional(),
 });
 export type GetWhatsappQrOutput = z.infer<typeof GetWhatsappQrOutputSchema>;
-
 
 const GetWhatsappStatusOutputSchema = z.object({
   state: z.string().optional(),
@@ -52,28 +51,24 @@ const getQrFlow = ai.defineFlow(
         cache: 'no-cache',
       });
 
+      const responseData = await response.json();
+
       if (!response.ok) {
-        const errorText = await response.text();
+        const errorText = JSON.stringify(responseData.message || responseData);
         console.error(`n8n (QR) workflow error: ${errorText}`);
         return { error: `O workflow de QR Code do n8n respondeu com um erro: ${errorText}` };
       }
 
-      const contentType = response.headers.get('content-type');
-      if (contentType && contentType.startsWith('image/')) {
-        const buffer = await response.arrayBuffer();
-        const base64 = Buffer.from(buffer).toString('base64');
-        return { base64 };
+      // O n8n agora retorna o JSON da Evolution API diretamente
+      // A string base64 pode estar em qrcode.base64 ou diretamente em base64
+      const base64 = responseData.qrcode?.base64 || responseData.base64;
+
+      if (base64) {
+        // Retornamos a string base64 pura, sem o prefixo.
+        return { base64: base64.replace(/^data:image\/png;base64,/, '') };
       }
 
-      const responseData = await response.json();
-      if (responseData.qrcode?.base64) {
-        return { base64: responseData.qrcode.base64 };
-      }
-       if (responseData.base64) {
-        return { base64: responseData.base64 };
-      }
-
-      return { error: 'Resposta inesperada do webhook de QR code.' };
+      return { error: 'Resposta inesperada do webhook. Não foi possível encontrar a string base64 do QR code.' };
 
     } catch (error: any) {
       console.error(`Falha na conexão com o n8n (QR): ${error.message}`);
@@ -82,8 +77,7 @@ const getQrFlow = ai.defineFlow(
   }
 );
 
-
-// --- FLUXO PARA OBTER O STATUS ---
+// --- FLUXO PARA OBTER O STATUS (DESATIVADO TEMPORARIAMENTE) ---
 const getStatusFlow = ai.defineFlow(
   {
     name: 'getWhatsappStatusFlow',
@@ -91,61 +85,51 @@ const getStatusFlow = ai.defineFlow(
     outputSchema: GetWhatsappStatusOutputSchema,
   },
   async ({ instanceName }) => {
-    const webhookUrl = process.env.N8N_GET_STATUS_WEBHOOK_URL;
+     const webhookUrl = process.env.N8N_GET_STATUS_WEBHOOK_URL;
 
     if (!webhookUrl) {
-      const errorMessage = `A variável de ambiente N8N_GET_STATUS_WEBHOOK_URL não foi definida. Verifique seu arquivo .env.`;
+      const errorMessage = `A variável de ambiente N8N_GET_STATUS_WEBHOOK_URL não foi definida.`;
       console.error(errorMessage);
       return { error: errorMessage };
     }
-
+    
     try {
-      const url = new URL(webhookUrl);
-      url.searchParams.append('instanceName', instanceName);
-      
-      const response = await fetch(url.toString(), {
-        method: 'GET',
-        cache: 'no-cache',
-      });
+       const url = new URL(webhookUrl);
+       url.searchParams.append('instanceName', instanceName);
+       const response = await fetch(url.toString(), {  method: 'GET', cache: 'no-cache' });
+       
+       if (!response.ok) {
+         const errorText = await response.text();
+         return { error: `O workflow de Status do n8n respondeu com um erro: ${errorText}` };
+       }
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error(`n8n (Status) workflow error: ${errorText}`);
-        return { error: `O workflow de Status do n8n respondeu com um erro: ${errorText}` };
-      }
+       const responseData = await response.json();
+       let state = 'error';
 
-      const responseData = await response.json();
-      
-      // Lógica para extrair o status da resposta do n8n
-      // Isso pode precisar de ajuste dependendo do JSON que seu workflow retorna
-      let state = 'error';
-      if (Array.isArray(responseData) && responseData.length > 0) {
-          const instanceData = responseData[0];
-          if (instanceData.instance && instanceData.instance.state) {
-              state = instanceData.instance.state;
-          }
-      } else if (responseData.instance && responseData.instance.state) {
-          state = responseData.instance.state;
-      } else if (responseData.state) {
-          state = responseData.state;
-      }
+       if (Array.isArray(responseData) && responseData.length > 0) {
+           const firstItem = responseData[0].json || responseData[0];
+           state = firstItem.instance?.state || firstItem.state || 'error';
+       } else {
+           const data = responseData.json || responseData;
+           state = data.instance?.state || data.state || 'error';
+       }
 
-      return { state };
-
+       return { state };
     } catch (error: any) {
-      console.error(`Falha na conexão com o n8n (Status): ${error.message}`);
-      return { error: `Falha na conexão com o webhook de Status do n8n. Detalhe: ${error.message}` };
+       return { error: `Falha na conexão com o webhook de Status do n8n. Detalhe: ${error.message}` };
     }
   }
 );
 
 
 // --- Funções de invólucro que o frontend chamará ---
-
 export async function getWhatsappConnectionQrCode({ instanceName }: { instanceName: string }): Promise<GetWhatsappQrOutput> {
   return await getQrFlow({ instanceName });
 }
 
 export async function getWhatsappInstanceStatus({ instanceName }: { instanceName: string }): Promise<GetWhatsappStatusOutput> {
-  return await getStatusFlow({ instanceName });
+  // O Polling de status está desativado para focar na correção do QR Code.
+  // Pode ser reativado depois.
+  // return await getStatusFlow({ instanceName });
+  return { state: 'closed' }; // Retorna um status padrão para não quebrar a UI
 }
