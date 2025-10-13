@@ -116,6 +116,7 @@ export default function ChatWindow({
         instanceName: conversation.owner.id, // Assumindo que o owner.id é o instanceName
         number: conversation.contact.phone,
         text: text,
+        apikey: 'Gk-s9vFFX_#619@2174' // Chave da API adicionada
       });
 
       if (sendResult.success) {

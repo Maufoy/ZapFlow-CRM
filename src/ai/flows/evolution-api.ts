@@ -147,6 +147,7 @@ const SendMessageInputSchema = z.object({
     instanceName: z.string(),
     number: z.string(),
     text: z.string(),
+    apikey: z.string(),
 });
 
 const SendMessageOutputSchema = z.object({
@@ -160,7 +161,7 @@ const sendMessageFlow = ai.defineFlow(
         inputSchema: SendMessageInputSchema,
         outputSchema: SendMessageOutputSchema,
     },
-    async ({ instanceName, number, text }) => {
+    async ({ instanceName, number, text, apikey }) => {
         const webhookUrl = process.env.N8N_SEND_MESSAGE_WEBHOOK_URL;
 
         if (!webhookUrl) {
@@ -170,10 +171,19 @@ const sendMessageFlow = ai.defineFlow(
         }
 
         try {
+            const body = {
+                instanceName,
+                message: { text },
+                options: { number }
+            };
+
             const response = await fetch(webhookUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ instanceName, number, text }),
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'apikey': apikey,
+                },
+                body: JSON.stringify(body),
                 cache: 'no-cache',
             });
 
