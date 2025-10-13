@@ -79,9 +79,8 @@ export type Kpi = {
 };
 
 export type WhatsappInstance = {
-  id?: string;
+  id: string;
   userId: string;
   instanceName: string;
-  apiKey: string;
   isConnected: boolean;
 };

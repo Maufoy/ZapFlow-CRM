@@ -147,7 +147,6 @@ const SendMessageInputSchema = z.object({
     instanceName: z.string(),
     number: z.string(),
     text: z.string(),
-    apikey: z.string(),
 });
 
 const SendMessageOutputSchema = z.object({
@@ -161,8 +160,9 @@ const sendMessageFlow = ai.defineFlow(
         inputSchema: SendMessageInputSchema,
         outputSchema: SendMessageOutputSchema,
     },
-    async ({ instanceName, number, text, apikey }) => {
+    async ({ instanceName, number, text }) => {
         const webhookUrl = process.env.N8N_SEND_MESSAGE_WEBHOOK_URL;
+        const globalApiKey = 'ioWVkD4tJR0lKVdmLtKOBJIuQzyWRpZa'; // Chave de API global e fixa
 
         if (!webhookUrl) {
             const errorMessage = 'A variável de ambiente N8N_SEND_MESSAGE_WEBHOOK_URL não está definida.';
@@ -175,7 +175,7 @@ const sendMessageFlow = ai.defineFlow(
                 instanceName,
                 message: { text },
                 options: { number },
-                apikey: apikey,
+                apikey: globalApiKey, // Usando a chave global
             };
 
             const response = await fetch(webhookUrl, {

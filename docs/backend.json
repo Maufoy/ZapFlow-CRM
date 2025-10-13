@@ -378,7 +378,7 @@
         "name"
       ]
     },
-    "WhatsappInstance": {
+     "WhatsappInstance": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "WhatsappInstance",
       "type": "object",
@@ -392,10 +392,6 @@
           "type": "string",
           "description": "The unique name of the Evolution API instance."
         },
-        "apiKey": {
-          "type": "string",
-          "description": "The API key for the Evolution API instance."
-        },
         "isConnected": {
           "type": "boolean",
           "description": "The connection status of the instance."
@@ -404,7 +400,6 @@
       "required": [
         "userId",
         "instanceName",
-        "apiKey",
         "isConnected"
       ]
     }
@@ -574,21 +569,21 @@
         }
       },
        {
-        "path": "/users/{userId}/whatsappInstances/{instanceId}",
+        "path": "/users/{userId}/whatsappInstances/{instanceName}",
         "definition": {
           "entityName": "WhatsappInstance",
           "schema": {
             "$ref": "#/backend/entities/WhatsappInstance"
           },
-          "description": "Stores WhatsApp instance configurations for a specific user. Path-based ownership ensures users can only access their own instance data.",
+          "description": "Stores WhatsApp instance configurations for a specific user. Path-based ownership ensures users can only access their own instance data. The document ID is the instance name.",
           "params": [
             {
               "name": "userId",
               "description": "The Firebase Authentication UID of the user."
             },
             {
-              "name": "instanceId",
-              "description": "The unique identifier of the WhatsApp instance configuration."
+              "name": "instanceName",
+              "description": "The unique name of the WhatsApp instance, used as the document ID."
             }
           ]
         }

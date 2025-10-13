@@ -19,7 +19,7 @@ import Image from 'next/image';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc } from 'firebase/firestore';
 import type { WhatsappInstance } from '@/lib/types';
 
 
@@ -163,21 +163,21 @@ function IntegrationsTab() {
   
   const instanceQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return query(collection(firestore, `users/${user.uid}/whatsappInstances`), limit(1));
+    // O ID do documento é o nome da instância para garantir unicidade por nome.
+    return doc(firestore, `users/${user.uid}/whatsappInstances`, 'default_instance');
   }, [firestore, user]);
   
-  const { data: instances, isLoading: isLoadingInstances } = useCollection<WhatsappInstance>(instanceQuery);
-  const connectedInstance = instances?.[0];
+  // Usando useDoc para um único documento
+  const { data: connectedInstance, isLoading: isLoadingInstances } = useCollection<WhatsappInstance>(instanceQuery);
 
   const [instanceName, setInstanceName] = useState('');
-  const [apiKey, setApiKey] = useState('');
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [qrError, setQrError] = useState<string | null>(null);
   const [isLoadingQr, setIsLoadingQr] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   
-  type Screen = 'initial' | 'qr' | 'apiKey' | 'success';
+  type Screen = 'initial' | 'qr' | 'success';
   const [currentScreen, setCurrentScreen] = useState<Screen>('initial');
 
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -190,53 +190,37 @@ function IntegrationsTab() {
   }, []);
   
   const finishConnection = useCallback(async () => {
-    if (!user) return;
-    
-    setIsConnecting(false);
-    setQrCode(null);
-    stopPolling();
-    setCurrentScreen('apiKey');
-  }, [user, stopPolling]);
+    if (!user || !instanceName) return;
 
-  const handleSaveInstance = async () => {
-    if (!user || !instanceName || !apiKey) {
-      toast({ variant: 'destructive', title: 'Erro', description: 'Nome da instância e API Key são obrigatórios.' });
-      return;
-    }
-
-    const instanceRef = collection(firestore, `users/${user.uid}/whatsappInstances`);
+    const instanceRef = doc(firestore, `users/${user.uid}/whatsappInstances`, instanceName);
     const newInstance: Omit<WhatsappInstance, 'id'> = {
       userId: user.uid,
       instanceName,
-      apiKey,
       isConnected: true
     };
-
+    
     try {
-      // Deleta instâncias antigas antes de adicionar a nova, para garantir uma por usuário
-      const q = query(instanceRef);
-      const existingDocs = await getDocs(q);
-      for (const doc of existingDocs.docs) {
-        await deleteDoc(doc.ref);
-      }
-
-      await addDoc(instanceRef, newInstance);
-      setCurrentScreen('success');
-       setTimeout(() => {
-        setIsDialogOpen(false);
-        setCurrentScreen('initial');
-      }, 2000);
-      toast({
-        title: 'WhatsApp Conectado!',
-        description: `A instância "${instanceName}" foi configurada com sucesso.`,
-      });
+        await setDoc(instanceRef, newInstance);
+        setIsConnecting(false);
+        setQrCode(null);
+        stopPolling();
+        setCurrentScreen('success');
+         setTimeout(() => {
+            setIsDialogOpen(false);
+            setCurrentScreen('initial');
+        }, 2000);
+        toast({
+            title: 'WhatsApp Conectado!',
+            description: `A instância "${instanceName}" foi configurada com sucesso.`,
+        });
 
     } catch (error: any) {
         console.error("Erro ao salvar instância:", error);
         toast({ variant: 'destructive', title: 'Erro ao Salvar', description: error.message });
+        setQrError(`Falha ao salvar o status da conexão: ${error.message}`)
     }
-  };
-
+    
+  }, [user, instanceName, firestore, stopPolling, toast]);
 
   const startPolling = useCallback(() => {
     if (!instanceName || pollingIntervalRef.current) return;
@@ -312,7 +296,6 @@ function IntegrationsTab() {
     setIsDialogOpen(true);
     setCurrentScreen('initial');
     setInstanceName('');
-    setApiKey('');
     setQrCode(null);
     setQrError(null);
     setIsConnecting(false);
@@ -415,34 +398,6 @@ function IntegrationsTab() {
             </AlertDialogFooter>
           </>
         );
-        case 'apiKey':
-            return (
-              <>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Conexão Estabelecida!</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Sua instância está conectada. Agora, insira sua API Key da Evolution para concluir.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <div className="space-y-2 py-4">
-                  <Label htmlFor="apiKey" className="flex items-center gap-2">
-                    <KeyRound className="h-4 w-4" />
-                    API Key
-                  </Label>
-                  <Input
-                    id="apiKey"
-                    type="password"
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
-                    placeholder="Sua chave secreta da API"
-                  />
-                </div>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <Button onClick={handleSaveInstance}>Salvar e Concluir</Button>
-                </AlertDialogFooter>
-              </>
-            );
         case 'success':
             return (
                 <>
