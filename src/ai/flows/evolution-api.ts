@@ -174,14 +174,14 @@ const sendMessageFlow = ai.defineFlow(
             const body = {
                 instanceName,
                 message: { text },
-                options: { number }
+                options: { number },
+                apikey: apikey,
             };
 
             const response = await fetch(webhookUrl, {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
-                    'apikey': apikey,
                 },
                 body: JSON.stringify(body),
                 cache: 'no-cache',
