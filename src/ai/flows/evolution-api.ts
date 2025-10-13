@@ -51,7 +51,6 @@ const getQrFlow = ai.defineFlow(
     
     try {
       const url = new URL(webhookUrl);
-      // Os parâmetros são enviados no corpo da requisição POST
       const body = { instanceName };
 
       const response = await fetch(url.toString(), {
@@ -65,14 +64,12 @@ const getQrFlow = ai.defineFlow(
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error(`n8n (QR) workflow error: ${errorText}`);
-        return { error: `O workflow de QR Code do n8n respondeu com um erro: ${errorText}` };
+        console.error(`n8n (QR) workflow error: HTTP ${response.status}`, errorText);
+        return { error: `O workflow de QR Code do n8n respondeu com um erro (HTTP ${response.status}): ${errorText}` };
       }
 
-      // Espera-se que a resposta seja o JSON diretamente da Evolution API
       const jsonResponse = await response.json();
       
-      // Se a resposta tiver um campo de erro, propaga ele
       if (jsonResponse.error) {
         return { error: jsonResponse.error.message || 'Erro desconhecido da API.' };
       }
@@ -86,7 +83,7 @@ const getQrFlow = ai.defineFlow(
   }
 );
 
-// --- FLUXO PARA OBTER O STATUS (DESATIVADO TEMPORARIAMENTE) ---
+// --- FLUXO PARA OBTER O STATUS ---
 const getStatusFlow = ai.defineFlow(
   {
     name: 'getWhatsappStatusFlow',
@@ -94,8 +91,29 @@ const getStatusFlow = ai.defineFlow(
     outputSchema: GetWhatsappStatusOutputSchema,
   },
   async ({ instanceName }) => {
-     // O Polling está desativado por enquanto.
-     return { state: 'closed' };
+    const webhookUrl = process.env.N8N_GET_STATUS_WEBHOOK_URL;
+    if (!webhookUrl) {
+        console.warn('Polling de status desativado: N8N_GET_STATUS_WEBHOOK_URL não definida.');
+        return { state: 'closed', error: 'URL de status não configurada.' };
+    }
+    try {
+        const response = await fetch(`${webhookUrl}?instanceName=${instanceName}`, {
+            method: 'GET',
+            cache: 'no-cache',
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error(`n8n (Status) workflow error: ${errorText}`);
+            return { error: `O workflow de Status do n8n respondeu com um erro: ${errorText}` };
+        }
+        
+        return await response.json();
+
+    } catch (error: any) {
+      console.error(`Falha na conexão com o n8n (Status): ${error.message}`);
+      return { error: `Falha na conexão com o webhook de Status do n8n. Detalhe: ${error.message}` };
+    }
   }
 );
 
@@ -106,7 +124,5 @@ export async function getWhatsappConnectionQrCode({ instanceName }: { instanceNa
 }
 
 export async function getWhatsappInstanceStatus({ instanceName }: { instanceName: string }): Promise<GetWhatsappStatusOutput> {
-  // O Polling de status está desativado para focar na correção do QR Code.
-  // Pode ser reativado depois.
   return await getStatusFlow({ instanceName });
 }
