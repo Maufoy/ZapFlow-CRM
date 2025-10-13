@@ -115,41 +115,34 @@ const getQrFlow = ai.defineFlow(
       if (!responseText) {
         return { error: "O webhook do n8n retornou uma resposta vazia. Verifique a configuração do seu workflow, especialmente se a opção 'Continue on Fail' está ativa no nó HTTP Request." };
       }
+      
+      const jsonResponse = JSON.parse(responseText);
 
-      // Check for n8n's specific error structure when "Continue on Fail" is active.
-      if (responseText.includes("is already in use") || (responseText.includes("Forbidden") && response.status === 403)) {
-        console.log(`Instância "${instanceName}" já existe ou ocorreu um erro 403. Verificando status...`);
-        // If the instance already exists, call the status flow to see if it's connected.
+      // A resposta do n8n pode vir como um array
+      const responseData = Array.isArray(jsonResponse) ? jsonResponse[0] : jsonResponse;
+
+      // Verifica se a resposta é um erro de "instância em uso" do n8n
+      const n8nErrorMessage = responseData?.error?.message || "";
+      if (n8nErrorMessage.includes("is already in use")) {
+        console.log(`Instância "${instanceName}" já existe. Verificando status...`);
+        // Se a instância já existe, chama o fluxo de status para ver se está conectada.
         return await getStatusFlow({ instanceName });
       }
 
-      // If the response is not OK, but it's not the "already in use" case, treat it as a generic error.
-      if (!response.ok) {
-        console.error(`n8n (QR) workflow error: HTTP ${response.status}`, responseText);
-        try {
-           const errorJson = JSON.parse(responseText);
-           const errorMessage = errorJson.message || errorJson.error || 'Erro desconhecido do n8n.';
-           return { error: `O workflow de QR Code do n8n respondeu com um erro (HTTP ${response.status}): ${errorMessage}` };
-        } catch(e) {
-            // If the responseText is not a valid JSON
-            return { error: `O workflow de QR Code do n8n respondeu com um erro (HTTP ${response.status}): ${responseText}` };
-        }
+      // Se for outro tipo de erro do n8n
+      if (responseData.error || responseData.errorMessage) {
+         const errorMessage = responseData.error?.message || responseData.errorMessage || 'Erro desconhecido retornado pela API ou n8n.';
+         console.error('API/n8n Error:', errorMessage, 'Full Response:', jsonResponse);
+         return { error: errorMessage };
       }
-      
-      const jsonResponse = JSON.parse(responseText);
       
       if (jsonResponse.message === "Workflow did not return any data") {
         console.error('n8n workflow did not return data. Check the "Respond to Webhook" node configuration.');
         return { error: 'O workflow do n8n não retornou dados. Verifique o nó "Respond to Webhook" e se a expressão está correta (ex: {{ $node["NOME_DO_NO_HTTP"].json }}).' };
       }
       
-      if (jsonResponse.error || jsonResponse.errorMessage) {
-         const errorMessage = jsonResponse.error?.message || jsonResponse.errorMessage || 'Erro desconhecido retornado pela API ou n8n.';
-         console.error('API/n8n Error:', errorMessage, 'Full Response:', jsonResponse);
-         return { error: errorMessage };
-      }
-      
-      return jsonResponse;
+      // Se chegamos aqui, a resposta deve ser de sucesso
+      return responseData;
 
     } catch (error: any) {
       console.error(`Falha na conexão com o n8n (QR): ${error.message}`);
