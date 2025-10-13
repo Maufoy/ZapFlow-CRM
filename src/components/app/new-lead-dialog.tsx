@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '../ui/checkbox';
 import { useUser } from '@/firebase';
+import { BrazilFlagIcon } from '../icons';
 
 interface NewLeadDialogProps {
   isOpen: boolean;
@@ -29,6 +30,7 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
   const { user: authUser } = useUser();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [ddd, setDdd] = useState('');
   const [phone, setPhone] = useState('');
   const [ownerId, setOwnerId] = useState<string | undefined>(authUser?.uid || users[0].id);
   const [stage, setStage] = useState<string | undefined>(pipelineStages[0]);
@@ -39,27 +41,57 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
       checked ? [...prev, tag] : prev.filter(t => t.id !== tag.id)
     );
   };
+  
+  const resetForm = () => {
+    setName('');
+    setEmail('');
+    setDdd('');
+    setPhone('');
+    setOwnerId(authUser?.uid || users[0].id);
+    setStage(pipelineStages[0]);
+    setSelectedTags([]);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const owner = users.find(u => u.id === ownerId);
 
-    if (!name || !phone || !owner || !stage) {
+    if (!name || !ddd || !phone || !owner || !stage) {
       toast({
         variant: 'destructive',
         title: 'Campos obrigatórios',
-        description: 'Por favor, preencha nome, telefone, dono e etapa.',
+        description: 'Por favor, preencha nome, telefone completo, dono e etapa.',
       });
       return;
     }
+    
+    if (ddd.length !== 2 || !/^\d{2}$/.test(ddd)) {
+       toast({
+        variant: 'destructive',
+        title: 'DDD inválido',
+        description: 'O DDD deve conter exatamente 2 dígitos.',
+      });
+      return;
+    }
+    
+    if (phone.length !== 9 || !/^\d{9}$/.test(phone)) {
+      toast({
+        variant: 'destructive',
+        title: 'Número inválido',
+        description: 'O número de telefone deve conter exatamente 9 dígitos.',
+      });
+      return;
+    }
+
+    const fullPhoneNumber = `55${ddd}${phone}`;
 
     const newConversationData: Omit<Conversation, 'id' | 'lastContactISO' | 'slaStatus' | 'unreadCount' | 'status'> = {
       contact: {
         id: `contact-${Date.now()}`,
         name,
-        phone,
+        phone: fullPhoneNumber,
         email: email || undefined,
-        avatarUrl: `https://picsum.photos/seed/${phone}/40/40`,
+        avatarUrl: `https://picsum.photos/seed/${fullPhoneNumber}/40/40`,
       },
       tags: selectedTags,
       stage,
@@ -73,17 +105,16 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
       description: `${name} foi adicionado à sua lista de leads.`,
     });
     onOpenChange(false);
-    // Reset form
-    setName('');
-    setEmail('');
-    setPhone('');
-    setOwnerId(authUser?.uid || users[0].id);
-    setStage(pipelineStages[0]);
-    setSelectedTags([]);
+    resetForm();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      onOpenChange(open);
+      if (!open) {
+        resetForm();
+      }
+    }}>
       <DialogContent className="sm:max-w-[480px]">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
@@ -100,8 +131,15 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
               <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="col-span-3" placeholder="email@exemplo.com" />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="phone" className="text-right">Telefone</Label>
-              <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="col-span-3" placeholder="+55 99 99999-9999" required />
+              <Label htmlFor="ddd" className="text-right">Telefone</Label>
+              <div className="col-span-3 flex items-center gap-2">
+                 <div className="flex items-center gap-2 border border-input bg-background rounded-md px-3">
+                    <BrazilFlagIcon />
+                    <span className="text-sm text-muted-foreground">+55</span>
+                </div>
+                <Input id="ddd" value={ddd} onChange={(e) => setDdd(e.target.value.replace(/\D/g, ''))} className="w-16" placeholder="DDD" required maxLength={2} />
+                <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} className="flex-1" placeholder="99999-9999" required maxLength={9} />
+              </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="owner" className="text-right">Dono</Label>
