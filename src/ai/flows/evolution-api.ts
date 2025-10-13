@@ -13,6 +13,7 @@ import { z } from 'genkit';
 const N8nWebhookInputSchema = z.object({
   webhookUrl: z.string().url(),
   action: z.enum(['get_qr', 'get_status']),
+  instanceName: z.string(),
 });
 
 // Esquemas de saída permanecem os mesmos
@@ -37,14 +38,14 @@ const callN8nWebhookFlow = ai.defineFlow(
     // A saída é genérica porque o n8n pode retornar diferentes formatos
     outputSchema: z.any(),
   },
-  async ({ webhookUrl, action }) => {
+  async ({ webhookUrl, action, instanceName }) => {
     try {
       const response = await fetch(webhookUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({ action, instanceName }),
       });
 
       if (!response.ok) {
@@ -66,38 +67,43 @@ const callN8nWebhookFlow = ai.defineFlow(
 
 
 // Função de invólucro que o frontend chamará
-export async function getWhatsappConnectionQrCode(): Promise<GetWhatsappQrOutput> {
+export async function getWhatsappConnectionQrCode({ instanceName }: { instanceName: string }): Promise<GetWhatsappQrOutput> {
   const webhookUrl = process.env.N8N_WEBHOOK_URL;
 
   if (!webhookUrl) {
     return { error: 'A variável de ambiente N8N_WEBHOOK_URL não está definida no servidor. Por favor, adicione a URL do seu webhook do n8n.' };
   }
 
-  const result = await callN8nWebhookFlow({ webhookUrl, action: 'get_qr' });
+  const result = await callN8nWebhookFlow({ webhookUrl, action: 'get_qr', instanceName });
 
   // Valida e formata a resposta do n8n para o formato esperado
   if (result.error) {
     return { error: result.error };
   }
+  // Supondo que seu workflow n8n retorne a base64 diretamente no corpo da resposta
   if (result.base64) {
     return { base64: result.base64 };
+  }
+   // Se o n8n retorna o JSON da Evolution API, o qrcode pode estar aninhado
+  if (result.qrcode?.base64) {
+    return { base64: result.qrcode.base64 };
   }
   if (result.instance?.state === 'open' || (typeof result.error === 'string' && result.error.includes("already connected"))) {
     return { error: 'A instância já está conectada.' };
   }
   
   console.warn("Resposta inesperada do webhook n8n (QR Code):", result);
-  return { error: 'Resposta inesperada do workflow do n8n. Verifique o retorno do seu workflow.' };
+  return { error: 'Resposta inesperada do workflow do n8n. Verifique o retorno do seu workflow para a ação "get_qr".' };
 }
 
-export async function getWhatsappInstanceStatus(): Promise<GetWhatsappStatusOutput> {
+export async function getWhatsappInstanceStatus({ instanceName }: { instanceName: string }): Promise<GetWhatsappStatusOutput> {
   const webhookUrl = process.env.N8N_WEBHOOK_URL;
   
   if (!webhookUrl) {
     return { error: 'A variável de ambiente N8N_WEBHOOK_URL não está definida no servidor.' };
   }
 
-  const result = await callN8nWebhookFlow({ webhookUrl, action: 'get_status' });
+  const result = await callN8nWebhookFlow({ webhookUrl, action: 'get_status', instanceName });
 
   // Valida e formata a resposta do n8n
   if (result.error) {
@@ -106,10 +112,14 @@ export async function getWhatsappInstanceStatus(): Promise<GetWhatsappStatusOutp
   if (result.instance?.state) {
     return { state: result.instance.state };
   }
+   // Adicionado para o caso de a resposta ser um array (comum no n8n)
+  if (Array.isArray(result) && result.length > 0 && result[0]?.instance?.state) {
+    return { state: result[0].instance.state };
+  }
   if (Array.isArray(result) && result.length === 0) {
       return { error: 'Instância não encontrada (retorno n8n).' };
   }
   
   console.warn("Resposta inesperada do webhook n8n (Status):", result);
-  return { error: 'Resposta de status inesperada do workflow do n8n.' };
+  return { error: 'Resposta de status inesperada do workflow do n8n. Verifique o retorno para a ação "get_status".' };
 }
