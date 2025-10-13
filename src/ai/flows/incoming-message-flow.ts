@@ -4,6 +4,7 @@
  *
  * - processIncomingMessage: Recebe uma mensagem, encontra/cria a conversa e a salva no Firestore.
  * Este fluxo é projetado para ser chamado por um webhook do n8n que, por sua vez, é acionado pela API Evolution.
+ * O endpoint da API gerado por este fluxo é /api/ai/processIncomingMessage
  */
 
 import { ai } from '@/ai/genkit';
@@ -31,16 +32,12 @@ export type ProcessIncomingMessageOutput = z.infer<typeof OutputSchema>;
 
 
 /**
- * Função de wrapper que o Next.js pode chamar.
+ * Define o fluxo Genkit que lida com as mensagens de entrada.
+ * O plugin @genkit-ai/next irá expor isso como um endpoint de API em /api/ai/processIncomingMessage
  */
-export async function processIncomingMessage(input: IncomingMessageData): Promise<ProcessIncomingMessageOutput> {
-  return await incomingMessageFlow(input);
-}
-
-
-const incomingMessageFlow = ai.defineFlow(
+export const processIncomingMessage = ai.defineFlow(
   {
-    name: 'incomingMessageFlow',
+    name: 'processIncomingMessage', // Este nome define a rota da API
     inputSchema: IncomingMessageDataSchema,
     outputSchema: OutputSchema,
   },
