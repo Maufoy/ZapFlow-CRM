@@ -1,14 +1,14 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
 import { collection, doc, query, orderBy, getDocs, addDoc, updateDoc, increment, where, limit, serverTimestamp } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import type { Conversation, Message, Contact, User } from '@/lib/types';
+import type { Conversation, Message, Contact, User, Lead } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import LeadDrawer from '@/components/app/lead-drawer';
-import { leads as mockLeads, users as mockUsers } from '@/lib/mock-data';
+import { users as mockUsers } from '@/lib/mock-data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MessageSquare } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -175,7 +175,7 @@ export default function InboxPage() {
     };
 
     eventSource.onerror = (error) => {
-        console.error("Erro na conexão SSE:", error);
+        console.log("Conexão SSE fechada ou com erro. O navegador tentará reconectar.");
         eventSource.close();
     };
 
@@ -195,7 +195,24 @@ export default function InboxPage() {
     }
   };
 
-  const selectedLead = mockLeads.find(lead => lead.phone === selectedConversation?.contact.phone);
+  const selectedLead = useMemo(() => {
+    if (!selectedConversation) return null;
+    return {
+      id: selectedConversation.id,
+      name: selectedConversation.contact.name,
+      phone: selectedConversation.contact.phone,
+      email: selectedConversation.contact.email || '',
+      stage: selectedConversation.stage,
+      owner: selectedConversation.owner,
+      value: 500, // TODO: This should come from the conversation/lead data
+      origin: selectedConversation.origin,
+      utms: { source: '', medium: '', campaign: '' }, // TODO
+      tags: selectedConversation.tags,
+      lastContactISO: selectedConversation.lastContactISO,
+      slaStatus: selectedConversation.slaStatus,
+    } as Lead;
+  }, [selectedConversation]);
+
 
   if (isUserLoading || (isConversationsLoading && !conversations)) {
     return (

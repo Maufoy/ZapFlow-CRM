@@ -134,37 +134,6 @@ export const conversations: Conversation[] = tenantData.conversations;
 export const templates: Template[] = tenantData.templates;
 export const reports = tenantData.reports;
 
-export const leads: Lead[] = [
-  ...conversations.map((c, i) => ({
-    id: `l${i+1}`,
-    name: c.contact.name,
-    phone: c.contact.phone,
-    email: `${c.contact.name.toLowerCase().replace(/\s/g, '.')}@email.com`,
-    stage: c.stage,
-    owner: c.owner,
-    value: Math.floor(Math.random() * 500) + 50, // Valor de mensalidade
-    origin: c.origin,
-    utms: { source: 'google', medium: 'cpc', campaign: 'volta_aulas_2024' },
-    tags: c.tags,
-    lastContactISO: c.lastContactISO,
-    slaStatus: c.slaStatus,
-  })),
-   {
-    id: 'l5',
-    name: 'Ana Costa',
-    phone: '+55 96 98765-1111',
-    email: 'ana.costa@email.com',
-    stage: 'Visita Agendada',
-    owner: users[1],
-    value: 250,
-    origin: 'Facebook',
-    utms: { source: 'facebook', medium: 'cpc', campaign: 'verao_2024' },
-    tags: [tags[4]],
-    lastContactISO: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    slaStatus: 'verde',
-  },
-];
-
 export const kpiData: Kpi[] = [
   { title: 'Novos leads', value: '125', change: '+15.2%', icon: MessageSquare },
   { title: 'Respostas pendentes', value: '8', change: '-5.5%', icon: Clock },
