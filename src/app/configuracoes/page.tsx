@@ -188,9 +188,11 @@ function IntegrationsTab() {
       }
       
       let state;
+      // n8n pode retornar um array, então verificamos isso primeiro.
       if (Array.isArray(statusResult) && statusResult[0]?.state) {
         state = statusResult[0].state;
       } else if (!Array.isArray(statusResult)) {
+        // @ts-ignore
         state = statusResult.state;
       }
 
@@ -233,11 +235,11 @@ function IntegrationsTab() {
       }
 
       let base64String = null;
-      // Trata o caso de a resposta ser um array (comum no n8n)
+      // Verifica se o resultado é um array (comum no n8n) e acessa o primeiro item.
       if (Array.isArray(result) && result[0]?.qrcode?.base64) {
           base64String = result[0].qrcode.base64;
       } 
-      // Trata o caso de ser um objeto direto
+      // Verifica se o resultado é um objeto direto com a propriedade.
       else if (!Array.isArray(result) && result.qrcode?.base64) {
           base64String = result.qrcode.base64;
       }
