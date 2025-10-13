@@ -40,6 +40,10 @@
             {
               "name": "qrcode",
               "value": true
+            },
+            {
+              "name": "integration",
+              "value": "default"
             }
           ]
         },
@@ -71,7 +75,7 @@
   },
   "active": false,
   "settings": {},
-  "versionId": "simplified-for-zapflow",
+  "versionId": "simplified-for-zapflow-v2",
   "id": "zapflow-qr-gen",
   "meta": {
     "templateCredsSetupCompleted": true
