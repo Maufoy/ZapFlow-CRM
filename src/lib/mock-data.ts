@@ -19,7 +19,7 @@ const mockDataTenant = {
     users: [
       { id: 'u1', name: 'Marcos', email: 'marcos@example.com', avatarUrl: 'https://picsum.photos/seed/1/40/40', role: 'vendedor', active: true },
       { id: 'u2', name: 'Ana', email: 'ana@example.com', avatarUrl: 'https://picsum.photos/seed/2/40/40', role: 'gestor', active: true },
-      { id: 'celmcp', name: 'Carlos', email: 'carlos@example.com', avatarUrl: 'https://picsum.photos/seed/3/40/40', role: 'admin', active: true },
+      { id: 'celmcp', name: 'Carlos', email: 'a.alfaia@yahoo.com', avatarUrl: 'https://picsum.photos/seed/3/40/40', role: 'admin', active: true },
       { id: 'u4', name: 'Sofia', email: 'sofia@example.com', avatarUrl: 'https://picsum.photos/seed/4/40/40', role: 'vendedor', active: false },
     ],
     tags: [
