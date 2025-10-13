@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
-import { collection, doc, query, orderBy, getDocs, addDoc, updateDoc, increment, runTransaction } from 'firebase/firestore';
+import { collection, doc, query, orderBy, getDocs, addDoc, updateDoc, increment, where } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import type { Conversation, Message, Contact, User } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -57,93 +57,102 @@ export default function InboxPage() {
     if (conversations && conversations.length > 0 && !selectedConversation) {
       setSelectedConversation(conversations[0]);
     }
+     if (conversations && selectedConversation) {
+      const updatedSelected = conversations.find(c => c.id === selectedConversation.id) || null;
+      setSelectedConversation(updatedSelected);
+    }
   }, [conversations, selectedConversation]);
 
   // Lógica para lidar com mensagens recebidas via webhook
-  useEffect(() => {
-      if (!user || !firestore) return;
+  const handleIncomingMessage = useCallback(async (data: any) => {
+    if (!user || !firestore) return;
 
-      const handleIncomingMessage = async (data: any) => {
-        try {
-          const { sender, text, ownerId } = data;
-          const phone = sender.split('@')[0];
+    try {
+      const { sender, text, ownerId } = data;
+      const phone = sender.split('@')[0];
 
-          // Garante que a mensagem é para o usuário logado
-          if (ownerId !== user.uid && mockUsers.find(u => u.id === ownerId)?.email !== user.email) {
-             console.log(`Mensagem para ${ownerId} ignorada, usuário logado é ${user.uid}.`);
-             return;
-          }
+      // Garante que a mensagem é para o usuário logado
+      if (ownerId !== user.uid && mockUsers.find(u => u.id === ownerId)?.email !== user.email) {
+          console.log(`Mensagem para ${ownerId} ignorada, usuário logado é ${user.uid}.`);
+          return;
+      }
 
-          const conversationsRef = collection(firestore, `users/${user.uid}/conversations`);
-          const q = query(conversationsRef, doc(conversationsRef, 'contact.phone', '==', phone));
-          const querySnapshot = await getDocs(q);
+      const conversationsRef = collection(firestore, `users/${user.uid}/conversations`);
+      const q = query(conversationsRef, where('contact.phone', '==', phone));
+      const querySnapshot = await getDocs(q);
 
-          let conversationId: string;
-          let isNew = false;
-
-          if (querySnapshot.empty) {
-            isNew = true;
-            const assignedOwner = mockUsers.find(u => u.id === ownerId || u.name.toLowerCase() === ownerId.toLowerCase()) || user;
-
-            const newContact: Contact = {
-              id: `contact-${Date.now()}`,
-              name: `Novo Contato (${phone})`,
-              phone: phone,
-              avatarUrl: `https://picsum.photos/seed/${phone}/40/40`,
-            };
-            
-            const newConversationData: Omit<Conversation, 'id'> = {
-              contact: newContact,
-              owner: assignedOwner as User, // Fazer cast, pois encontramos o mock user
-              stage: 'Novo Lead',
-              tags: [],
-              origin: 'WhatsApp',
-              lastContactISO: new Date().toISOString(),
-              slaStatus: 'amarelo',
-              unreadCount: 1,
-              status: 'novo',
-            };
-
-            const docRef = await addDoc(conversationsRef, newConversationData);
-            conversationId = docRef.id;
-          } else {
-            const conversationDoc = querySnapshot.docs[0];
-            conversationId = conversationDoc.id;
-            await updateDoc(doc(firestore, `users/${user.uid}/conversations`, conversationId), {
-              lastContactISO: new Date().toISOString(),
-              unreadCount: increment(1),
-              status: 'aguardando',
-              slaStatus: 'amarelo',
-            });
-          }
-
-          const messagesRef = collection(firestore, `users/${user.uid}/conversations/${conversationId}/messages`);
-          await addDoc(messagesRef, {
-            type: 'in',
-            text: text,
-            timeISO: new Date().toISOString(),
-            status: 'delivered',
-          });
-
-          toast({
-            title: isNew ? "Nova Conversa Recebida!" : "Nova Mensagem Recebida!",
-            description: `De: ${phone}`,
-          });
-
-        } catch (e) {
-          console.error("Erro ao processar mensagem recebida:", e);
-          toast({ variant: 'destructive', title: "Erro no Webhook", description: "Não foi possível processar a mensagem recebida." });
-        }
-      };
+      let conversationId: string;
+      let isNew = false;
       
-      // Simulação de recebimento de webhook para teste
+      const ownerUser = mockUsers.find(u => u.id === ownerId || (u.email && u.email.split('@')[0] === ownerId));
+      if (!ownerUser) {
+        console.error(`Dono da instância com id/email ${ownerId} não encontrado nos dados mock.`);
+        return;
+      }
+
+
+      if (querySnapshot.empty) {
+        isNew = true;
+        const newContact: Contact = {
+          id: `contact-${Date.now()}`,
+          name: `Novo Contato (${phone})`,
+          phone: phone,
+          avatarUrl: `https://picsum.photos/seed/${phone}/40/40`,
+        };
+        
+        const newConversationData: Omit<Conversation, 'id'> = {
+          contact: newContact,
+          owner: ownerUser as User,
+          stage: 'Novo Lead',
+          tags: [],
+          origin: 'WhatsApp',
+          lastContactISO: new Date().toISOString(),
+          slaStatus: 'amarelo',
+          unreadCount: 1,
+          status: 'novo',
+        };
+
+        const docRef = await addDoc(conversationsRef, newConversationData);
+        conversationId = docRef.id;
+      } else {
+        const conversationDoc = querySnapshot.docs[0];
+        conversationId = conversationDoc.id;
+        await updateDoc(doc(firestore, `users/${user.uid}/conversations`, conversationId), {
+          lastContactISO: new Date().toISOString(),
+          unreadCount: increment(1),
+          status: 'aguardando',
+          slaStatus: 'amarelo',
+        });
+      }
+
+      const messagesRef = collection(firestore, `users/${user.uid}/conversations/${conversationId}/messages`);
+      await addDoc(messagesRef, {
+        type: 'in',
+        text: text,
+        timeISO: new Date().toISOString(),
+        status: 'delivered',
+      });
+
+      toast({
+        title: isNew ? "Nova Conversa Recebida!" : "Nova Mensagem Recebida!",
+        description: `De: ${phone}`,
+      });
+
+    } catch (e: any) {
+      console.error("Erro ao processar mensagem recebida:", e);
+      toast({ variant: 'destructive', title: "Erro no Cliente", description: `Não foi possível processar a mensagem: ${e.message}` });
+    }
+  }, [user, firestore, toast]);
+      
+  // Simulação de recebimento de webhook para teste
+  useEffect(() => {
       const testWebhook = (e: KeyboardEvent) => {
-        if (e.key === 't' && e.ctrlKey) {
-          console.log("Simulando webhook...");
+        if (e.key === 't' && e.ctrlKey && user) {
+          console.log("Simulando recebimento de mensagem no cliente...");
           handleIncomingMessage({
-            sender: `551199999${Math.floor(Math.random() * 10000)}@s.whatsapp.net`,
-            text: "Olá, esta é uma mensagem de teste!",
-            ownerId: user.uid, // Simula para o usuário atual
+            sender: `551198888${Math.floor(Math.random() * 10000)}@s.whatsapp.net`,
+            text: "Olá, esta é uma mensagem de teste simulada no cliente!",
+            ownerId: mockUsers.find(u => u.email === user.email)?.id || user.uid, // Simula para o usuário atual
           });
         }
       }
@@ -153,14 +162,14 @@ export default function InboxPage() {
           window.removeEventListener('keydown', testWebhook);
       }
 
-  }, [user, firestore, toast]);
+  }, [user, handleIncomingMessage]);
 
   const handleSelectConversation = (conversation: Conversation) => {
     setSelectedConversation(conversation);
     // Marcar como lida ao selecionar
-    if (conversation.unreadCount > 0) {
-        const convRef = doc(firestore, `users/${user!.uid}/conversations/${conversation.id}`);
-        updateDoc(convRef, { unreadCount: 0, status: 'respondido' });
+    if (conversation.unreadCount > 0 && firestore && user) {
+        const convRef = doc(firestore, `users/${user.uid}/conversations/${conversation.id}`);
+        updateDoc(convRef, { unreadCount: 0, status: 'respondido' }).catch(console.error);
     }
   };
 
