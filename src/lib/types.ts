@@ -17,6 +17,14 @@ export type Tag = {
 
 export type PipelineStage = string;
 
+export type Contact = {
+    id: string;
+    name: string;
+    phone: string;
+    avatarUrl?: string;
+    email?: string;
+}
+
 export type Lead = {
   id: string;
   name: string;
@@ -51,11 +59,7 @@ export type Message = {
 
 export type Conversation = {
   id: string;
-  contact: {
-    name: string;
-    phone: string;
-    avatarUrl: string;
-  };
+  contact: Contact;
   tags: Tag[];
   stage: PipelineStage;
   owner: User;
@@ -63,7 +67,7 @@ export type Conversation = {
   lastContactISO: string;
   slaStatus: 'verde' | 'amarelo' | 'vermelho';
   unreadCount: number;
-  messages: Message[];
+  messages?: Message[]; // Tornando opcional, pois virá de subcoleção
   status: 'novo' | 'aguardando' | 'respondido' | 'resolvido';
 };
 

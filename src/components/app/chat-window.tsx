@@ -3,9 +3,6 @@ import {
   ArrowLeft,
   Phone,
   MoreVertical,
-  Paperclip,
-  Smile,
-  Send,
   ChevronsRight,
   MessageSquare,
 } from 'lucide-react';
@@ -24,20 +21,108 @@ import MessageBubble from './message-bubble';
 import Composer from './composer';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, addDoc, doc, updateDoc, query, orderBy } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { useEffect, useRef } from 'react';
 
 interface ChatWindowProps {
-  conversation: Conversation | null;
-  onUpdateConversation: (conversation: Conversation) => void;
+  conversation: Conversation;
+  userId: string;
   onBack: () => void;
   onOpenLeadDetails: () => void;
 }
 
 export default function ChatWindow({
   conversation,
-  onUpdateConversation,
+  userId,
   onBack,
   onOpenLeadDetails,
 }: ChatWindowProps) {
+
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  const messagesQuery = useMemoFirebase(() => {
+    if (!userId || !conversation.id) return null;
+    return query(
+        collection(firestore, `users/${userId}/conversations/${conversation.id}/messages`),
+        orderBy('timeISO', 'asc')
+    );
+  }, [firestore, userId, conversation.id]);
+
+  const { data: messages, isLoading: isLoadingMessages } = useCollection<Message>(messagesQuery);
+  
+  // Scroll to bottom when messages load or new messages arrive
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+        const scrollableView = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
+        if (scrollableView) {
+            scrollableView.scrollTop = scrollableView.scrollHeight;
+        }
+    }
+  }, [messages]);
+
+  const handleSendMessage = async (text: string) => {
+    if (!text.trim()) return;
+
+    const messagesRef = collection(firestore, `users/${userId}/conversations/${conversation.id}/messages`);
+    const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
+
+    const newMessage: Omit<Message, 'id'> = {
+      type: 'out',
+      text,
+      timeISO: new Date().toISOString(),
+      status: 'sent',
+    };
+    
+    try {
+      await addDoc(messagesRef, newMessage);
+      await updateDoc(conversationRef, {
+          lastContactISO: new Date().toISOString(),
+          status: 'respondido',
+          unreadCount: 0
+      });
+      toast({
+        title: "Mensagem enviada",
+        description: "Sua resposta foi enviada e salva.",
+      });
+    } catch (error) {
+       toast({
+        variant: 'destructive',
+        title: "Erro ao enviar",
+        description: "Não foi possível enviar a mensagem.",
+      });
+      console.error("Error sending message:", error);
+    }
+  };
+  
+    const handleUpdateStage = async (newStage: string) => {
+        const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
+        try {
+            await updateDoc(conversationRef, { stage: newStage });
+            toast({ title: "Etapa atualizada", description: `A conversa foi movida para ${newStage}.` });
+        } catch (error) {
+            toast({ variant: 'destructive', title: "Erro ao atualizar", description: "Não foi possível alterar a etapa." });
+        }
+    };
+    
+    const handleUpdateOwner = async (newOwnerId: string) => {
+        const newOwner = users.find(u => u.id === newOwnerId);
+        if (!newOwner) return;
+
+        const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
+        try {
+            // Em uma app real, isso moveria o documento para a subcoleção do novo usuário.
+            // Por simplicidade aqui, apenas atualizamos o campo.
+            await updateDoc(conversationRef, { owner: newOwner });
+            toast({ title: "Dono atualizado", description: `A conversa foi atribuída para ${newOwner.name}.` });
+        } catch (error) {
+            toast({ variant: 'destructive', title: "Erro ao atualizar", description: "Não foi possível alterar o dono." });
+        }
+    };
+
 
   if (!conversation) {
     return (
@@ -48,22 +133,6 @@ export default function ChatWindow({
       </div>
     );
   }
-
-  const handleSendMessage = (text: string) => {
-    const newMessage: Message = {
-      id: `m${Date.now()}`,
-      type: 'out',
-      text,
-      timeISO: new Date().toISOString(),
-      status: 'sent',
-    };
-    onUpdateConversation({
-      ...conversation,
-      messages: [...conversation.messages, newMessage],
-      lastContactISO: new Date().toISOString(),
-      status: 'respondido'
-    });
-  };
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -97,7 +166,7 @@ export default function ChatWindow({
       <div className="p-3 border-b flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Etapa:</span>
-            <Select defaultValue={conversation.stage}>
+            <Select defaultValue={conversation.stage} onValueChange={handleUpdateStage}>
                 <SelectTrigger className="h-7 text-xs w-[120px] bg-secondary border-none">
                     <SelectValue />
                 </SelectTrigger>
@@ -108,7 +177,7 @@ export default function ChatWindow({
         </div>
         <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Dono:</span>
-             <Select defaultValue={conversation.owner.id}>
+             <Select defaultValue={conversation.owner.id} onValueChange={handleUpdateOwner}>
                 <SelectTrigger className="h-7 text-xs w-[120px] bg-secondary border-none">
                     <SelectValue />
                 </SelectTrigger>
@@ -130,11 +199,15 @@ export default function ChatWindow({
       </div>
 
       {/* Message Area */}
-      <ScrollArea className="flex-1 p-4">
+      <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
         <div className="space-y-4">
-          {conversation.messages.map((msg) => (
-            <MessageBubble key={msg.id} message={msg} />
-          ))}
+          {isLoadingMessages ? (
+            <p className="text-center text-muted-foreground">Carregando mensagens...</p>
+          ) : (
+            messages?.map((msg) => (
+              <MessageBubble key={msg.id} message={msg} />
+            ))
+          )}
         </div>
       </ScrollArea>
 

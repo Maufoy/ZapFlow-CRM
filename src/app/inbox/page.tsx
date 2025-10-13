@@ -1,14 +1,14 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
-import { collection } from 'firebase/firestore';
+import { collection, doc, collectionGroup, query, orderBy } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import type { Conversation } from '@/lib/types';
+import type { Conversation, Message } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import LeadDrawer from '@/components/app/lead-drawer';
-import { leads as mockLeads } from '@/lib/mock-data'; // Ainda usando mock para o drawer por enquanto
+import { leads as mockLeads } from '@/lib/mock-data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MessageSquare } from 'lucide-react';
 
@@ -38,14 +38,13 @@ function InboxSkeleton() {
   );
 }
 
-
 export default function InboxPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
   const conversationsQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return collection(firestore, `users/${user.uid}/conversations`);
+    return query(collection(firestore, `users/${user.uid}/conversations`), orderBy('lastContactISO', 'desc'));
   }, [firestore, user]);
 
   const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);
@@ -53,20 +52,19 @@ export default function InboxPage() {
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  // Seleciona a primeira conversa quando os dados carregam
-  useState(() => {
+  // Efeito para selecionar a primeira conversa quando os dados carregam ou mudam
+  useEffect(() => {
     if (conversations && conversations.length > 0 && !selectedConversation) {
       setSelectedConversation(conversations[0]);
     }
-  });
+  }, [conversations, selectedConversation]);
 
   const handleSelectConversation = (conversation: Conversation) => {
     setSelectedConversation(conversation);
   };
   
+  // Esta função não é mais necessária, pois o chat-window irá escrever diretamente no Firestore
   const handleUpdateConversation = (updatedConversation: Conversation) => {
-    // Esta função precisará ser atualizada para escrever no Firestore
-    // Por enquanto, apenas atualiza o estado local
     if (selectedConversation && selectedConversation.id === updatedConversation.id) {
       setSelectedConversation(updatedConversation);
     }
@@ -76,10 +74,10 @@ export default function InboxPage() {
   
   if (isUserLoading || isConversationsLoading) {
     return (
-        <AppLayout>
-            <InboxSkeleton />
-        </AppLayout>
-    )
+      <AppLayout>
+        <InboxSkeleton />
+      </AppLayout>
+    );
   }
 
   return (
@@ -98,10 +96,11 @@ export default function InboxPage() {
           "flex": selectedConversation,
           "hidden md:flex": !selectedConversation,
         })}>
-          {selectedConversation ? (
+          {selectedConversation && user ? (
             <ChatWindow
+              key={selectedConversation.id} // Chave para forçar a remontagem
               conversation={selectedConversation}
-              onUpdateConversation={handleUpdateConversation}
+              userId={user.uid}
               onBack={() => setSelectedConversation(null)}
               onOpenLeadDetails={() => setIsDrawerOpen(true)}
             />
