@@ -5,6 +5,9 @@ import {
   MoreVertical,
   ChevronsRight,
   MessageSquare,
+  Trash2,
+  Archive,
+  MailWarning,
 } from 'lucide-react';
 import type { Conversation, Message } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -22,9 +25,27 @@ import Composer from './composer';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, doc, updateDoc, query, orderBy } from 'firebase/firestore';
+import { collection, addDoc, doc, updateDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 interface ChatWindowProps {
   conversation: Conversation;
@@ -43,6 +64,7 @@ export default function ChatWindow({
   const firestore = useFirestore();
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const messagesQuery = useMemoFirebase(() => {
     if (!userId || !conversation.id) return null;
@@ -54,7 +76,6 @@ export default function ChatWindow({
 
   const { data: messages, isLoading: isLoadingMessages } = useCollection<Message>(messagesQuery);
   
-  // Scroll to bottom when messages load or new messages arrive
   useEffect(() => {
     if (scrollAreaRef.current) {
         const scrollableView = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
@@ -84,10 +105,6 @@ export default function ChatWindow({
           status: 'respondido',
           unreadCount: 0
       });
-      toast({
-        title: "Mensagem enviada",
-        description: "Sua resposta foi enviada e salva.",
-      });
     } catch (error) {
        toast({
         variant: 'destructive',
@@ -114,14 +131,29 @@ export default function ChatWindow({
 
         const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
         try {
-            // Em uma app real, isso moveria o documento para a subcoleção do novo usuário.
-            // Por simplicidade aqui, apenas atualizamos o campo.
             await updateDoc(conversationRef, { owner: newOwner });
             toast({ title: "Dono atualizado", description: `A conversa foi atribuída para ${newOwner.name}.` });
         } catch (error) {
             toast({ variant: 'destructive', title: "Erro ao atualizar", description: "Não foi possível alterar o dono." });
         }
     };
+    
+    const handleDeleteConversation = async () => {
+        const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
+        try {
+            await deleteDoc(conversationRef);
+            toast({
+                title: "Conversa apagada",
+                description: "A conversa foi removida permanentemente.",
+                variant: "destructive"
+            });
+            // onBack(); // Opcional: voltar para a lista após apagar
+        } catch (error) {
+            toast({ variant: 'destructive', title: "Erro ao apagar", description: "Não foi possível remover a conversa." });
+            console.error("Error deleting conversation: ", error);
+        }
+        setIsDeleteDialogOpen(false);
+    }
 
 
   if (!conversation) {
@@ -136,7 +168,6 @@ export default function ChatWindow({
 
   return (
     <div className="flex flex-col h-full bg-background">
-      {/* Header */}
       <div className="flex items-center p-3 border-b">
         <Button variant="ghost" size="icon" className="md:hidden mr-2" onClick={onBack}>
           <ArrowLeft className="h-5 w-5" />
@@ -149,20 +180,56 @@ export default function ChatWindow({
           <h2 className="font-semibold">{conversation.contact.name}</h2>
           <p className="text-sm text-muted-foreground">{conversation.contact.phone}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
            <Button variant="ghost" size="icon" onClick={onOpenLeadDetails} className="hidden md:inline-flex">
               <ChevronsRight className="h-5 w-5 text-muted-foreground" />
            </Button>
            <Button variant="ghost" size="icon">
               <Phone className="h-5 w-5 text-muted-foreground" />
            </Button>
-           <Button variant="ghost" size="icon">
-              <MoreVertical className="h-5 w-5 text-muted-foreground" />
-           </Button>
+           <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <MoreVertical className="h-5 w-5 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem>
+                  <Archive className="mr-2 h-4 w-4" />
+                  Arquivar Conversa
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <MailWarning className="mr-2 h-4 w-4" />
+                  Marcar como não lida
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <AlertDialogTrigger asChild>
+                  <DropdownMenuItem className="text-destructive focus:text-destructive">
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Apagar Conversa
+                  </DropdownMenuItem>
+                </AlertDialogTrigger>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                    Esta ação não pode ser desfeita. Isso irá apagar permanentemente a conversa e todas as suas mensagens do servidor.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteConversation} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
+                        Sim, apagar conversa
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+           </AlertDialog>
         </div>
       </div>
       
-      {/* Lead Info Bar */}
       <div className="p-3 border-b flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Etapa:</span>
@@ -198,7 +265,6 @@ export default function ChatWindow({
          </Button>
       </div>
 
-      {/* Message Area */}
       <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
         <div className="space-y-4">
           {isLoadingMessages ? (
@@ -211,7 +277,6 @@ export default function ChatWindow({
         </div>
       </ScrollArea>
 
-      {/* Composer */}
       <Composer onSendMessage={handleSendMessage} />
     </div>
   );
