@@ -113,7 +113,8 @@ const getQrFlow = ai.defineFlow(
       const responseText = await response.text();
       
       if (!responseText) {
-        return { error: "O webhook do n8n retornou uma resposta vazia. Verifique a configuração do seu workflow, especialmente se a opção 'Continue on Fail' está ativa no nó HTTP Request." };
+        console.log("Resposta do QR Flow vazia. Verificando o status como fallback.");
+        return await getStatusFlow({ instanceName });
       }
       
       const jsonResponse = JSON.parse(responseText);
@@ -121,35 +122,21 @@ const getQrFlow = ai.defineFlow(
       // A resposta do n8n pode vir como um array
       const responseData = Array.isArray(jsonResponse) ? jsonResponse[0] : jsonResponse;
 
-      // Verifica se a resposta é um erro de "instância em uso" do n8n
-      const n8nErrorMessage = responseData?.error?.message || "";
-      if (n8nErrorMessage.includes("is already in use")) {
-        console.log(`Instância "${instanceName}" já existe. Verificando status...`);
-        // Se a instância já existe, chama o fluxo de status para ver se está conectada.
-        return await getStatusFlow({ instanceName });
-      }
-
-      // Se for outro tipo de erro do n8n
-      if (responseData.error || responseData.errorMessage) {
-         const errorMessage = responseData.error?.message || responseData.errorMessage || 'Erro desconhecido retornado pela API ou n8n.';
-         console.error('API/n8n Error:', errorMessage, 'Full Response:', jsonResponse);
-         return { error: errorMessage };
+      // Se temos o QR code, retornamos imediatamente.
+      if (responseData?.qrcode?.base64) {
+        return responseData;
       }
       
-      if (jsonResponse.message === "Workflow did not return any data") {
-        console.error('n8n workflow did not return data. Check the "Respond to Webhook" node configuration.');
-        return { error: 'O workflow do n8n não retornou dados. Verifique o nó "Respond to Webhook" e se a expressão está correta (ex: {{ $node["NOME_DO_NO_HTTP"].json }}).' };
-      }
-      
-      // Se chegamos aqui, a resposta deve ser de sucesso
-      return responseData;
+      // Se não recebemos um QR code (por qualquer motivo, incluindo "instância em uso" ou outro erro),
+      // tratamos como um gatilho para verificar o status da instância.
+      console.log(`QR code não encontrado na resposta para "${instanceName}". Verificando o status da conexão...`);
+      return await getStatusFlow({ instanceName });
 
     } catch (error: any) {
       console.error(`Falha na conexão com o n8n (QR): ${error.message}`);
-      if (error.message.includes('Unexpected end of JSON input')) {
-        return { error: "O webhook do n8n retornou uma resposta vazia. Verifique o workflow do n8n para garantir que ele retorna os dados corretamente." };
-      }
-      return { error: `Falha na conexão com o webhook de QR Code do n8n. Detalhe: ${error.message}` };
+      // Se a chamada principal falhar, ainda tentamos verificar o status como um último recurso.
+      console.log(`Chamada de QR falhou. Tentando verificar o status para "${instanceName}" como fallback.`);
+      return await getStatusFlow({ instanceName });
     }
   }
 );
