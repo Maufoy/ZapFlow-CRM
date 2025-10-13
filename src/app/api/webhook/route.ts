@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp, runTransaction, doc } from 'firebase/firestore';
-import { initializeFirebase } from '@/firebase';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { initializeServerApp } from '@/firebase/server-init';
 import type { Conversation, User, Contact, Message } from '@/lib/types';
-import { users } from '@/lib/mock-data'; // Usando mock por enquanto para donos.
+import { users } from '@/lib/mock-data';
 import { z } from 'zod';
 
-// Schema para validar os dados de entrada
 const IncomingMessageDataSchema = z.object({
   sender: z.string().describe("Número de telefone do remetente (ex: 5596912345678@s.whatsapp.net)"),
   text: z.string().describe("O conteúdo da mensagem de texto."),
@@ -14,36 +13,31 @@ const IncomingMessageDataSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const { db } = await initializeServerApp();
     const body = await request.json();
     const data = IncomingMessageDataSchema.parse(body);
     
-    const { firestore } = initializeFirebase();
     const phone = data.sender.split('@')[0];
     
-    // ATENÇÃO: A lógica do dono está simplificada.
-    // Em um app real, o ownerId vindo do n8n seria usado para buscar o usuário correto no Firestore.
-    // Por enquanto, atribuímos ao primeiro usuário da lista de mock.
-    const assignedOwner = users.find(u => u.role === 'admin'); // Ex: Atribuir a um admin
+    const assignedOwner = users.find(u => u.role === 'admin');
     if (!assignedOwner) {
         console.error("Nenhum usuário dono (admin) encontrado nos dados mock.");
         return NextResponse.json({ success: false, message: "Nenhum usuário dono (admin) encontrado para atribuir a conversa." }, { status: 500 });
     }
-    // O UID do usuário no Firebase Auth. No nosso caso de dev, estamos usando um fixo para o admin "Carlos".
     const ownerUid = "03953454-7265-41a4-9e7f-689e3599d14b"; 
 
     let conversationId: string;
 
-    const conversationsRef = collection(firestore, `users/${ownerUid}/conversations`);
-    const q = query(conversationsRef, where("contact.phone", "==", phone));
-    const querySnapshot = await getDocs(q);
+    const conversationsRef = db.collection(`users/${ownerUid}/conversations`);
+    const q = conversationsRef.where("contact.phone", "==", phone);
+    const querySnapshot = await q.get();
 
     if (querySnapshot.empty) {
-      // --- CONVERSA NÃO EXISTE: CRIAR UMA NOVA ---
       console.log(`Nenhuma conversa encontrada para ${phone}. Criando uma nova.`);
       
       const newContact: Contact = {
-          id: `contact-${Date.now()}`, // ID temporário
-          name: `Novo Contato (${phone})`, // Nome temporário
+          id: `contact-${Date.now()}`,
+          name: `Novo Contato (${phone})`,
           phone: phone,
           avatarUrl: `https://picsum.photos/seed/${phone}/40/40`,
       };
@@ -55,47 +49,44 @@ export async function POST(request: Request) {
         tags: [],
         origin: 'WhatsApp',
         lastContactISO: new Date().toISOString(),
-        slaStatus: 'amarelo', // Amarelo pois requer atenção
+        slaStatus: 'amarelo',
         unreadCount: 1,
         status: 'novo',
       };
 
-      const docRef = await addDoc(conversationsRef, newConversationData);
+      const docRef = await conversationsRef.add(newConversationData);
       conversationId = docRef.id;
       console.log(`Nova conversa criada com ID: ${conversationId}`);
 
     } else {
-      // --- CONVERSA EXISTE: ATUALIZAR ---
       const conversationDocSnapshot = querySnapshot.docs[0];
       conversationId = conversationDocSnapshot.id;
       console.log(`Conversa existente encontrada com ID: ${conversationId}`);
 
-      // Atualiza o contador de não lidas e o status em uma transação
-      const conversationRef = doc(firestore, `users/${ownerUid}/conversations`, conversationId);
-      await runTransaction(firestore, async (transaction) => {
+      const conversationRef = db.doc(`users/${ownerUid}/conversations/${conversationId}`);
+      await db.runTransaction(async (transaction) => {
           const freshDoc = await transaction.get(conversationRef);
-          if (!freshDoc.exists()) {
+          if (!freshDoc.exists) {
               throw "Documento de conversa não existe!";
           }
-          const newUnreadCount = (freshDoc.data().unreadCount || 0) + 1;
+          const newUnreadCount = (freshDoc.data()?.unreadCount || 0) + 1;
           transaction.update(conversationRef, { 
               unreadCount: newUnreadCount,
               lastContactISO: new Date().toISOString(),
-              status: 'aguardando', // Status muda para 'aguardando resposta'
+              status: 'aguardando',
               slaStatus: 'amarelo'
           });
       });
     }
 
-    // --- ADICIONAR A MENSAGEM ---
-    const messagesRef = collection(firestore, `users/${ownerUid}/conversations/${conversationId}/messages`);
+    const messagesRef = db.collection(`users/${ownerUid}/conversations/${conversationId}/messages`);
     const newMessage: Omit<Message, 'id'> = {
-      type: 'in', // 'in' pois é uma mensagem de entrada
+      type: 'in',
       text: data.text,
       timeISO: new Date().toISOString(),
       status: 'delivered'
     };
-    const messageDocRef = await addDoc(messagesRef, newMessage);
+    const messageDocRef = await messagesRef.add(newMessage);
     console.log(`Nova mensagem adicionada com ID: ${messageDocRef.id}`);
 
     return NextResponse.json({
