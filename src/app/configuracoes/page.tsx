@@ -172,6 +172,19 @@ function IntegrationsTab() {
       pollingIntervalRef.current = null;
     }
   }, []);
+  
+  const finishConnection = useCallback(() => {
+    setIsWhatsappConnected(true);
+    setIsConnecting(false);
+    setQrCode(null);
+    stopPolling();
+    setIsDialogOpen(false);
+    setShowQrScreen(false);
+    toast({
+      title: 'WhatsApp Conectado!',
+      description: `A instância "${instanceName}" foi conectada com sucesso.`,
+    });
+  }, [instanceName, stopPolling, toast]);
 
   const startPolling = useCallback(() => {
     if (!instanceName || pollingIntervalRef.current) return;
@@ -186,29 +199,19 @@ function IntegrationsTab() {
       }
       
       let state;
-      if (Array.isArray(statusResult) && statusResult.length > 0 && statusResult[0].instance) {
-        state = statusResult[0].instance.state;
-      } else if (!Array.isArray(statusResult) && (statusResult as any)?.instance?.state) {
-        state = (statusResult as any).instance.state;
+      // A resposta pode ser um array com um objeto, ou apenas o objeto
+      const resultData = Array.isArray(statusResult) ? statusResult[0] : statusResult;
+      if (resultData?.instance?.state) {
+        state = resultData.instance.state;
       }
-
 
       console.log('Status recebido:', state);
 
       if (state === 'open') {
-        setIsWhatsappConnected(true);
-        setIsConnecting(false);
-        setQrCode(null);
-        stopPolling();
-        setIsDialogOpen(false); 
-        setShowQrScreen(false);
-        toast({
-          title: 'WhatsApp Conectado!',
-          description: `A instância "${instanceName}" foi conectada com sucesso.`,
-        });
+        finishConnection();
       }
     }, 10000);
-  }, [stopPolling, toast, instanceName]);
+  }, [stopPolling, instanceName, finishConnection]);
 
 
   const fetchQrCode = useCallback(async () => {
@@ -231,17 +234,26 @@ function IntegrationsTab() {
         throw new Error(result.error);
       }
       
-      // A resposta da API Evolution pode vir aninhada dentro de um array do n8n
       const responseData = Array.isArray(result) ? result[0] : result;
 
-      if (responseData && responseData.qrcode && responseData.qrcode.base64) {
+      // Cenário 1: Instância já está conectada
+      if (responseData?.instance?.status === 'open' || responseData?.instance?.status === 'connected') {
+        console.log("Instância já está conectada.");
+        finishConnection();
+        return;
+      }
+
+      // Cenário 2: QR Code foi gerado
+      if (responseData?.qrcode?.base64) {
         console.log("QR Code base64 recebido.");
+        // A API da Evolution já retorna o URI completo
         setQrCode(responseData.qrcode.base64); 
         setIsConnecting(true);
         startPolling();
       } else {
+        // Cenário 3: Resposta inesperada
         console.error("Erro ao obter QR code: a resposta não continha a propriedade esperada. Resposta recebida:", JSON.stringify(result, null, 2));
-        const errorMessage = 'Não foi possível obter o QR Code. Verifique o output do n8n.';
+        const errorMessage = 'Não foi possível obter o QR Code. A resposta do n8n não continha a propriedade `qrcode.base64`.';
         setQrError(errorMessage);
         setShowQrScreen(true);
         toast({ variant: 'destructive', title: 'Erro ao Gerar QR Code', description: errorMessage });
@@ -255,7 +267,7 @@ function IntegrationsTab() {
     } finally {
       setIsLoadingQr(false);
     }
-  }, [instanceName, toast, startPolling]);
+  }, [instanceName, toast, startPolling, finishConnection]);
   
   const handleInitialConnectClick = () => {
     setIsDialogOpen(true);

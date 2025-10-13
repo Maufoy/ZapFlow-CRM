@@ -2,8 +2,8 @@
 /**
  * @fileOverview Fluxo para interagir com o webhook do n8n para a Evolution API.
  *
- * - getWhatsappConnectionQrCode: Busca o QR code para conectar uma instância.
- * - getWhatsappInstanceStatus: Busca o status de uma instância (atualmente desativado).
+ * - getWhatsappConnectionQrCode: Busca o QR code para conectar uma instância ou verifica se já está conectada.
+ * - getWhatsappInstanceStatus: Busca o status de uma instância.
  */
 
 import { ai } from '@/ai/genkit';
@@ -19,6 +19,7 @@ const GetWhatsappQrOutputSchema = z.object({
       instanceName: z.string(),
       instanceId: z.string(),
       owner: z.string().optional(),
+      status: z.string().optional(), // Adicionando status para verificar se já está 'open'
     }).optional(),
   hash: z.string().optional(),
   qrcode: z.object({
@@ -72,10 +73,27 @@ const getQrFlow = ai.defineFlow(
       if (!response.ok) {
         const errorText = await response.text();
         console.error(`n8n (QR) workflow error: HTTP ${response.status}`, errorText);
-        return { error: `O workflow de QR Code do n8n respondeu com um erro (HTTP ${response.status}): ${errorText}` };
+        // Se a resposta estiver vazia (ex: instância já conectada), não é um erro JSON
+        if (errorText.trim() === '') {
+           return { error: `O workflow de QR Code do n8n retornou uma resposta vazia. Isso pode acontecer se a instância já estiver conectada, mas o n8n não retornou o status.` };
+        }
+        try {
+          // Tenta interpretar como JSON caso o erro venha nesse formato
+           const errorJson = JSON.parse(errorText);
+           const errorMessage = errorJson.message || errorJson.error || 'Erro desconhecido do n8n.';
+           return { error: `O workflow de QR Code do n8n respondeu com um erro (HTTP ${response.status}): ${errorMessage}` };
+        } catch(e) {
+            // Se não for JSON, retorna o texto do erro
+            return { error: `O workflow de QR Code do n8n respondeu com um erro (HTTP ${response.status}): ${errorText}` };
+        }
+      }
+      
+      const textResponse = await response.text();
+      if (!textResponse) {
+        return { error: "O webhook do n8n retornou uma resposta vazia. Isso pode ocorrer se a instância já estiver conectada. Verifique o workflow." };
       }
 
-      const jsonResponse = await response.json();
+      const jsonResponse = JSON.parse(textResponse);
       
       // O n8n pode retornar uma mensagem de erro estruturada
       if (jsonResponse.message === "Workflow did not return any data") {
@@ -93,6 +111,9 @@ const getQrFlow = ai.defineFlow(
 
     } catch (error: any) {
       console.error(`Falha na conexão com o n8n (QR): ${error.message}`);
+      if (error.message.includes('Unexpected end of JSON input')) {
+        return { error: "O webhook do n8n retornou uma resposta vazia. Isso pode acontecer se a instância já estiver conectada. Verifique o workflow do n8n para garantir que ele retorna o status da instância." };
+      }
       return { error: `Falha na conexão com o webhook de QR Code do n8n. Detalhe: ${error.message}` };
     }
   }
