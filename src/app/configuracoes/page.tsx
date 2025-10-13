@@ -186,12 +186,12 @@ function IntegrationsTab() {
       }
       
       let state;
-      // n8n pode retornar um array, então verificamos isso primeiro.
-      if (Array.isArray(statusResult) && statusResult[0]?.instance?.state) {
+      if (Array.isArray(statusResult) && statusResult.length > 0 && statusResult[0].instance) {
         state = statusResult[0].instance.state;
       } else if (!Array.isArray(statusResult) && (statusResult as any)?.instance?.state) {
         state = (statusResult as any).instance.state;
       }
+
 
       console.log('Status recebido:', state);
 
@@ -230,26 +230,18 @@ function IntegrationsTab() {
       if (result.error) {
         throw new Error(result.error);
       }
+      
+      // A resposta da API Evolution pode vir aninhada dentro de um array do n8n
+      const responseData = Array.isArray(result) ? result[0] : result;
 
-      let base64String = null;
-      // Verifica se o resultado é um array (comum no n8n) e acessa o primeiro item.
-      if (Array.isArray(result) && result[0]?.qrcode?.base64) {
-          base64String = result[0].qrcode.base64;
-      } 
-      // Verifica se o resultado é um objeto direto com a propriedade.
-      else if (!Array.isArray(result) && result.qrcode?.base64) {
-          base64String = result.qrcode.base64;
-      }
-
-      if (base64String) {
+      if (responseData && responseData.qrcode && responseData.qrcode.base64) {
         console.log("QR Code base64 recebido.");
-        // A API da Evolution já retorna a string completa 'data:image/png;base64,...'
-        setQrCode(base64String); 
+        setQrCode(responseData.qrcode.base64); 
         setIsConnecting(true);
         startPolling();
       } else {
-        console.error("Erro ao obter QR code: a resposta não continha 'qrcode.base64'. Resposta recebida:", JSON.stringify(result, null, 2));
-        const errorMessage = 'Não foi possível obter o QR Code. A resposta do n8n não continha a propriedade `qrcode.base64`.';
+        console.error("Erro ao obter QR code: a resposta não continha a propriedade esperada. Resposta recebida:", JSON.stringify(result, null, 2));
+        const errorMessage = 'Não foi possível obter o QR Code. Verifique o output do n8n.';
         setQrError(errorMessage);
         setShowQrScreen(true);
         toast({ variant: 'destructive', title: 'Erro ao Gerar QR Code', description: errorMessage });
