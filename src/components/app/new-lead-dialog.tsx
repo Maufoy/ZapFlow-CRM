@@ -90,7 +90,7 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
         id: `contact-${Date.now()}`,
         name,
         phone: fullPhoneNumber,
-        email: email || undefined,
+        ...(email && { email: email }),
         avatarUrl: `https://picsum.photos/seed/${fullPhoneNumber}/40/40`,
       },
       tags: selectedTags,
