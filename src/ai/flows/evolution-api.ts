@@ -82,7 +82,7 @@ export async function getWhatsappConnectionQrCode(): Promise<GetWhatsappQrOutput
   if (result.base64) {
     return { base64: result.base64 };
   }
-  if (result.instance?.state === 'open' || result.error?.includes("already connected")) {
+  if (result.instance?.state === 'open' || (typeof result.error === 'string' && result.error.includes("already connected"))) {
     return { error: 'A instância já está conectada.' };
   }
   

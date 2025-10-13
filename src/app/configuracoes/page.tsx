@@ -193,7 +193,7 @@ function IntegrationsTab() {
          // Opcional: parar em caso de erro dependendo do erro
          if (statusResult.error.includes('Instância não encontrada')) {
             stopPolling();
-            setQrError('A instância configurada não foi encontrada. Verifique o nome da instância no arquivo .env.');
+            setQrError('A instância configurada não foi encontrada. Verifique as configurações do seu workflow no n8n.');
             setIsConnecting(false);
          }
       }
@@ -223,9 +223,9 @@ function IntegrationsTab() {
       }
     } catch (error: any) {
       console.error("Erro catastrófico na API:", error);
-      const errorMessage = error.message || 'Não foi possível conectar à Evolution API.';
+      const errorMessage = error.message || 'Não foi possível conectar ao n8n.';
       setQrError(errorMessage);
-      toast({ variant: 'destructive', title: 'Erro de API', description: errorMessage });
+      toast({ variant: 'destructive', title: 'Erro de Conexão', description: errorMessage });
     } finally {
       setIsLoadingQr(false);
     }
@@ -238,10 +238,10 @@ function IntegrationsTab() {
 
   const handleDisconnectWhatsapp = () => {
       setIsWhatsappConnected(false);
-      // TODO: Adicionar chamada à API para desconectar a instância
+      // TODO: Adicionar chamada ao webhook n8n para desconectar a instância
       toast({
           title: 'WhatsApp Desconectado',
-          description: 'Sua conta foi desconectada.',
+          description: 'Sua conta foi desconectada (simulado).',
           variant: 'destructive'
       });
   }
@@ -288,7 +288,7 @@ function IntegrationsTab() {
         </div>
          <div className="flex items-center justify-between p-4 border rounded-lg">
             <div>
-                <h3 className="font-semibold">WhatsApp Business API (Evolution)</h3>
+                <h3 className="font-semibold">WhatsApp Business API (via n8n)</h3>
                 <p className="text-sm text-muted-foreground">
                     {isWhatsappConnected ? 'Sua conta está conectada.' : 'Conecte sua conta para sincronizar mensagens.'}
                 </p>
@@ -321,7 +321,7 @@ function IntegrationsTab() {
                             <div className="text-center text-destructive space-y-4">
                                 <AlertCircle className="h-16 w-16 mx-auto" />
                                 <div>
-                                    <p className="font-semibold">Erro de Conexão com a API</p>
+                                    <p className="font-semibold">Erro de Conexão</p>
                                     <p className="text-xs mt-2 text-muted-foreground">{qrError}</p>
                                 </div>
                                 <Button onClick={fetchQrCode}>Tentar Novamente</Button>
