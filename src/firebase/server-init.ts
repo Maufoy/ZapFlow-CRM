@@ -10,7 +10,7 @@ let adminApp: App;
  * This function should be called at the start of any server-side logic
  * that needs to interact with Firebase services.
  */
-export function initializeAdminApp() {
+export async function initializeAdminApp() {
   if (getApps().some(app => app.name === '[DEFAULT]')) {
     if (!adminApp) {
       adminApp = getApps().find(app => app.name === '[DEFAULT]')!;
