@@ -1,6 +1,6 @@
 'use server';
 
-import { initializeApp, getApps, App, cert } from 'firebase-admin/app';
+import { initializeApp, getApps, App } from 'firebase-admin/app';
 import { firebaseConfig } from './config';
 
 let adminApp: App;
