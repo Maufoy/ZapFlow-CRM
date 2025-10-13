@@ -195,10 +195,9 @@ function IntegrationsTab() {
       
       if (statusResult.error) {
           console.error("Erro no polling:", statusResult.error);
-          return;
+          return; // Continue polling even if one check fails
       }
       
-      // A resposta pode ser um array com um objeto, ou apenas o objeto
       const resultData = Array.isArray(statusResult) ? statusResult[0] : statusResult;
       const state = resultData?.instance?.state;
 
@@ -227,34 +226,28 @@ function IntegrationsTab() {
       console.log(`Buscando QR code para a instância: ${instanceName}...`);
       const result = await getWhatsappConnectionQrCode({ instanceName });
       
-      if (result.error) {
-        throw new Error(result.error);
+      const errorMessage = result.error || result.errorMessage;
+      if (errorMessage) {
+        throw new Error(errorMessage);
       }
       
-      // O n8n pode retornar um array, então sempre pegamos o primeiro elemento se for o caso.
       const responseData = Array.isArray(result) ? result[0] : result;
-
-      // Cenário 1: Instância já está conectada (vem do fluxo de status)
+      
       const currentState = responseData?.instance?.state || responseData?.instance?.status;
       if (currentState === 'open' || currentState === 'connected') {
         console.log("Instância já está conectada.");
         finishConnection();
         return;
       }
-
-      // Cenário 2: QR Code foi gerado
+      
       if (responseData?.qrcode?.base64) {
         console.log("QR Code base64 recebido.");
         setQrCode(responseData.qrcode.base64); 
         setIsConnecting(true);
         startPolling();
       } else {
-        // Cenário 3: Resposta inesperada
-        console.error("Erro ao obter QR code: a resposta não continha a propriedade esperada. Resposta recebida:", JSON.stringify(result, null, 2));
-        const errorMessage = `Não foi possível obter o QR Code. A resposta do n8n não continha a propriedade 'qrcode.base64'. Resposta: ${JSON.stringify(result)}`;
-        setQrError(errorMessage);
-        setShowQrScreen(true);
-        toast({ variant: 'destructive', title: 'Erro ao Gerar QR Code', description: errorMessage });
+        const errorDetail = `A resposta do n8n não continha 'qrcode.base64' nem um status 'open'. Verifique a configuração do nó 'Respond to Webhook' no n8n. Resposta recebida: ${JSON.stringify(result)}`;
+        throw new Error(errorDetail);
       }
     } catch (error: any) {
       console.error("Erro na busca do QR Code:", error);
@@ -376,7 +369,7 @@ function IntegrationsTab() {
                                     <AlertCircle className="h-16 w-16 mx-auto" />
                                     <div>
                                         <p className="font-semibold">Erro de Conexão</p>
-                                        <p className="text-xs mt-2 text-muted-foreground">{qrError}</p>
+                                        <p className="text-xs mt-2 text-muted-foreground break-words">{qrError}</p>
                                     </div>
                                     <Button onClick={fetchQrCode}>Tentar Novamente</Button>
                                 </div>
