@@ -174,7 +174,7 @@ function IntegrationsTab() {
   }, []);
 
   const startPolling = useCallback(() => {
-    // Polling desativado temporariamente
+    // O polling está desativado temporariamente
     return;
     /*
     if (!instanceName || pollingIntervalRef.current) return;
