@@ -5,37 +5,19 @@ import { firebaseConfig } from './config';
 let app: App;
 let db: FirebaseFirestore.Firestore;
 
-// Use a function to dynamically get service account from environment variables
-function getServiceAccount() {
-  const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (!serviceAccount) {
-    // In a local dev environment, you can use a default or throw an error
-    // For Firebase Studio/Workstations, this variable should be set.
-    console.warn(
-      'FIREBASE_SERVICE_ACCOUNT env var not set. Firebase Admin SDK might not initialize.'
-    );
-    // Fallback for local development if you have a file
-    try {
-        return require('../../../serviceAccountKey.json');
-    } catch (e) {
-        // console.error("Could not find serviceAccountKey.json for local fallback.");
-        return undefined;
-    }
-  }
-  return JSON.parse(serviceAccount);
-}
-
-
+/**
+ * Initializes the Firebase Admin SDK, reusing the existing instance if available.
+ * In a secure server environment (like Google Cloud Functions, App Engine, or Cloud Run),
+ * the SDK can automatically discover service account credentials.
+ */
 export async function initializeServerApp() {
   if (getApps().length === 0) {
-    const serviceAccount = getServiceAccount();
-    
+    // No credential is passed, relying on Application Default Credentials
+    // This is the standard practice for server-side Google Cloud environments.
     app = initializeApp({
-      // Use cert for service account auth
-      credential: serviceAccount ? cert(serviceAccount) : undefined,
-      // You might still need databaseURL if not in a standard GCP env
-      databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`,
       projectId: firebaseConfig.projectId,
+      // The databaseURL is often necessary for the Realtime Database, but good to have for Firestore as well.
+      databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`,
     });
     db = getFirestore(app);
   } else {
