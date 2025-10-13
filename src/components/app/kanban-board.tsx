@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo, useEffect } from 'react';
+import { useMemo } from 'react';
 import type { Lead, PipelineStage } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 interface KanbanBoardProps {
   stages: PipelineStage[];
   leads: Lead[];
-  onLeadsChange: (leads: Lead[]) => void;
+  onLeadStageChange: (leadId: string, newStage: string) => void;
 }
 
 function LeadCard({ lead }: { lead: Lead }) {
@@ -38,7 +38,7 @@ function LeadCard({ lead }: { lead: Lead }) {
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <Avatar className="w-8 h-8">
-            <AvatarImage src={`https://picsum.photos/seed/${lead.id}/32/32`} />
+             <AvatarImage src={lead.owner.avatarUrl} />
             <AvatarFallback>{lead.name[0]}</AvatarFallback>
           </Avatar>
           <div className="flex-1">
@@ -87,7 +87,7 @@ function KanbanColumn({
   );
 }
 
-export default function KanbanBoard({ stages, leads, onLeadsChange }: KanbanBoardProps) {
+export default function KanbanBoard({ stages, leads, onLeadStageChange }: KanbanBoardProps) {
   const { toast } = useToast();
 
   const leadsByStage = useMemo(() => {
@@ -113,11 +113,7 @@ export default function KanbanBoard({ stages, leads, onLeadsChange }: KanbanBoar
       const leadToMove = leads.find(l => l.id === activeLeadId);
 
       if (leadToMove && leadToMove.stage !== newStage) {
-        const updatedLeads = leads.map((lead) =>
-          lead.id === activeLeadId ? { ...lead, stage: newStage, lastContactISO: new Date().toISOString() } : lead
-        );
-        onLeadsChange(updatedLeads);
-
+        onLeadStageChange(activeLeadId, newStage);
         toast({
           title: 'Lead movido!',
           description: `${leadToMove.name} foi movido para a etapa "${newStage}".`,

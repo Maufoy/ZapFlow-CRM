@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { leads as initialLeads } from '@/lib/mock-data';
 import { Search, Filter, ChevronDown, UserPlus, Tag, ChevronsRight } from 'lucide-react';
 import SlaBadge from '@/components/app/sla-badge';
 import TagBadge from '@/components/app/tag-badge';
@@ -20,15 +19,108 @@ import { ptBR } from 'date-fns/locale';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import NewLeadDialog from '@/components/app/new-lead-dialog';
-import type { Lead } from '@/lib/types';
+import type { Lead, Conversation } from '@/lib/types';
+import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
+import { collection, query } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+
+
+function LeadsSkeleton() {
+    return (
+        <div className="border rounded-lg">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Nome</TableHead>
+                        <TableHead className="hidden sm:table-cell">Telefone</TableHead>
+                        <TableHead>Último contato</TableHead>
+                        <TableHead>Etapa</TableHead>
+                        <TableHead className="hidden lg:table-cell">Dono</TableHead>
+                        <TableHead className="hidden lg:table-cell">Origem</TableHead>
+                        <TableHead>Tags</TableHead>
+                        <TableHead>SLA</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {[...Array(5)].map((_, i) => (
+                        <TableRow key={i}>
+                            <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                            <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-28" /></TableCell>
+                            <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                            <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                            <TableCell className="hidden lg:table-cell"><Skeleton className="h-4 w-20" /></TableCell>
+                            <TableCell className="hidden lg:table-cell"><Skeleton className="h-4 w-16" /></TableCell>
+                            <TableCell><Skeleton className="h-5 w-16 rounded-full" /></TableCell>
+                            <TableCell><Skeleton className="h-3 w-3 rounded-full" /></TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </div>
+    )
+}
 
 export default function LeadsPage() {
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
-  const [leads, setLeads] = useState<Lead[]>(initialLeads);
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const conversationsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `users/${user.uid}/conversations`));
+  }, [firestore, user]);
+
+  const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);
+
+  const leads: Lead[] = useMemo(() => {
+    if (!conversations) return [];
+    return conversations.map(c => ({
+      id: c.id,
+      name: c.contact.name,
+      phone: c.contact.phone,
+      email: c.contact.email || '',
+      stage: c.stage,
+      owner: c.owner,
+      value: 500, // TODO: This should come from the conversation/lead data
+      origin: c.origin,
+      utms: { source: '', medium: '', campaign: '' }, // TODO
+      tags: c.tags,
+      lastContactISO: c.lastContactISO,
+      slaStatus: c.slaStatus,
+    }));
+  }, [conversations]);
 
   const handleAddLead = (newLead: Lead) => {
-    setLeads(prevLeads => [newLead, ...prevLeads]);
+     toast({
+      title: 'Funcionalidade em desenvolvimento',
+      description: 'A criação de novos leads por aqui será implementada em breve.',
+    });
   };
+
+  if (isUserLoading || isConversationsLoading) {
+      return (
+          <AppLayout>
+            <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-2 sm:space-y-0">
+                    <h1 className="text-3xl font-bold tracking-tight">Leads</h1>
+                    <div className="flex items-center space-x-2">
+                        <Button>Novo Lead</Button>
+                    </div>
+                </div>
+                 <div className="flex flex-col sm:flex-row gap-2">
+                    <div className="relative flex-1">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input placeholder="Buscar por nome ou telefone..." className="pl-8" />
+                    </div>
+                    <Button variant="outline"><Filter className="mr-2 h-4 w-4" /> Filtros salvos</Button>
+                </div>
+                <LeadsSkeleton />
+            </div>
+          </AppLayout>
+      )
+  }
 
   return (
     <AppLayout>

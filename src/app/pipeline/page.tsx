@@ -2,22 +2,117 @@
 import AppLayout from '@/components/app/app-layout';
 import KanbanBoard from '@/components/app/kanban-board';
 import { Button } from '@/components/ui/button';
-import { leads as initialLeads, pipelineStages } from '@/lib/mock-data';
-import { useState } from 'react';
-import type { Lead } from '@/lib/types';
+import { pipelineStages } from '@/lib/mock-data';
+import { useState, useMemo } from 'react';
+import type { Lead, Conversation } from '@/lib/types';
 import NewLeadDialog from '@/components/app/new-lead-dialog';
+import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
+import { collection, query, updateDoc, doc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+
+function PipelineSkeleton() {
+  return (
+    <div className="flex gap-6 h-full min-w-max">
+      {pipelineStages.map((stage) => (
+        <div key={stage} className="w-80 flex-shrink-0 flex flex-col">
+          <div className="p-2 mb-4 rounded-lg">
+            <Skeleton className="h-6 w-3/4 mb-1" />
+            <Skeleton className="h-4 w-1/2" />
+          </div>
+          <div className="flex-1 space-y-4">
+            {[...Array(3)].map((_, i) => (
+               <div key={i} className="p-4 rounded-lg border bg-card">
+                  <div className="flex items-start gap-3">
+                     <Skeleton className="w-8 h-8 rounded-full" />
+                     <div className="flex-1 space-y-2">
+                       <Skeleton className="h-4 w-3/4" />
+                       <Skeleton className="h-4 w-1/2" />
+                     </div>
+                  </div>
+                   <Skeleton className="h-3 w-full mt-2" />
+               </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 
 export default function PipelinePage() {
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
-  const [leads, setLeads] = useState<Lead[]>(initialLeads);
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  const { toast } = useToast();
 
+  const conversationsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `users/${user.uid}/conversations`));
+  }, [firestore, user]);
+
+  const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);
+
+  const leads: Lead[] = useMemo(() => {
+    if (!conversations) return [];
+    return conversations.map(c => ({
+      id: c.id,
+      name: c.contact.name,
+      phone: c.contact.phone,
+      email: c.contact.email || '',
+      stage: c.stage,
+      owner: c.owner,
+      value: 500, // TODO: This should come from the conversation/lead data
+      origin: c.origin,
+      utms: { source: '', medium: '', campaign: '' }, // TODO
+      tags: c.tags,
+      lastContactISO: c.lastContactISO,
+      slaStatus: c.slaStatus,
+    }));
+  }, [conversations]);
+
+  const handleUpdateLeadStage = async (leadId: string, newStage: string) => {
+    if (!user || !firestore) return;
+    const conversationRef = doc(firestore, `users/${user.uid}/conversations/${leadId}`);
+    try {
+      await updateDoc(conversationRef, { 
+        stage: newStage,
+        lastContactISO: new Date().toISOString(),
+       });
+    } catch (error) {
+       toast({
+        variant: 'destructive',
+        title: 'Erro ao mover Lead',
+        description: 'Não foi possível atualizar a etapa do lead.',
+      });
+      console.error("Error updating lead stage:", error);
+    }
+  };
+  
+  // O NewLeadDialog ainda adiciona leads ao mock, precisa ser ajustado
   const handleAddLead = (newLead: Lead) => {
-    setLeads(prevLeads => [newLead, ...prevLeads]);
+    // TODO: Implementar a criação de um novo lead/conversa no Firestore
+     toast({
+      title: 'Funcionalidade em desenvolvimento',
+      description: 'A criação de novos leads por aqui será implementada em breve.',
+    });
   };
 
-  const handleUpdateLeads = (updatedLeads: Lead[]) => {
-    setLeads(updatedLeads);
-  };
+  if (isUserLoading || isConversationsLoading) {
+     return (
+       <AppLayout>
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-3xl font-bold tracking-tight">Pipeline de Vendas</h1>
+            <Button>Novo Lead</Button>
+          </div>
+          <div className="flex-1 overflow-x-auto">
+            <PipelineSkeleton />
+          </div>
+       </AppLayout>
+     )
+  }
+
 
   return (
     <AppLayout>
@@ -27,7 +122,7 @@ export default function PipelinePage() {
           <Button onClick={() => setIsNewLeadOpen(true)}>Novo Lead</Button>
         </div>
         <div className="flex-1 overflow-x-auto">
-          <KanbanBoard stages={pipelineStages} leads={leads} onLeadsChange={handleUpdateLeads} />
+          <KanbanBoard stages={pipelineStages} leads={leads} onLeadStageChange={handleUpdateLeadStage} />
         </div>
       </div>
       <NewLeadDialog isOpen={isNewLeadOpen} onOpenChange={setIsNewLeadOpen} onAddLead={handleAddLead} />
