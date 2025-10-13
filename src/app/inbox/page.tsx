@@ -71,7 +71,8 @@ export default function InboxPage() {
     const messageData = Array.isArray(data) ? data[0] : data;
     
     try {
-      const { sender, text, ownerId } = messageData.body || messageData;
+      // Extrai os campos do corpo da mensagem
+      const { sender, text, ownerId, pushName, profilePicUrl } = messageData.body || messageData;
       
       if(!sender || !text || !ownerId) {
           console.log("Mensagem recebida ignorada: dados incompletos.", messageData);
@@ -95,11 +96,12 @@ export default function InboxPage() {
       
       if (querySnapshot.empty) {
         isNew = true;
+        // Cria um novo contato usando os dados recebidos do webhook
         const newContact: Contact = {
           id: `contact-${Date.now()}`,
-          name: `Novo Contato (${phone})`,
+          name: pushName || `Novo Contato (${phone})`, // Usa o nome do WhatsApp ou um fallback
           phone: phone,
-          avatarUrl: `https://picsum.photos/seed/${phone}/40/40`,
+          avatarUrl: profilePicUrl || `https://picsum.photos/seed/${phone}/40/40`, // Usa a foto do WhatsApp ou um fallback
         };
         
         const newConversationData: Omit<Conversation, 'id'> = {
@@ -119,6 +121,7 @@ export default function InboxPage() {
       } else {
         const conversationDoc = querySnapshot.docs[0];
         conversationId = conversationDoc.id;
+        // Atualiza a conversa existente
         await updateDoc(doc(firestore, `users/${user.uid}/conversations`, conversationId), {
           lastContactISO: new Date().toISOString(),
           unreadCount: increment(1),
@@ -137,7 +140,7 @@ export default function InboxPage() {
 
       toast({
         title: isNew ? "Nova Conversa Recebida!" : "Nova Mensagem Recebida!",
-        description: `De: ${phone}`,
+        description: `De: ${pushName || phone}`,
       });
 
     } catch (e: any) {
