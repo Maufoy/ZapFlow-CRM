@@ -73,6 +73,12 @@ export default function LoginPage() {
               </Button>
             </div>
           </form>
+           <div className="mt-4 text-center text-sm">
+            Não tem uma conta?{' '}
+            <Link href="/register" className="underline">
+              Cadastre-se
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>

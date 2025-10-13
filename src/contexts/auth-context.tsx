@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { Auth, onAuthStateChanged, User, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword } from 'firebase/auth';
+import { Auth, onAuthStateChanged, User, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { useFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
@@ -9,6 +9,7 @@ interface AuthContextType {
   user: User | null;
   isAuthLoading: boolean;
   login: (email: string, pass: string) => Promise<void>;
+  signup: (name: string, email: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -45,29 +46,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await signInWithEmailAndPassword(auth, email, pass);
     } catch (error: any) {
-      if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
-        try {
-          await createUserWithEmailAndPassword(auth, email, pass);
-          toast({
-            title: "Conta criada com sucesso!",
-            description: "Seu novo usuário foi criado e você foi logado.",
-          });
-        } catch (signUpError: any) {
-          console.error("Sign-up failed:", signUpError);
-          toast({
-            variant: "destructive",
-            title: "Falha ao criar conta",
-            description: signUpError.message || "Não foi possível criar sua conta.",
-          });
-        }
-      } else {
-        console.error("Login failed:", error);
-        toast({
-          variant: "destructive",
-          title: "Falha no login",
-          description: error.message || "Ocorreu um erro durante o login.",
-        });
+      console.error("Login failed:", error);
+      let description = "Ocorreu um erro durante o login.";
+       if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') {
+          description = "Credenciais inválidas. Verifique seu e-mail e senha.";
       }
+      toast({
+        variant: "destructive",
+        title: "Falha no login",
+        description: description,
+      });
+    }
+  }, [auth, toast]);
+
+   const signup = useCallback(async (name: string, email: string, pass: string) => {
+    if (!auth) {
+      toast({
+        variant: "destructive",
+        title: "Erro de Autenticação",
+        description: "O serviço de autenticação não está disponível.",
+      });
+      return;
+    }
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(userCredential.user, { displayName: name });
+       toast({
+        title: "Conta criada com sucesso!",
+        description: "Seu novo usuário foi criado e você foi logado.",
+      });
+    } catch (error: any) {
+      console.error("Sign-up failed:", error);
+      let description = "Não foi possível criar sua conta.";
+      if (error.code === 'auth/email-already-in-use') {
+        description = "Este endereço de e-mail já está em uso.";
+      } else if (error.code === 'auth/weak-password') {
+        description = "A senha é muito fraca. Ela deve ter pelo menos 6 caracteres."
+      }
+      toast({
+        variant: "destructive",
+        title: "Falha ao criar conta",
+        description: description,
+      });
     }
   }, [auth, toast]);
 
@@ -86,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [auth, toast]);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthLoading, login, logout }}>
+    <AuthContext.Provider value={{ user, isAuthLoading, login, signup, logout }}>
       {children}
     </AuthContext.Provider>
   );
