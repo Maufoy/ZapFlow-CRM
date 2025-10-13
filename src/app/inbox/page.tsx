@@ -99,9 +99,9 @@ export default function InboxPage() {
         // Cria um novo contato usando os dados recebidos do webhook
         const newContact: Contact = {
           id: `contact-${Date.now()}`,
-          name: pushName || `Novo Contato (${phone})`, // Usa o nome do WhatsApp ou um fallback
+          name: pushName || `Contato (${phone})`, // Usa o nome do WhatsApp ou um fallback
           phone: phone,
-          avatarUrl: profilePicUrl, // Usa a foto do WhatsApp, se disponível. Se não, o componente de Avatar usará o fallback.
+          avatarUrl: profilePicUrl || '', // Usa a foto do WhatsApp ou string vazia.
         };
         
         const newConversationData: Omit<Conversation, 'id'> = {
