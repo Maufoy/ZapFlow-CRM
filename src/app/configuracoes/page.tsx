@@ -1,7 +1,7 @@
 'use client';
 import AppLayout from '@/components/app/app-layout';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components_ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -235,7 +235,8 @@ function IntegrationsTab() {
       const responseData = Array.isArray(result) ? result[0] : result;
 
       // Cenário 1: Instância já está conectada (vem do fluxo de status)
-      if (responseData?.instance?.state === 'open' || responseData?.instance?.status === 'open' || responseData?.instance?.status === 'connected') {
+      const currentState = responseData?.instance?.state || responseData?.instance?.status;
+      if (currentState === 'open' || currentState === 'connected') {
         console.log("Instância já está conectada.");
         finishConnection();
         return;
@@ -250,7 +251,7 @@ function IntegrationsTab() {
       } else {
         // Cenário 3: Resposta inesperada
         console.error("Erro ao obter QR code: a resposta não continha a propriedade esperada. Resposta recebida:", JSON.stringify(result, null, 2));
-        const errorMessage = 'Não foi possível obter o QR Code. A resposta do n8n não continha a propriedade `qrcode.base64`.';
+        const errorMessage = `Não foi possível obter o QR Code. A resposta do n8n não continha a propriedade 'qrcode.base64'. Resposta: ${JSON.stringify(result)}`;
         setQrError(errorMessage);
         setShowQrScreen(true);
         toast({ variant: 'destructive', title: 'Erro ao Gerar QR Code', description: errorMessage });
