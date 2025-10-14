@@ -27,9 +27,20 @@ function publish(channel: string, data: any): void {
 
 // Inicializa o Firebase Admin para consultas no servidor.
 let db: FirebaseFirestore.Firestore;
-initializeAdminApp().then(app => {
-  db = getFirestore(app);
-});
+// The promise is stored to ensure we don't try to re-initialize while it's in progress.
+let adminAppPromise: Promise<any> | null = null;
+
+async function getDb() {
+    if (db) {
+        return db;
+    }
+    if (!adminAppPromise) {
+        adminAppPromise = initializeAdminApp();
+    }
+    const app = await adminAppPromise;
+    db = getFirestore(app);
+    return db;
+}
 
 
 // Este endpoint POST é chamado pelo n8n.
@@ -37,6 +48,8 @@ export async function POST(request: Request) {
   try {
     const webhookData = await request.json();
     console.log("Webhook data received on server:", webhookData);
+
+    const firestoreDb = await getDb();
 
     // O n8n pode enviar um array, pegamos o primeiro item.
     const body = (Array.isArray(webhookData) ? webhookData[0] : webhookData)?.body || webhookData;
@@ -49,13 +62,13 @@ export async function POST(request: Request) {
       return new Response(JSON.stringify({ success: false, message: "Instance name missing" }), { status: 400 });
     }
     
-    if (!db) {
+    if (!firestoreDb) {
        console.error("Firestore Admin DB not initialized yet.");
        return new Response(JSON.stringify({ success: false, message: "Server not ready" }), { status: 503 });
     }
 
     // Consulta para encontrar qual utilizador é o dono desta instância.
-    const instancesQuery = db.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName);
+    const instancesQuery = firestoreDb.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName);
     const querySnapshot = await instancesQuery.get();
 
     if (querySnapshot.empty) {
