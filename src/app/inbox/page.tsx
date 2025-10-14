@@ -81,88 +81,76 @@ export default function InboxPage() {
   const handleIncomingMessage = useCallback(async (webhookData: any) => {
     if (!user || !firestore) return;
     
-    console.log("Processando webhookData:", webhookData);
-
-    // O n8n pode enviar um array, pegamos o primeiro item. Também verificamos se há um objeto `body`
-    const data = (Array.isArray(webhookData) ? webhookData[0] : webhookData)?.body || webhookData;
+    console.log("Processing incoming message on client:", webhookData);
 
     try {
-        // Extrai os campos do corpo da mensagem, adaptando-se a múltiplos formatos
+        const data = webhookData;
         const sender = data.sender || data.data?.key?.remoteJid;
         const text = data.text || data.data?.message?.conversation || data.data?.message?.extendedTextMessage?.text;
-        const ownerId = data.ownerId || data.instance;
+        const ownerInstanceName = data.ownerId || data.instance || data.data?.owner;
         const pushName = data.pushName || data.data?.pushName;
-        // O Evolution API não parece enviar a URL da foto no webhook 'message-upsert'
         const profilePicUrl = data.profilePicUrl || ''; 
 
-        if (!sender || !text || !ownerId) {
-            console.log("Mensagem recebida ignorada: dados essenciais ausentes.", { sender, text, ownerId });
+        if (!sender || !text || !ownerInstanceName) {
+            console.log("Client-side message ignored: essential data missing.", { sender, text, ownerInstanceName });
             return;
         }
 
         const phone = sender.split('@')[0];
-
-        // Garante que a mensagem é para o usuário logado
-        const ownerUser = mockUsers.find(u => u.id === ownerId);
-        if (!ownerUser) {
-            console.warn(`OwnerId "${ownerId}" não encontrado nos usuários mock. A mensagem será processada, mas pode não ser atribuída corretamente.`);
-        }
       
-      const conversationsRef = collection(firestore, `users/${user.uid}/conversations`);
-      const q = query(conversationsRef, where('contact.phone', '==', phone), limit(1));
-      const querySnapshot = await getDocs(q);
+        const conversationsRef = collection(firestore, `users/${user.uid}/conversations`);
+        const q = query(conversationsRef, where('contact.phone', '==', phone), limit(1));
+        const querySnapshot = await getDocs(q);
 
-      let conversationId: string;
-      let isNew = false;
-      
-      if (querySnapshot.empty) {
-        isNew = true;
-        // Cria um novo contato usando os dados recebidos do webhook
-        const newContact: Contact = {
-          id: `contact-${Date.now()}`,
-          name: pushName || `Contato (${phone})`, // Usa o nome do WhatsApp ou um fallback
-          phone: phone,
-          avatarUrl: profilePicUrl,
-        };
+        let conversationId: string;
+        let isNew = false;
         
-        const newConversationData: Omit<Conversation, 'id'> = {
-          contact: newContact,
-          owner: ownerUser || mockUsers[0], // Fallback para o primeiro usuário
-          stage: 'Novo Lead',
-          tags: [],
-          origin: 'WhatsApp',
-          lastContactISO: new Date().toISOString(),
-          slaStatus: 'amarelo',
-          unreadCount: 1,
-          status: 'novo',
-        };
+        if (querySnapshot.empty) {
+          isNew = true;
+          const newContact: Contact = {
+            id: `contact-${Date.now()}`,
+            name: pushName || `Contato (${phone})`,
+            phone: phone,
+            avatarUrl: profilePicUrl,
+          };
+          
+          const newConversationData: Omit<Conversation, 'id'> = {
+            contact: newContact,
+            owner: mockUsers.find(u => u.id === user.uid) || mockUsers[0],
+            stage: 'Novo',
+            tags: [],
+            origin: 'WhatsApp',
+            lastContactISO: new Date().toISOString(),
+            slaStatus: 'amarelo',
+            unreadCount: 1,
+            status: 'novo',
+          };
 
-        const docRef = await addDoc(conversationsRef, newConversationData);
-        conversationId = docRef.id;
-      } else {
-        const conversationDoc = querySnapshot.docs[0];
-        conversationId = conversationDoc.id;
-        // Atualiza a conversa existente
-        await updateDoc(doc(firestore, `users/${user.uid}/conversations`, conversationId), {
-          lastContactISO: new Date().toISOString(),
-          unreadCount: increment(1),
-          status: 'aguardando',
-          slaStatus: 'amarelo',
+          const docRef = await addDoc(conversationsRef, newConversationData);
+          conversationId = docRef.id;
+        } else {
+          const conversationDoc = querySnapshot.docs[0];
+          conversationId = conversationDoc.id;
+          await updateDoc(doc(firestore, `users/${user.uid}/conversations`, conversationId), {
+            lastContactISO: new Date().toISOString(),
+            unreadCount: increment(1),
+            status: 'aguardando',
+            slaStatus: 'amarelo',
+          });
+        }
+
+        const messagesRef = collection(firestore, `users/${user.uid}/conversations/${conversationId}/messages`);
+        await addDoc(messagesRef, {
+          type: 'in',
+          text: text,
+          timeISO: new Date().toISOString(),
+          status: 'delivered',
         });
-      }
 
-      const messagesRef = collection(firestore, `users/${user.uid}/conversations/${conversationId}/messages`);
-      await addDoc(messagesRef, {
-        type: 'in',
-        text: text,
-        timeISO: new Date().toISOString(),
-        status: 'delivered',
-      });
-
-      toast({
-        title: isNew ? "Nova Conversa Recebida!" : "Nova Mensagem Recebida!",
-        description: `De: ${pushName || phone}`,
-      });
+        toast({
+          title: isNew ? "Nova Conversa Recebida!" : "Nova Mensagem Recebida!",
+          description: `De: ${pushName || phone}`,
+        });
 
     } catch (e: any) {
       console.error("Erro ao processar mensagem recebida:", e);
@@ -172,33 +160,37 @@ export default function InboxPage() {
       
   // Conectar ao stream de eventos do servidor (SSE)
   useEffect(() => {
-    const eventSource = new EventSource('/api/webhook');
+    // Só conecta se o utilizador estiver autenticado.
+    if (!user) return;
+
+    // Conecta-se ao endpoint e passa o userId como query param.
+    const eventSource = new EventSource(`/api/webhook?userId=${user.uid}`);
 
     eventSource.onopen = () => {
-        console.log("Conexão SSE estabelecida com /api/webhook");
+        console.log(`SSE connection established for user: ${user.uid}`);
     };
 
     eventSource.onmessage = (event) => {
         try {
             const data = JSON.parse(event.data);
-            console.log("Mensagem recebida do servidor:", data);
+            console.log("Message received from server on user channel:", data);
             handleIncomingMessage(data);
         } catch (error) {
-            console.error("Erro ao parsear mensagem SSE:", error);
+            console.error("Error parsing SSE message:", error);
         }
     };
 
     eventSource.onerror = (error) => {
-        console.log("Conexão SSE fechada ou com erro. O navegador tentará reconectar.");
+        console.error("SSE connection error. It will close and the browser will attempt to reconnect.", error);
         eventSource.close();
     };
 
     // Cleanup: fechar a conexão quando o componente for desmontado
     return () => {
-        console.log("Fechando conexão SSE.");
+        console.log("Closing SSE connection.");
         eventSource.close();
     };
-  }, [handleIncomingMessage]);
+  }, [user, handleIncomingMessage]); // Depende do 'user' para (re)conectar.
 
   const handleSelectConversation = (conversation: Conversation) => {
     setSelectedConversation(conversation);

@@ -1,33 +1,82 @@
 'use server';
+import { initializeAdminApp } from '@/firebase/server-init';
+import { getFirestore } from 'firebase-admin/firestore';
 
-// A very simple in-memory pub/sub system to forward messages.
-// This is NOT suitable for production with multiple server instances,
-// but works for this single-instance demo environment.
+// Sistema de pub/sub em memória mais robusto, com canais por utilizador.
+// NÃO é adequado para produção com múltiplas instâncias de servidor.
 type Listener = (data: any) => void;
-let listeners: Listener[] = [];
+const listeners: { [channel: string]: Listener[] } = {};
 
-function subscribe(listener: Listener): () => void {
-  listeners.push(listener);
+function subscribe(channel: string, listener: Listener): () => void {
+  if (!listeners[channel]) {
+    listeners[channel] = [];
+  }
+  listeners[channel].push(listener);
   return () => {
-    listeners = listeners.filter(l => l !== listener);
+    if (listeners[channel]) {
+      listeners[channel] = listeners[channel].filter(l => l !== listener);
+    }
   };
 }
 
-function publish(data: any): void {
-  listeners.forEach(listener => listener(data));
+function publish(channel: string, data: any): void {
+  if (listeners[channel]) {
+    listeners[channel].forEach(listener => listener(data));
+  }
 }
 
+// Inicializa o Firebase Admin para consultas no servidor.
+let db: FirebaseFirestore.Firestore;
+initializeAdminApp().then(app => {
+  db = getFirestore(app);
+});
 
-// This POST endpoint is called by n8n.
+
+// Este endpoint POST é chamado pelo n8n.
 export async function POST(request: Request) {
   try {
-    const data = await request.json();
-    console.log("Webhook received data:", data);
+    const webhookData = await request.json();
+    console.log("Webhook data received on server:", webhookData);
 
-    // Publish the received data to any listening GET requests.
-    publish(data);
+    // O n8n pode enviar um array, pegamos o primeiro item.
+    const body = (Array.isArray(webhookData) ? webhookData[0] : webhookData)?.body || webhookData;
 
-    return new Response(JSON.stringify({ success: true, message: "Data forwarded to client" }), {
+    // A instância (ex: "celmcp") é usada para encontrar o dono.
+    const instanceName = body.ownerId || body.instance || body.data?.owner;
+
+    if (!instanceName) {
+      console.warn("Webhook ignored: instanceName (ownerId) missing.", body);
+      return new Response(JSON.stringify({ success: false, message: "Instance name missing" }), { status: 400 });
+    }
+    
+    if (!db) {
+       console.error("Firestore Admin DB not initialized yet.");
+       return new Response(JSON.stringify({ success: false, message: "Server not ready" }), { status: 503 });
+    }
+
+    // Consulta para encontrar qual utilizador é o dono desta instância.
+    const instancesQuery = db.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName);
+    const querySnapshot = await instancesQuery.get();
+
+    if (querySnapshot.empty) {
+      console.warn(`No user found for instance: ${instanceName}`);
+      return new Response(JSON.stringify({ success: false, message: "Instance not associated with any user" }), { status: 404 });
+    }
+
+    // Assume-se que o nome da instância é único em todo o sistema.
+    const instanceDoc = querySnapshot.docs[0];
+    const targetUserId = instanceDoc.data().userId;
+
+    if (!targetUserId) {
+        console.warn(`User ID is missing in instance document: ${instanceDoc.id}`);
+        return new Response(JSON.stringify({ success: false, message: "User ID missing in instance config" }), { status: 500 });
+    }
+
+    // Publica a mensagem APENAS para o canal do utilizador-alvo.
+    console.log(`Forwarding message to user channel: ${targetUserId}`);
+    publish(targetUserId, body);
+
+    return new Response(JSON.stringify({ success: true, message: "Data forwarded to specific user" }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
@@ -41,26 +90,32 @@ export async function POST(request: Request) {
   }
 }
 
-// This GET endpoint is called by the client (Inbox page) to listen for messages.
+// Este endpoint GET é chamado pelo cliente para ouvir as mensagens.
+// Agora aceita um `userId` para se subscrever a um canal específico.
 export async function GET(request: Request) {
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get('userId');
+
+    if (!userId) {
+        return new Response('User ID is required', { status: 400 });
+    }
+
     const stream = new ReadableStream({
         start(controller) {
             const handleNewMessage = (data: any) => {
-                // SSE format: data: {JSON_string}\n\n
+                // Formato SSE: data: {JSON_string}\n\n
                 controller.enqueue(`data: ${JSON.stringify(data)}\n\n`);
             };
 
-            // Subscribe to new messages
-            const unsubscribe = subscribe(handleNewMessage);
+            // Subscreve ao canal específico do utilizador
+            const unsubscribe = subscribe(userId, handleNewMessage);
             
-            // Log when a client connects
-            console.log("Client connected to SSE stream.");
+            console.log(`Client connected to SSE stream for user: ${userId}`);
 
-            // When the client disconnects, stop listening.
             request.signal.addEventListener("abort", () => {
                 unsubscribe();
                 controller.close();
-                console.log("Client disconnected from SSE stream.");
+                console.log(`Client disconnected from SSE stream for user: ${userId}`);
             });
         },
     });
