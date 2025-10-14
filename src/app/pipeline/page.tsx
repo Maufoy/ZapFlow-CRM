@@ -2,7 +2,7 @@
 import AppLayout from '@/components/app/app-layout';
 import KanbanBoard from '@/components/app/kanban-board';
 import { Button } from '@/components/ui/button';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { Lead, Conversation, PipelineStage } from '@/lib/types';
 import NewLeadDialog from '@/components/app/new-lead-dialog';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
@@ -45,6 +45,8 @@ export default function PipelinePage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+  
+  const [isLoading, setIsLoading] = useState(true);
 
   const stagesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -58,6 +60,12 @@ export default function PipelinePage() {
   }, [firestore, user]);
 
   const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);
+
+  useEffect(() => {
+    if (!isUserLoading && !isConversationsLoading && !isLoadingStages) {
+      setIsLoading(false);
+    }
+  }, [isUserLoading, isConversationsLoading, isLoadingStages]);
 
   const leads: Lead[] = useMemo(() => {
     if (!conversations) return [];
@@ -123,7 +131,7 @@ export default function PipelinePage() {
     }
   };
 
-  if (isUserLoading || isConversationsLoading || isLoadingStages) {
+  if (isLoading) {
      return (
        <AppLayout>
           <div className="flex justify-between items-center mb-6">

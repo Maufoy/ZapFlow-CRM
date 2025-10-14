@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,12 +71,20 @@ export default function LeadsPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
+  const [isLoading, setIsLoading] = useState(true);
+
   const conversationsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, `users/${user.uid}/conversations`), orderBy('lastContactISO', 'desc'));
   }, [firestore, user]);
 
   const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);
+
+   useEffect(() => {
+    if (!isUserLoading && !isConversationsLoading) {
+      setIsLoading(false);
+    }
+  }, [isUserLoading, isConversationsLoading]);
 
   const leads: Lead[] = useMemo(() => {
     if (!conversations) return [];
@@ -133,7 +141,7 @@ export default function LeadsPage() {
     }
   };
 
-  if (isUserLoading || isConversationsLoading) {
+  if (isLoading) {
       return (
           <AppLayout>
             <div className="space-y-6">
