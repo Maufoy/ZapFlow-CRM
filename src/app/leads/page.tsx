@@ -65,15 +65,14 @@ function LeadsSkeleton() {
 }
 
 export default function LeadsPage() {
-  const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
-  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
+  const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   
   useEffect(() => {
     setIsClient(true);

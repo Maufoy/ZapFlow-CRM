@@ -1,16 +1,14 @@
 'use client';
-import { type ReactNode, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { type ReactNode, useMemo } from 'react';
 import AppSidebar from './sidebar';
 import AppHeader from './header';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { useAuth } from '@/contexts/auth-context';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query } from 'firebase/firestore';
 import type { Conversation } from '@/lib/types';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user } = useUser();
   const firestore = useFirestore();
 
   const conversationsQuery = useMemoFirebase(() => {

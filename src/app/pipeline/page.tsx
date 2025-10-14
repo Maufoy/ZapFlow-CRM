@@ -43,12 +43,12 @@ function PipelineSkeleton() {
 
 
 export default function PipelinePage() {
-  const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
+  const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   
   useEffect(() => {
     setIsClient(true);
