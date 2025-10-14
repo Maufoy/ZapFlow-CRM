@@ -1,80 +1,34 @@
 'use server';
 
-import { initializeApp, getApps, App, cert } from 'firebase-admin/app';
+import { initializeApp, getApps, getApp, App } from 'firebase-admin/app';
 import { firebaseConfig } from './config';
 
 let adminApp: App;
-
-// Helper function to dynamically import the service account key
-async function getServiceAccount() {
-  try {
-    // This is a placeholder for a secure way to get credentials
-    // In a real production environment, use environment variables or a secret manager.
-    // For this environment, we will construct a basic credential object.
-    // NOTE: This service account is created on-the-fly and is not a real one.
-    // The environment should be configured to handle this.
-    const serviceAccount = {
-      projectId: process.env.GCLOUD_PROJECT || firebaseConfig.projectId,
-      clientEmail: `firebase-adminsdk-studio@${process.env.GCLOUD_PROJECT || firebaseConfig.projectId}.iam.gserviceaccount.com`,
-      privateKey: process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, '\n') || '',
-    };
-
-    // A private key is required for `cert`, if not available, we can't proceed with this method.
-    if (serviceAccount.privateKey) {
-        return cert(serviceAccount);
-    }
-    return undefined;
-
-  } catch (error) {
-    console.warn("Could not create service account object. This may be expected in some environments.");
-    return undefined;
-  }
-}
-
 
 /**
  * Initializes the Firebase Admin SDK, ensuring it's only done once.
  * This function should be called at the start of any server-side logic
  * that needs to interact with Firebase services.
  */
-export async function initializeAdminApp() {
-  if (getApps().some(app => app.name === '[DEFAULT]')) {
-    if (!adminApp) {
-      adminApp = getApps().find(app => app.name === '[DEFAULT]')!;
-    }
-    return adminApp;
+export async function initializeAdminApp(): Promise<App> {
+  // Se a app já estiver inicializada, retorna-a.
+  if (getApps().length) {
+    return getApp();
   }
-  
-  const credential = await getServiceAccount();
 
-  // When running in a Google Cloud environment, the SDK can automatically
-  // discover the project ID and credentials. We try this first.
+  // A forma mais robusta em ambientes Google Cloud é inicializar com o Project ID.
+  // O SDK irá descobrir as credenciais automaticamente.
   try {
-    console.log("Attempting automatic admin initialization...");
+    console.log(`Initializing Firebase Admin SDK for project: ${firebaseConfig.projectId}...`);
     adminApp = initializeApp({
-       databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`
+      projectId: firebaseConfig.projectId,
+      databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`
     });
-    console.log("Automatic admin initialization successful.");
+    console.log("Firebase Admin SDK initialized successfully.");
     return adminApp;
-  } catch (e: any) {
-    console.warn(`Automatic admin initialization failed: ${e.message}. This is expected outside of a Google Cloud environment.`);
-    
-    // Fallback to using credential object if available
-    if (credential) {
-        try {
-            console.log("Attempting admin initialization with service account credential...");
-            adminApp = initializeApp({
-                credential,
-                databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`
-            });
-            console.log("Admin initialization with service account credential successful.");
-            return adminApp;
-        } catch (credError: any) {
-            console.error(`Admin initialization with service account credential failed: ${credError.message}`);
-        }
-    }
-
-    // If all else fails, throw an error as we cannot proceed.
-    throw new Error("Could not initialize Firebase Admin SDK. Failed automatic and credential-based initialization.");
+  } catch (error: any) {
+    console.error(`!!! CRITICAL: Failed to initialize Firebase Admin SDK: ${error.message}`);
+    // Se a inicialização falhar, não há como continuar.
+    throw new Error("Could not initialize Firebase Admin SDK. The server-side functionality will not work.");
   }
 }
