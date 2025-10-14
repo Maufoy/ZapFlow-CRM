@@ -52,23 +52,23 @@ service cloud.firestore {
       }
 
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource.data != null;
+        return isSignedIn() && resource.data.userId == request.auth.uid;
       }
 
       // Prevent listing all users
       allow list: if false;
 
       // Only allow creation if the user is creating their own profile.
-      allow create: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && request.auth.uid == userId;
 
       // Only allow reading (get) if the user is requesting their own profile.
       allow get: if isOwner(userId);
 
       // Only allow updates if the user is updating their own profile and the profile exists.
-      allow update: if isExistingOwner(userId);
+      allow update: if isOwner(userId) && isExistingOwner(userId);
 
       // Only allow deletion if the user is deleting their own profile and the profile exists.
-      allow delete: if isExistingOwner(userId);
+      allow delete: if isOwner(userId) && isExistingOwner(userId);
     }
 
     /**
@@ -90,14 +90,14 @@ service cloud.firestore {
       }
 
        function isExistingOwner(userId) {
-        return isOwner(userId) && resource.data != null;
+        return isSignedIn() && resource.data.userId == request.auth.uid;
       }
 
       allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && request.auth.uid == userId;
       allow get: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow update: if isOwner(userId) && isExistingOwner(userId);
+      allow delete: if isOwner(userId) && isExistingOwner(userId);
     }
 
     /**
@@ -119,14 +119,14 @@ service cloud.firestore {
       }
 
        function isExistingOwner(userId) {
-        return isOwner(userId) && resource.data != null;
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.userId == request.auth.uid;
       }
 
       allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && request.auth.uid == userId;
       allow get: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow update: if isOwner(userId) && isExistingOwner(userId);
+      allow delete: if isOwner(userId) && isExistingOwner(userId);
     }
 
     /**
@@ -187,14 +187,14 @@ service cloud.firestore {
       }
 
        function isExistingOwner(userId) {
-        return isOwner(userId) && resource.data != null;
+        return isSignedIn() && resource.data.userId == request.auth.uid;
       }
 
       allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && request.auth.uid == userId;
       allow get: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow update: if isOwner(userId) && isExistingOwner(userId);
+      allow delete: if isOwner(userId) && isExistingOwner(userId);
     }
 
     /**
