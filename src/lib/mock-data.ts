@@ -3,16 +3,9 @@ import {
   MessageSquare,
   Clock,
   MessageCircle,
-  TrendingUp,
-  TrendingDown,
-  BarChart2,
-  PieChart,
-  LineChart as LineChartIcon,
 } from 'lucide-react';
-import type { User, Tag, Lead, Conversation, Template, Kpi } from './types';
+import type { User, Tag, Conversation, Template, Kpi } from './types';
 import { COMPANY } from './company';
-import { collection, getDocs, query } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
 
 const now = new Date();
 
@@ -70,54 +63,6 @@ const mockDataTenant = {
       { id: 'tp2', category: 'Follow-up', title: 'Lembrete de Proposta', body: 'Olá! Passando para saber se você teve a chance de avaliar nossa proposta do curso. Alguma dúvida que eu possa esclarecer?' },
       { id: 'tp3', category: 'Agendamento', title: 'Confirmação de Visita', body: 'Olá! Só para confirmar sua visita à nossa escola amanhã às 14h. Até lá!' },
     ],
-     reports: {
-      conversionByStage: {
-        title: 'Conversão por Etapa',
-        icon: TrendingUp,
-        type: BarChart2,
-        data: [
-          { name: 'Novo', value: 100 },
-          { name: 'Contato', value: 80 },
-          { name: 'Visita', value: 50 },
-          { name: 'Matriculado', value: 30 },
-        ],
-      },
-      messagesByChannel: {
-        title: 'Leads por Canal',
-        icon: PieChart,
-        type: PieChart,
-        data: [
-          { name: 'WhatsApp', value: 250 },
-          { name: 'Instagram', value: 150 },
-          { name: 'Site', value: 100 },
-          { name: 'Meta Lead Ads', value: 200 },
-        ],
-      },
-       avgFirstContact: {
-        title: 'Tempo Médio até 1º Contato (min)',
-        icon: Clock,
-        type: LineChartIcon,
-        data: [
-          { name: 'Jan', value: 15 },
-          { name: 'Fev', value: 12 },
-          { name: 'Mar', value: 10 },
-          { name: 'Abr', value: 11 },
-          { name: 'Mai', value: 9 },
-        ],
-      },
-      topTags: {
-        title: 'Top Tags',
-        icon: TrendingDown,
-        type: BarChart2,
-        data: [
-          { name: 'Inglês Adulto', value: 80 },
-          { name: 'Prioridade', value: 65 },
-          { name: 'Inglês Kids', value: 50 },
-          { name: 'Espanhol', value: 30 },
-          { name: 'Promoção', value: 20 },
-        ],
-      },
-    },
   }
 }
 
@@ -132,7 +77,6 @@ export const users: User[] = tenantData.initialUsers;
 export const tags: Tag[] = tenantData.tags;
 export const conversations: Conversation[] = tenantData.conversations;
 export const templates: Template[] = tenantData.templates;
-export const reports = tenantData.reports;
 
 export const kpiData: Kpi[] = [
   { title: 'Novos leads', value: '125', change: '+15.2%', icon: MessageSquare },
