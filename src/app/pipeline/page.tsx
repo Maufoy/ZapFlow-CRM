@@ -2,9 +2,8 @@
 import AppLayout from '@/components/app/app-layout';
 import KanbanBoard from '@/components/app/kanban-board';
 import { Button } from '@/components/ui/button';
-import { pipelineStages } from '@/lib/mock-data';
 import { useState, useMemo } from 'react';
-import type { Lead, Conversation } from '@/lib/types';
+import type { Lead, Conversation, PipelineStage } from '@/lib/types';
 import NewLeadDialog from '@/components/app/new-lead-dialog';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, updateDoc, doc, addDoc, orderBy } from 'firebase/firestore';
@@ -12,32 +11,32 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function PipelineSkeleton() {
-  return (
-    <div className="flex gap-6 h-full min-w-max">
-      {pipelineStages.map((stage) => (
-        <div key={stage} className="w-80 flex-shrink-0 flex flex-col">
-          <div className="p-2 mb-4 rounded-lg">
-            <Skeleton className="h-6 w-3/4 mb-1" />
-            <Skeleton className="h-4 w-1/2" />
-          </div>
-          <div className="flex-1 space-y-4">
-            {[...Array(3)].map((_, i) => (
-               <div key={i} className="p-4 rounded-lg border bg-card">
-                  <div className="flex items-start gap-3">
-                     <Skeleton className="w-8 h-8 rounded-full" />
-                     <div className="flex-1 space-y-2">
-                       <Skeleton className="h-4 w-3/4" />
-                       <Skeleton className="h-4 w-1/2" />
-                     </div>
-                  </div>
-                   <Skeleton className="h-3 w-full mt-2" />
-               </div>
+    return (
+        <div className="flex gap-6 h-full min-w-max">
+            {[...Array(5)].map((_, index) => (
+                <div key={index} className="w-80 flex-shrink-0 flex flex-col">
+                    <div className="p-2 mb-4 rounded-lg">
+                        <Skeleton className="h-6 w-3/4 mb-1" />
+                        <Skeleton className="h-4 w-1/2" />
+                    </div>
+                    <div className="flex-1 space-y-4">
+                        {[...Array(3)].map((_, i) => (
+                            <div key={i} className="p-4 rounded-lg border bg-card">
+                                <div className="flex items-start gap-3">
+                                    <Skeleton className="w-8 h-8 rounded-full" />
+                                    <div className="flex-1 space-y-2">
+                                        <Skeleton className="h-4 w-3/4" />
+                                        <Skeleton className="h-4 w-1/2" />
+                                    </div>
+                                </div>
+                                <Skeleton className="h-3 w-full mt-2" />
+                            </div>
+                        ))}
+                    </div>
+                </div>
             ))}
-          </div>
         </div>
-      ))}
-    </div>
-  );
+    );
 }
 
 
@@ -46,6 +45,12 @@ export default function PipelinePage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+
+  const stagesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
+  }, [firestore]);
+  const { data: stages, isLoading: isLoadingStages } = useCollection<PipelineStage>(stagesQuery);
 
   const conversationsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -118,7 +123,7 @@ export default function PipelinePage() {
     }
   };
 
-  if (isUserLoading || isConversationsLoading) {
+  if (isUserLoading || isConversationsLoading || isLoadingStages) {
      return (
        <AppLayout>
           <div className="flex justify-between items-center mb-6">
@@ -141,7 +146,7 @@ export default function PipelinePage() {
           <Button onClick={() => setIsNewLeadOpen(true)}>Novo Lead</Button>
         </div>
         <div className="flex-1 overflow-x-auto">
-          <KanbanBoard stages={pipelineStages} leads={leads} onLeadStageChange={handleUpdateLeadStage} />
+          <KanbanBoard stages={stages?.map(s => s.name) || []} leads={leads} onLeadStageChange={handleUpdateLeadStage} />
         </div>
       </div>
       <NewLeadDialog isOpen={isNewLeadOpen} onOpenChange={setIsNewLeadOpen} onAddLead={handleAddLead} />

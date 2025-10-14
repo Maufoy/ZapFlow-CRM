@@ -9,7 +9,7 @@ import {
   PieChart,
   LineChart as LineChartIcon,
 } from 'lucide-react';
-import type { User, Tag, Lead, Conversation, Template, Kpi, PipelineStage } from './types';
+import type { User, Tag, Lead, Conversation, Template, Kpi } from './types';
 import { COMPANY } from './company';
 import { collection, getDocs, query } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
@@ -31,7 +31,6 @@ const mockDataTenant = {
       { id: 't4', name: 'Promoção', color: 'bg-green-500' },
       { id: 't5', name: 'Prioridade', color: 'bg-purple-500' },
     ],
-    pipelineStages: ['Novo Lead', 'Contato', 'Visita Agendada', 'Matriculado', 'Perdido'],
     conversations: [
        {
         id: 'c1',
@@ -131,7 +130,6 @@ if (!tenantData) {
 
 export const users: User[] = tenantData.initialUsers;
 export const tags: Tag[] = tenantData.tags;
-export const pipelineStages: PipelineStage[] = tenantData.pipelineStages;
 export const conversations: Conversation[] = tenantData.conversations;
 export const templates: Template[] = tenantData.templates;
 export const reports = tenantData.reports;
@@ -152,5 +150,3 @@ export const messagesByDay = [
   { day: 'Sáb', count: 190 },
   { day: 'Dom', count: 90 },
 ];
-
-    

@@ -12,17 +12,16 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import type { Lead, User } from '@/lib/types';
+import type { Lead, User, PipelineStage } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Separator } from '../ui/separator';
 import { Label } from '../ui/label';
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { pipelineStages } from '@/lib/mock-data';
 import { Button } from '../ui/button';
 import TagBadge from './tag-badge';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 
 
 interface LeadDrawerProps {
@@ -38,6 +37,12 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
     return query(collection(firestore, 'users'))
   }, [firestore]);
   const { data: users } = useCollection<User>(usersQuery);
+  
+  const stagesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
+  }, [firestore]);
+  const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
@@ -77,7 +82,7 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
                 <Label htmlFor="stage">Etapa</Label>
                  <Select defaultValue={lead.stage}>
                     <SelectTrigger id="stage"><SelectValue /></SelectTrigger>
-                    <SelectContent>{pipelineStages.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                    <SelectContent>{pipelineStages?.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
                 </Select>
             </div>
             <div className="space-y-2">

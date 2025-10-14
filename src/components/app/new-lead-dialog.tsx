@@ -11,8 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { pipelineStages } from '@/lib/mock-data';
-import type { Conversation, Tag, User } from '@/lib/types';
+import type { Conversation, Tag, User, PipelineStage } from '@/lib/types';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '../ui/checkbox';
@@ -42,6 +41,12 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
     return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
   }, [firestore]);
   const { data: allTags } = useCollection<Tag>(tagsQuery);
+  
+  const stagesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
+  }, [firestore]);
+  const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
 
 
   const [name, setName] = useState('');
@@ -49,7 +54,7 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
   const [ddd, setDdd] = useState('');
   const [phone, setPhone] = useState('');
   const [ownerId, setOwnerId] = useState<string | undefined>(authUser?.uid);
-  const [stage, setStage] = useState<string | undefined>(pipelineStages[0]);
+  const [stageName, setStageName] = useState<string | undefined>(pipelineStages?.[0]?.name);
   const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
 
   const handleTagChange = (checked: boolean, tag: Tag) => {
@@ -64,7 +69,7 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
     setDdd('');
     setPhone('');
     setOwnerId(authUser?.uid);
-    setStage(pipelineStages[0]);
+    setStageName(pipelineStages?.[0]?.name);
     setSelectedTags([]);
   };
 
@@ -72,7 +77,7 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
     e.preventDefault();
     const owner = users?.find(u => u.id === ownerId);
 
-    if (!name || !ddd || !phone || !owner || !stage) {
+    if (!name || !ddd || !phone || !owner || !stageName) {
       toast({
         variant: 'destructive',
         title: 'Campos obrigatórios',
@@ -110,7 +115,7 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
         avatarUrl: `https://picsum.photos/seed/${fullPhoneNumber}/40/40`,
       },
       tags: selectedTags,
-      stage,
+      stage: stageName,
       owner,
       origin: 'Manual',
     };
@@ -166,12 +171,12 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="stage" className="text-right">Etapa</Label>
-              <Select value={stage} onValueChange={setStage}>
+              <Select value={stageName} onValueChange={setStageName}>
                 <SelectTrigger className="col-span-3">
                   <SelectValue placeholder="Selecione a etapa inicial" />
                 </SelectTrigger>
                 <SelectContent>
-                  {pipelineStages.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  {pipelineStages?.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

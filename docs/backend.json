@@ -250,6 +250,26 @@
         "instanceName",
         "isConnected"
       ]
+    },
+    "PipelineStage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PipelineStage",
+      "type": "object",
+      "description": "Represents a customizable stage in the sales pipeline.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the stage (e.g., 'Novo Lead', 'Contato')."
+        },
+        "order": {
+          "type": "number",
+          "description": "The numerical order of the stage for sorting."
+        }
+      },
+      "required": [
+        "name",
+        "order"
+      ]
     }
   },
   "auth": {
@@ -329,8 +349,18 @@
           },
           "description": "Stores WhatsApp instance configurations for a specific user. Path-based ownership ensures users can only access their own instance data. The document ID is the instance name."
         }
+      },
+      {
+        "path": "/pipelineStages/{stageId}",
+        "definition": {
+          "entityName": "PipelineStage",
+          "schema": {
+            "$ref": "#/entities/PipelineStage"
+          },
+          "description": "Stores the customizable stages of the sales pipeline. These are globally managed."
+        }
       }
     ],
-    "reasoning": "The Firestore structure has been simplified. 'Contact' and 'Owner' are now embedded objects within 'Conversation' documents to simplify queries and better reflect the data's usage pattern. This removes the need for separate top-level collections for these entities when they are always accessed in the context of a conversation. The deprecated 'leads' collection has been removed as leads are now derived directly from conversations. This structure maintains path-based ownership for user-specific data (users can only access their own documents) and allows global read access for shared resources like templates, categories, and tags."
+    "reasoning": "The Firestore structure has been simplified. 'Contact' and 'Owner' are now embedded objects within 'Conversation' documents to simplify queries and better reflect the data's usage pattern. This removes the need for separate top-level collections for these entities when they are always accessed in the context of a conversation. The deprecated 'leads' collection has been removed as leads are now derived directly from conversations. A new collection 'pipelineStages' has been added to allow for dynamic and reorderable pipeline stages. This structure maintains path-based ownership for user-specific data (users can only access their own documents) and allows global read/write access for shared resources like templates, categories, tags and pipeline stages for simplicity."
   }
 }

@@ -1,3 +1,4 @@
+'use client';
 import type { LucideIcon } from 'lucide-react';
 
 export type User = {
@@ -15,7 +16,12 @@ export type Tag = {
   color: string;
 };
 
-export type PipelineStage = string;
+export type PipelineStage = {
+  id: string;
+  name: string;
+  order: number;
+};
+
 
 export type Contact = {
     id: string;
@@ -30,7 +36,7 @@ export type Lead = {
   name: string;
   phone: string;
   email: string;
-  stage: PipelineStage;
+  stage: string; // The name of the pipeline stage
   owner: User;
   value: number;
   origin: string;
@@ -61,7 +67,7 @@ export type Conversation = {
   id: string;
   contact: Contact;
   tags: Tag[];
-  stage: PipelineStage;
+  stage: string; // The name of the pipeline stage
   owner: User;
   origin: string;
   lastContactISO: string;
@@ -82,4 +88,11 @@ export type WhatsappInstance = {
   userId: string;
   instanceName: string;
   isConnected: boolean;
+};
+
+export type Template = {
+  id: string;
+  category: string;
+  title: string;
+  body: string;
 };

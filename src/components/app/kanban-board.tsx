@@ -1,6 +1,6 @@
 'use client';
 import { useMemo } from 'react';
-import type { Lead, PipelineStage } from '@/lib/types';
+import type { Lead } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
 interface KanbanBoardProps {
-  stages: PipelineStage[];
+  stages: string[];
   leads: Lead[];
   onLeadStageChange: (leadId: string, newStage: string) => void;
 }
@@ -59,7 +59,7 @@ function KanbanColumn({
   leads,
   totalValue,
 }: {
-  stage: PipelineStage;
+  stage: string;
   leads: Lead[];
   totalValue: number;
 }) {
@@ -94,21 +94,21 @@ export default function KanbanBoard({ stages, leads, onLeadStageChange }: Kanban
     return stages.reduce((acc, stage) => {
       acc[stage] = leads.filter((lead) => lead.stage === stage);
       return acc;
-    }, {} as Record<PipelineStage, Lead[]>);
+    }, {} as Record<string, Lead[]>);
   }, [leads, stages]);
 
   const totalValueByStage = useMemo(() => {
     return stages.reduce((acc, stage) => {
       acc[stage] = leadsByStage[stage].reduce((sum, lead) => sum + lead.value, 0);
       return acc;
-    }, {} as Record<PipelineStage, number>);
+    }, {} as Record<string, number>);
   }, [leadsByStage, stages]);
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
       const activeLeadId = active.id as string;
-      const newStage = over.id as PipelineStage;
+      const newStage = over.id as string;
       
       const leadToMove = leads.find(l => l.id === activeLeadId);
 
@@ -129,8 +129,8 @@ export default function KanbanBoard({ stages, leads, onLeadStageChange }: Kanban
           <KanbanColumn
             key={stage}
             stage={stage}
-            leads={leadsByStage[stage]}
-            totalValue={totalValueByStage[stage]}
+            leads={leadsByStage[stage] || []}
+            totalValue={totalValueByStage[stage] || 0}
           />
         ))}
       </div>

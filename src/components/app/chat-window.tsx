@@ -9,7 +9,7 @@ import {
   Archive,
   MailWarning,
 } from 'lucide-react';
-import type { Conversation, Message, WhatsappInstance, User } from '@/lib/types';
+import type { Conversation, Message, WhatsappInstance, User, PipelineStage } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import TagBadge from './tag-badge';
 import {
@@ -19,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { pipelineStages } from '@/lib/mock-data';
 import MessageBubble from './message-bubble';
 import Composer from './composer';
 import { Button } from '../ui/button';
@@ -74,6 +73,12 @@ export default function ChatWindow({
     return query(collection(firestore, 'users'));
   }, [firestore]);
   const { data: users } = useCollection<User>(usersQuery);
+
+  const stagesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
+  }, [firestore]);
+  const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -296,7 +301,7 @@ export default function ChatWindow({
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                    {pipelineStages.map(stage => <SelectItem key={stage} value={stage}>{stage}</SelectItem>)}
+                    {pipelineStages?.map(stage => <SelectItem key={stage.id} value={stage.name}>{stage.name}</SelectItem>)}
                 </SelectContent>
             </Select>
         </div>

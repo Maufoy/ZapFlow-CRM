@@ -8,22 +8,24 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { COMPANY } from '@/lib/company';
 import { useToast } from '@/hooks/use-toast';
-import { pipelineStages } from '@/lib/mock-data';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, QrCode, Loader2, AlertCircle, KeyRound, CheckCircle, Trash2 } from 'lucide-react';
+import { MoreHorizontal, QrCode, Loader2, AlertCircle, KeyRound, CheckCircle, Trash2, GripVertical } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import Image from 'next/image';
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit, orderBy } from 'firebase/firestore';
-import type { WhatsappInstance, User, Tag } from '@/lib/types';
+import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit, orderBy, writeBatch } from 'firebase/firestore';
+import type { WhatsappInstance, User, Tag, PipelineStage } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import TagBadge from '@/components/app/tag-badge';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 
 function GeneralTab() {
@@ -200,9 +202,32 @@ function TemplatesTab() {
   )
 }
 
+function SortableStageItem({ stage }: { stage: PipelineStage }) {
+    const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: stage.id });
+
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+    };
+
+    return (
+        <div ref={setNodeRef} style={style} className="flex items-center p-2 bg-secondary rounded-md text-sm">
+            <button {...attributes} {...listeners} className="cursor-grab mr-2 text-muted-foreground hover:text-foreground">
+                <GripVertical className="h-5 w-5" />
+            </button>
+            <span className="flex-1">{stage.name}</span>
+            <Button variant="ghost" size="icon" className="h-6 w-6">
+                <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+        </div>
+    );
+}
+
 function TagsAndStagesTab() {
     const { toast } = useToast();
     const firestore = useFirestore();
+    
+    // Tags Logic
     const tagsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
@@ -244,6 +269,84 @@ function TagsAndStagesTab() {
             toast({ variant: 'destructive', title: 'Erro ao remover tag', description: error.message });
         }
     }
+
+    // Stages Logic
+    const stagesQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
+    }, [firestore]);
+    const { data: stagesData, isLoading: isLoadingStages } = useCollection<PipelineStage>(stagesQuery);
+    const [stages, setStages] = useState<PipelineStage[]>([]);
+    const [newStageName, setNewStageName] = useState('');
+    const [isCreatingStage, setIsCreatingStage] = useState(false);
+    
+    useEffect(() => {
+        if(stagesData) {
+            setStages(stagesData);
+        }
+    }, [stagesData]);
+
+    const sensors = useSensors(
+        useSensor(PointerSensor),
+        useSensor(KeyboardSensor, {
+            coordinateGetter: sortableKeyboardCoordinates,
+        })
+    );
+
+    const handleDragEnd = async (event: DragEndEvent) => {
+        const { active, over } = event;
+        if (over && active.id !== over.id) {
+            const oldIndex = stages.findIndex((s) => s.id === active.id);
+            const newIndex = stages.findIndex((s) => s.id === over.id);
+            const newOrder = arrayMove(stages, oldIndex, newIndex);
+            setStages(newOrder);
+
+            if(!firestore) return;
+            const batch = writeBatch(firestore);
+            newOrder.forEach((stage, index) => {
+                const stageRef = doc(firestore, 'pipelineStages', stage.id);
+                batch.update(stageRef, { order: index });
+            });
+            try {
+                await batch.commit();
+                toast({ title: 'Ordem das etapas salva!' });
+            } catch (error: any) {
+                toast({ variant: 'destructive', title: 'Erro ao salvar ordem', description: error.message });
+                 if (stagesData) setStages(stagesData);
+            }
+        }
+    };
+    
+    const handleCreateStage = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newStageName.trim() || !firestore) return;
+        setIsCreatingStage(true);
+        try {
+            const stagesRef = collection(firestore, 'pipelineStages');
+            const newOrder = stages.length;
+            await addDoc(stagesRef, { name: newStageName, order: newOrder });
+            setNewStageName('');
+            toast({ title: 'Etapa criada!', description: `A etapa "${newStageName}" foi adicionada ao funil.` });
+        } catch (error: any) {
+             toast({ variant: 'destructive', title: 'Erro ao criar etapa', description: error.message });
+        } finally {
+            setIsCreatingStage(false);
+        }
+    };
+
+    const handleDeleteStage = async (stageId: string) => {
+        if (!firestore) return;
+        try {
+            await deleteDoc(doc(firestore, 'pipelineStages', stageId));
+            toast({ title: 'Etapa removida', description: 'A etapa foi removida do funil.' });
+            // Note: Re-ordering might be needed here if there are gaps, but Firestore queries on `order` will still work.
+            // For simplicity, we are not re-numbering the order of remaining stages.
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Erro ao remover etapa', description: error.message });
+        }
+    };
+    
+    const stageIds = useMemo(() => stages.map(s => s.id), [stages]);
 
     return (
     <div className="grid md:grid-cols-2 gap-6">
@@ -315,10 +418,24 @@ function TagsAndStagesTab() {
                 <CardDescription>Personalize as etapas do seu pipeline de vendas.</CardDescription>
             </CardHeader>
             <CardContent>
-                <p className="text-muted-foreground">Em breve: Edição e reordenação das etapas do funil.</p>
-                 <div className="mt-4 space-y-2">
-                    {pipelineStages.map(stage => <div key={stage} className="p-2 bg-secondary rounded-md text-sm">{stage}</div>)}
-                 </div>
+                <form onSubmit={handleCreateStage} className="flex items-center gap-2 mb-6">
+                     <Label htmlFor="stageName" className="sr-only">Nome da Etapa</Label>
+                     <Input id="stageName" value={newStageName} onChange={e => setNewStageName(e.target.value)} placeholder="Nome da nova etapa" required />
+                     <Button type="submit" disabled={isCreatingStage}>
+                        {isCreatingStage && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Adicionar
+                     </Button>
+                </form>
+
+                 {isLoadingStages ? <p>Carregando etapas...</p> : (
+                    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                        <SortableContext items={stageIds} strategy={verticalListSortingStrategy}>
+                            <div className="space-y-2">
+                                {stages.map(stage => <SortableStageItem key={stage.id} stage={stage} />)}
+                            </div>
+                        </SortableContext>
+                    </DndContext>
+                 )}
             </CardContent>
         </Card>
     </div>
