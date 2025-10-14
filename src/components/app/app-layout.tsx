@@ -33,13 +33,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
 
   useEffect(() => {
-    if (!isAuthLoading && !user) {
+    if (isClient && !isAuthLoading && !user) {
       router.push('/login');
     }
-  }, [user, isAuthLoading, router]);
+  }, [isClient, user, isAuthLoading, router]);
 
   if (!isClient || isAuthLoading || !user) {
-    // You can render a loading spinner here while checking auth state
     return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
   }
 
