@@ -49,14 +49,15 @@ export async function POST(request: Request) {
        return new Response(JSON.stringify({ success: false, message: "Server not ready, Firestore connection failed." }), { status: 503 });
     }
 
-    // n8n might send an array, so we take the first item.
-    const body = (Array.isArray(webhookData) ? webhookData[0] : webhookData)?.body || webhookData;
+    // Correctly parse the incoming data from n8n.
+    // n8n wraps the original body in a 'body' property.
+    const body = webhookData.body || webhookData;
 
-    // The instance name (e.g., "celmcp") is used to find the owner.
-    const instanceName = body.ownerId || body.instance || body.data?.owner;
+    // The instance name (e.g., "celmcp") is used to find the owner. It comes as `instance`.
+    const instanceName = body.instance;
 
     if (!instanceName) {
-      console.warn("Webhook ignored: instanceName (ownerId) missing.", body);
+      console.warn("Webhook ignored: instanceName (body.instance) missing.", body);
       return new Response(JSON.stringify({ success: false, message: "Instance name missing" }), { status: 400 });
     }
     
@@ -79,8 +80,9 @@ export async function POST(request: Request) {
     }
 
     // Publish the message ONLY to the target user's channel.
+    // We forward the `body.data` which contains the actual message payload.
     console.log(`Forwarding message to user channel: ${targetUserId}`);
-    publish(targetUserId, body);
+    publish(targetUserId, body.data);
 
     return new Response(JSON.stringify({ success: true, message: "Data forwarded to specific user" }), {
       status: 200,
