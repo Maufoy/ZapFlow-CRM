@@ -143,7 +143,7 @@ export default function ChatWindow({
       // Envia a mensagem via Evolution API (n8n)
       const sendResult = await sendWhatsappMessage({
         instanceName: connectedInstance.instanceName,
-        number: conversation.contact.phone,
+        number: conversation.contact.phone, // Correção: Usar o telefone do contato
         text: text,
       });
 

@@ -162,8 +162,7 @@ const sendMessageFlow = ai.defineFlow(
     },
     async ({ instanceName, number, text }) => {
         const webhookUrl = process.env.N8N_SEND_MESSAGE_WEBHOOK_URL;
-        const globalApiKey = 'ioWVkD4tJR0lKVdmLtKOBJIuQzyWRpZa'; // Chave de API global e fixa
-
+        
         if (!webhookUrl) {
             const errorMessage = 'A variável de ambiente N8N_SEND_MESSAGE_WEBHOOK_URL não está definida.';
             console.error(errorMessage);
@@ -172,16 +171,16 @@ const sendMessageFlow = ai.defineFlow(
 
         try {
             const body = {
-                instanceName,
-                message: { text },
-                options: { number },
-                apikey: globalApiKey, // Usando a chave global
+                instanceName: instanceName,
+                number: number, // Use o número do contato fornecido no input
+                message: text,
             };
 
             const response = await fetch(webhookUrl, {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
+                    // A API key global foi movida para o workflow do n8n para maior segurança
                 },
                 body: JSON.stringify(body),
                 cache: 'no-cache',
