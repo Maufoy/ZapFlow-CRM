@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import { Auth, onAuthStateChanged, User, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { useFirebase, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, writeBatch, collection } from 'firebase/firestore';
 
 interface AuthContextType {
   user: User | null;
@@ -78,9 +78,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         photoURL: `https://picsum.photos/seed/${user.uid}/40/40`,
       });
 
+      const batch = writeBatch(firestore);
+
       // Create a user profile document in Firestore
       const userDocRef = doc(firestore, 'users', user.uid);
-      await setDoc(userDocRef, {
+      batch.set(userDocRef, {
         id: user.uid,
         name: name,
         email: user.email,
@@ -89,10 +91,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         active: true,
       });
 
+      // Create default pipeline stages
+      const defaultStages = [
+          { name: 'Novo', order: 0 },
+          { name: 'Qualificação', order: 1 },
+          { name: 'Negociação', order: 2 },
+          { name: 'Ganho', order: 3 },
+          { name: 'Perdido', order: 4 }
+      ];
+
+      const stagesRef = collection(firestore, 'pipelineStages');
+      defaultStages.forEach(stage => {
+          const stageDoc = doc(stagesRef);
+          batch.set(stageDoc, stage);
+      });
+
+      await batch.commit();
+
        toast({
         title: "Conta criada com sucesso!",
-        description: "Seu novo usuário foi criado e você foi logado.",
+        description: "Seu novo usuário e as etapas padrão do funil foram criados.",
       });
+
     } catch (error: any) {
       console.error("Sign-up failed:", error);
       let description = "Não foi possível criar sua conta.";
