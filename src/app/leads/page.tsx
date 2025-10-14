@@ -24,6 +24,7 @@ import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebas
 import { collection, query, addDoc, orderBy } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import LeadDrawer from '@/components/app/lead-drawer';
 
 
 function LeadsSkeleton() {
@@ -63,6 +64,9 @@ function LeadsSkeleton() {
 
 export default function LeadsPage() {
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -91,6 +95,11 @@ export default function LeadsPage() {
       slaStatus: c.slaStatus,
     }));
   }, [conversations]);
+  
+  const handleRowClick = (lead: Lead) => {
+    setSelectedLead(lead);
+    setIsDrawerOpen(true);
+  }
 
   const handleAddLead = async (newConversationData: Omit<Conversation, 'id' | 'lastContactISO' | 'slaStatus' | 'unreadCount' | 'status'>) => {
     if (!user) {
@@ -109,6 +118,10 @@ export default function LeadsPage() {
             slaStatus: 'verde',
             unreadCount: 0,
             status: 'novo',
+        });
+        toast({
+          title: 'Lead criado!',
+          description: `${newConversationData.contact.name} foi adicionado à sua lista de leads.`,
         });
     } catch (error) {
         console.error("Error creating new lead: ", error);
@@ -188,7 +201,7 @@ export default function LeadsPage() {
             </TableHeader>
             <TableBody>
               {leads.map((lead) => (
-                <TableRow key={lead.id}>
+                <TableRow key={lead.id} onClick={() => handleRowClick(lead)} className="cursor-pointer">
                   <TableCell className="font-medium">{lead.name}</TableCell>
                   <TableCell className="hidden sm:table-cell text-muted-foreground">{lead.phone}</TableCell>
                   <TableCell className="text-muted-foreground">{formatDistanceToNow(new Date(lead.lastContactISO), { addSuffix: true, locale: ptBR })}</TableCell>
@@ -211,6 +224,13 @@ export default function LeadsPage() {
         </div>
       </div>
       <NewLeadDialog isOpen={isNewLeadOpen} onOpenChange={setIsNewLeadOpen} onAddLead={handleAddLead} />
+       {selectedLead && (
+          <LeadDrawer
+            lead={selectedLead}
+            isOpen={isDrawerOpen}
+            onOpenChange={setIsDrawerOpen}
+          />
+        )}
     </AppLayout>
   );
 }
