@@ -1,5 +1,5 @@
 'use client';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import AppSidebar from './sidebar';
 import AppHeader from './header';
@@ -13,11 +13,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
   const firestore = useFirestore();
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const conversationsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -33,12 +28,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
 
   useEffect(() => {
-    if (isClient && !isAuthLoading && !user) {
+    // This effect runs only on the client.
+    if (!isAuthLoading && !user) {
       router.push('/login');
     }
-  }, [isClient, user, isAuthLoading, router]);
+  }, [user, isAuthLoading, router]);
 
-  if (!isClient || isAuthLoading || !user) {
+  // While loading, or if no user, render nothing to avoid hydration mismatch.
+  // The useEffect will handle the redirect.
+  if (isAuthLoading || !user) {
     return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
   }
 

@@ -17,17 +17,12 @@ export default function LoginPage() {
   const [email, setEmail] = useState('a.alfaia@yahoo.com');
   const [password, setPassword] = useState('Genshin@217416');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
-  const [isClient, setIsClient] = useState(false);
-
+  
   useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  useEffect(() => {
-    if (isClient && !isAuthLoading && user) {
+    if (!isAuthLoading && user) {
       router.push('/');
     }
-  }, [user, isAuthLoading, router, isClient]);
+  }, [user, isAuthLoading, router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +31,9 @@ export default function LoginPage() {
     setIsLoggingIn(false);
   };
   
-  if (!isClient || isAuthLoading || user) {
+  // Render a loading state on the server and during initial client-side render
+  // to prevent hydration mismatch, and also while auth state is being checked.
+  if (isAuthLoading || user) {
     return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
   }
 
