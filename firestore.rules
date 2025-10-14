@@ -1,135 +1,142 @@
 /**
- * @fileoverview Firestore Security Rules for CRM Data Model
+ * @file Firebase Security Rules for Firestore.
  *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user profiles,
- * conversations, messages, and WhatsApp instances. Users can only access
- * their own data. Templates, categories, and tags are publicly readable.
+ * @core_philosophy This ruleset enforces a strict user-ownership model for user-specific data
+ * and allows public read access to shared resources like templates and categories.
  *
- * Data Structure:
- * - /users/{userId}: User profiles, accessible only by the owning user.
- * - /users/{userId}/conversations/{conversationId}: Conversations owned by a user.
- * - /users/{userId}/conversations/{conversationId}/messages/{messageId}: Messages within a conversation, inheriting ownership.
- * - /templates/{templateId}: Message templates, publicly readable.
- * - /categories/{categoryId}: Template categories, publicly readable.
- * - /tags/{tagId}: Tags, publicly readable.
- * - /users/{userId}/whatsappInstances/{instanceName}: WhatsApp instance configurations for a user.
+ * @data_structure
+ * - /users/{userId}: Stores user profiles, accessible only by the user.
+ * - /users/{userId}/conversations/{conversationId}: Stores conversations, accessible only by the owning user.
+ * - /users/{userId}/conversations/{conversationId}/messages/{messageId}: Stores messages within conversations, accessible only by the owning user.
+ * - /templates/{templateId}: Stores message templates, publicly readable.
+ * - /categories/{categoryId}: Stores template categories, publicly readable.
+ * - /tags/{tagId}: Stores tags, publicly readable.
+ * - /users/{userId}/whatsappInstances/{instanceName}: Stores WhatsApp instance configurations, accessible only by the user.
  *
- * Key Security Decisions:
- * - User listing is explicitly denied to prevent unauthorized data access.
- * - Read-only collections (templates, categories, tags) are publicly readable using `if true;`.
- * - Ownership is enforced at the path level to ensure data consistency and prevent unauthorized modifications.
- *
- * Denormalization for Authorization:
- * The `Conversation` entity embeds `Contact` and references the `User` (owner) directly,
- * avoiding the need for complex `get()` calls to determine ownership.
- *
- * Structural Segregation:
- * Private user data (conversations, messages, WhatsApp instances) is stored under
- * the /users/{userId} path, while public data (templates, categories, tags) is stored
- * in top-level collections, enabling clear separation of access control.
+ * @key_security_decisions
+ * - User listing is disallowed.
+ * - Shared resources (templates, categories, tags) are publicly readable but not writable by clients.
+ * - The security posture for ambiguous relationships defaults to strict owner-only access.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Protects user profiles. Only the user can read and write their own profile.
+     * @description Allows access to user profile documents.
      * @path /users/{userId}
+     * @allow (create) User with UID 'user123' can create their own profile.
+     * @deny (create) User with UID 'user456' cannot create a profile for 'user123'.
+     * @allow (get, update, delete) User with UID 'user123' can read, update, and delete their own profile.
+     * @deny (get, update, delete) User with UID 'user456' cannot read, update, or delete 'user123' profile.
+     * @principle Enforces document ownership for writes.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
       allow get: if isOwner(userId);
-      allow list: if false;
+      allow list: if false; // User listing is not permitted.
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Protects conversations within a user's profile. Only the owner can read and write conversations.
+     * @description Allows access to conversation documents within a user's collection.
      * @path /users/{userId}/conversations/{conversationId}
+     * @allow (create) User with UID 'user123' can create a new conversation under their user node.
+     * @deny (create) User with UID 'user456' cannot create a conversation under 'user123' user node.
+     * @allow (get, update, delete) User with UID 'user123' can read, update and delete their own conversation.
+     * @deny (get, update, delete) User with UID 'user456' cannot read, update, or delete 'user123' conversation.
+     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
      */
     match /users/{userId}/conversations/{conversationId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
       allow get: if isOwner(userId);
-      allow list: if false;
+      allow list: if isOwner(userId);
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Protects messages within a conversation. Only the owner of the conversation can read and write messages.
+     * @description Allows access to message documents within a conversation.
      * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}
+     * @allow (create) User with UID 'user123' can create a new message in their conversation.
+     * @deny (create) User with UID 'user456' cannot create a message in 'user123' conversation.
+     * @allow (get, update, delete) User with UID 'user123' can read, update and delete their own message in their own conversation.
+     * @deny (get, update, delete) User with UID 'user456' cannot read, update, or delete 'user123' message in their conversation.
+     * @principle Enforces document ownership for writes, inherits access control from parent conversation.
      */
     match /users/{userId}/conversations/{conversationId}/messages/{messageId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
       allow get: if isOwner(userId);
-      allow list: if false;
+      allow list: if isOwner(userId);
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allows global read access to message templates.
+     * @description Allows public read access to message template documents. Write access is disallowed for clients.
      * @path /templates/{templateId}
+     * @allow (get, list) Any user (signed in or not) can read template data.
+     * @deny (create, update, delete) No user can create, update or delete templates.
+     * @principle Provides public read access for shared resources.
      */
     match /templates/{templateId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Allows global read access to categories.
+     * @description Allows public read access to category documents. Write access is disallowed for clients.
      * @path /categories/{categoryId}
+     * @allow (get, list) Any user (signed in or not) can read category data.
+     * @deny (create, update, delete) No user can create, update or delete categories.
+     * @principle Provides public read access for shared resources.
      */
     match /categories/{categoryId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Allows global read access to tags.
+     * @description Allows public read access to tag documents. Write access is disallowed for clients.
      * @path /tags/{tagId}
+     * @allow (get, list) Any user (signed in or not) can read tag data.
+     * @deny (create, update, delete) No user can create, update or delete tags.
+     * @principle Provides public read access for shared resources.
      */
     match /tags/{tagId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
-     /**
-     * @description Protects WhatsApp instance configurations within a user's profile. Only the user can read and write their own instance data.
-     * @path /users/{userId}/whatsappInstances/{instanceName}
-     */
-    match /users/{userId}/whatsappInstances/{instanceName} {
-       function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
 
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
-    }
+    /**
+     * @description Allows access to WhatsApp instance configuration documents for a specific user.
+     * @path /users/{userId}/whatsappInstances/{instanceName}
+     * @allow (create) User with UID 'user123' can create a new WhatsApp instance under their user node.
+     * @deny (create) User with UID 'user456' cannot create a WhatsApp instance under 'user123' user node.
+     * @allow (get, update, delete) User with UID 'user123' can read, update, and delete their own WhatsApp instance.
+     * @deny (get, update, delete) User with UID 'user456' cannot read, update, or delete 'user123' WhatsApp instance.
+     *  @principle Enforces document ownership for writes, restricts access to a user's own data tree.
+     */
+     match /users/{userId}/whatsappInstances/{instanceName} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId);
+        allow update: if isExistingOwner(userId);
+        allow delete: if isExistingOwner(userId);
+     }
+  }
+
+  // Helper functions
+  function isSignedIn() {
+    return request.auth != null;
+  }
+
+  function isOwner(userId) {
+    return isSignedIn() && request.auth.uid == userId;
+  }
+
+  function isExistingOwner(userId) {
+    return isOwner(userId) && resource != null;
   }
 }
