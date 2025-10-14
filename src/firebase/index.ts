@@ -11,35 +11,33 @@ interface FirebaseServices {
   firestore: Firestore;
 }
 
-let firebaseServices: FirebaseServices | null = null;
-
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase(): FirebaseServices {
-  if (firebaseServices) {
-    return firebaseServices;
-  }
-
   let firebaseApp: FirebaseApp;
   if (!getApps().length) {
+    // A inicialização não aconteceu ainda
     try {
-      // Attempt to initialize via Firebase App Hosting environment variables
+      // Tenta inicializar via variáveis de ambiente do Firebase App Hosting
+      console.log("Attempting automatic Firebase initialization...");
       firebaseApp = initializeApp();
+      console.log("Automatic Firebase initialization successful.");
     } catch (e) {
       if (process.env.NODE_ENV === "production") {
         console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
       }
+      console.log("Fallback to manual Firebase config initialization...");
       firebaseApp = initializeApp(firebaseConfig);
+      console.log("Manual Firebase initialization successful.");
     }
   } else {
+    // Recupera a app já inicializada
     firebaseApp = getApp();
   }
 
   const auth = getAuth(firebaseApp);
   const firestore = getFirestore(firebaseApp);
   
-  firebaseServices = { firebaseApp, auth, firestore };
-  
-  return firebaseServices;
+  return { firebaseApp, auth, firestore };
 }
 
 

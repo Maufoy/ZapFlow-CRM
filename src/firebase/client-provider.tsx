@@ -9,14 +9,25 @@ interface FirebaseClientProviderProps {
 }
 
 export function FirebaseClientProvider({ children }: FirebaseClientProviderProps) {
-  // A inicialização agora garante uma única instância dos serviços.
-  const { firebaseApp, auth, firestore } = initializeFirebase();
+  // O useMemo garante que a inicialização só ocorre uma vez por renderização do provider.
+  const services = useMemo(() => {
+    // Garante que o código de inicialização só corre no browser.
+    if (typeof window !== 'undefined') {
+      return initializeFirebase();
+    }
+    return null;
+  }, []);
+
+  // Não renderiza nada até que os serviços estejam prontos no cliente.
+  if (!services) {
+    return null;
+  }
 
   return (
     <FirebaseProvider
-      firebaseApp={firebaseApp}
-      auth={auth}
-      firestore={firestore}
+      firebaseApp={services.firebaseApp}
+      auth={services.auth}
+      firestore={services.firestore}
     >
       {children}
     </FirebaseProvider>
