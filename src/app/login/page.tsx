@@ -31,8 +31,6 @@ export default function LoginPage() {
     setIsLoggingIn(false);
   };
   
-  // Render a loading state on the server and during initial client-side render
-  // to prevent hydration mismatch, and also while auth state is being checked.
   if (isAuthLoading || user) {
     return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
   }

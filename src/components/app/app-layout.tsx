@@ -28,14 +28,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
 
   useEffect(() => {
-    // This effect runs only on the client.
     if (!isAuthLoading && !user) {
       router.push('/login');
     }
   }, [user, isAuthLoading, router]);
 
-  // While loading, or if no user, render nothing to avoid hydration mismatch.
-  // The useEffect will handle the redirect.
   if (isAuthLoading || !user) {
     return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
   }
