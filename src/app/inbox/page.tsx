@@ -44,6 +44,8 @@ export default function InboxPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
+  const [isLoading, setIsLoading] = useState(true);
+
   const conversationsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, `users/${user.uid}/conversations`), orderBy('lastContactISO', 'desc'));
@@ -52,6 +54,12 @@ export default function InboxPage() {
   const { data: conversations, isLoading: isConversationsLoading, error: conversationsError } = useCollection<Conversation>(conversationsQuery);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isUserLoading && !isConversationsLoading) {
+      setIsLoading(false);
+    }
+  }, [isUserLoading, isConversationsLoading]);
   
   useEffect(() => {
     if (conversations && conversations.length > 0 && !selectedConversation) {
@@ -214,7 +222,7 @@ export default function InboxPage() {
   }, [selectedConversation]);
 
 
-  if (isUserLoading || (isConversationsLoading && !conversations)) {
+  if (isLoading) {
     return (
       <AppLayout>
         <InboxSkeleton />
