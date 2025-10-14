@@ -9,25 +9,34 @@ import { useRouter } from 'next/navigation';
 import { COMPANY } from '@/lib/company';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
+import { Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const { login, user, isAuthLoading } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState('a.alfaia@yahoo.com');
   const [password, setPassword] = useState('Genshin@217416');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    if (!isAuthLoading && user) {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (isClient && !isAuthLoading && user) {
       router.push('/');
     }
-  }, [user, isAuthLoading, router]);
+  }, [user, isAuthLoading, router, isClient]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsLoggingIn(true);
     await login(email, password);
+    setIsLoggingIn(false);
   };
   
-  if (isAuthLoading || user) {
+  if (!isClient || isAuthLoading || user) {
     return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
   }
 
@@ -68,7 +77,8 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
-              <Button type="submit" className="w-full">
+              <Button type="submit" className="w-full" disabled={isLoggingIn}>
+                 {isLoggingIn && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Entrar
               </Button>
             </div>

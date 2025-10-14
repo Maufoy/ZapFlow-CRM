@@ -18,12 +18,17 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSigningUp, setIsSigningUp] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    if (!isAuthLoading && user) {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (isClient && !isAuthLoading && user) {
       router.push('/');
     }
-  }, [user, isAuthLoading, router]);
+  }, [user, isAuthLoading, router, isClient]);
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +37,7 @@ export default function RegisterPage() {
     setIsSigningUp(false);
   };
   
-  if (isAuthLoading || user) {
+  if (!isClient || isAuthLoading || user) {
     return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
   }
 
