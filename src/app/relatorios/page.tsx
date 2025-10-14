@@ -118,18 +118,15 @@ export default function ReportsPage() {
 
     const funnelData = useMemo(() => {
         if (!pipelineStages || !conversations) return [];
-        let totalPreviousStages = conversations.length;
+        
+        const stageCounts = pipelineStages.reduce((acc, stage) => {
+            acc[stage.name] = conversations.filter(c => c.stage === stage.name).length;
+            return acc;
+        }, {} as Record<string, number>);
         
         return pipelineStages.map((stage, index) => {
-            const stageCount = conversations.filter(c => c.stage === stage.name).length;
-            const previousStageCount = index > 0 
-                ? conversations.filter(c => pipelineStages.slice(0, index).some(s => s.name === c.stage)).length
-                : 0;
-
-            const totalForStage = conversations.length - previousStageCount;
-
             return {
-                value: totalForStage,
+                value: stageCounts[stage.name] || 0,
                 name: stage.name,
                 fill: COLORS[index % COLORS.length]
             };
@@ -191,7 +188,7 @@ export default function ReportsPage() {
                         borderColor: 'hsl(var(--border))',
                         }}
                     />
-                    <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]}>
+                    <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} isAnimationActive={true}>
                          {leadsByStage.map((entry, index) => (
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                         ))}
@@ -203,7 +200,7 @@ export default function ReportsPage() {
             title: 'Leads por Responsável',
             icon: Users,
             component: (
-                <BarChart data={leadsByOwner} layout="vertical">
+                <BarChart data={leadsByOwner} layout="vertical" margin={{ left: 10, right: 10 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis type="number" stroke="hsl(var(--muted-foreground))" />
                     <YAxis type="category" dataKey="name" stroke="hsl(var(--muted-foreground))" width={80} />
@@ -214,7 +211,7 @@ export default function ReportsPage() {
                         borderColor: 'hsl(var(--border))',
                         }}
                     />
-                    <Bar dataKey="value" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]}>
+                    <Bar dataKey="value" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} isAnimationActive={true}>
                          {leadsByOwner.map((entry, index) => (
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                         ))}
@@ -254,7 +251,7 @@ export default function ReportsPage() {
                         }}
                     />
                     <Funnel dataKey="value" data={funnelData} isAnimationActive>
-                        <LabelList position="right" fill="var(--foreground)" stroke="none" dataKey="name" />
+                        <LabelList position="right" fill="hsl(var(--foreground))" stroke="none" dataKey="name" />
                     </Funnel>
                 </FunnelChart>
             )
