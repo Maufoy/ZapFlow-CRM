@@ -28,6 +28,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from '@dnd-kit/utilities';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
+import { users as mockUsers } from '@/lib/mock-data';
 
 
 function GeneralTab() {
@@ -63,12 +64,8 @@ function GeneralTab() {
 
 function UsersTab() {
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const usersQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'users'));
-  }, [firestore]);
-  const { data: users, isLoading } = useCollection<User>(usersQuery);
+  const [users, setUsers] = useState<User[]>(mockUsers);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleInvite = () => {
     // TODO: Implement proper user invitation flow
@@ -79,9 +76,7 @@ function UsersTab() {
   };
 
   const handleDeleteUser = async (userId: string) => {
-    // TODO: This should call a server-side function to delete the user from Firebase Auth
-    // and handle their associated data. For now, we just delete from the 'users' collection.
-    if(users?.length === 1) {
+    if(users.length === 1) {
         toast({
             variant: 'destructive',
             title: 'Não é possível remover o único usuário',
@@ -89,20 +84,12 @@ function UsersTab() {
         });
         return;
     }
-    if (!firestore) return;
-    try {
-      await deleteDoc(doc(firestore, 'users', userId));
-      toast({
-        title: 'Usuário removido',
-        description: 'O usuário foi removido da equipe com sucesso.',
+    // This is now a mock operation
+    setUsers(prevUsers => prevUsers.filter(u => u.id !== userId));
+    toast({
+        title: 'Usuário removido (simulação)',
+        description: 'O usuário foi removido da lista local.',
       });
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Erro ao remover usuário',
-        description: error.message,
-      });
-    }
   };
   
   return (

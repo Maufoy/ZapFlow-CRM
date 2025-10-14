@@ -22,6 +22,7 @@ import { Button } from '../ui/button';
 import TagBadge from './tag-badge';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
+import { users } from '@/lib/mock-data';
 
 
 interface LeadDrawerProps {
@@ -32,11 +33,6 @@ interface LeadDrawerProps {
 
 export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerProps) {
   const firestore = useFirestore();
-  const usersQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'users'))
-  }, [firestore]);
-  const { data: users } = useCollection<User>(usersQuery);
   
   const stagesQuery = useMemoFirebase(() => {
     if (!firestore) return null;

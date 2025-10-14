@@ -18,6 +18,7 @@ import { Checkbox } from '../ui/checkbox';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { BrazilFlagIcon } from '../icons';
 import { collection, query, orderBy } from 'firebase/firestore';
+import { users } from '@/lib/mock-data';
 
 interface NewLeadDialogProps {
   isOpen: boolean;
@@ -29,12 +30,6 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
   const { toast } = useToast();
   const { user: authUser } = useUser();
   const firestore = useFirestore();
-  
-  const usersQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'users'));
-  }, [firestore]);
-  const { data: users } = useCollection<User>(usersQuery);
   
   const tagsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
