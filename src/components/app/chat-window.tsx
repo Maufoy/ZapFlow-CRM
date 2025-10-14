@@ -69,11 +69,14 @@ export default function ChatWindow({
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  const usersQuery = useMemoFirebase(() => query(collection(firestore, 'users')), [firestore]);
+  const usersQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'users'));
+  }, [firestore]);
   const { data: users } = useCollection<User>(usersQuery);
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || !firestore) return null;
     return query(collection(firestore, `users/${user.uid}/whatsappInstances`), limit(1));
   }, [firestore, user]);
   
@@ -82,7 +85,7 @@ export default function ChatWindow({
 
 
   const messagesQuery = useMemoFirebase(() => {
-    if (!userId || !conversation.id) return null;
+    if (!userId || !conversation.id || !firestore) return null;
     return query(
         collection(firestore, `users/${userId}/conversations/${conversation.id}/messages`),
         orderBy('timeISO', 'asc')
@@ -111,6 +114,7 @@ export default function ChatWindow({
         });
         return;
     }
+    if (!firestore) return;
 
     const messagesRef = collection(firestore, `users/${userId}/conversations/${conversation.id}/messages`);
     const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
@@ -160,6 +164,7 @@ export default function ChatWindow({
   };
   
     const handleUpdateStage = async (newStage: string) => {
+        if (!firestore) return;
         const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
         try {
             await updateDoc(conversationRef, { stage: newStage });
@@ -171,7 +176,7 @@ export default function ChatWindow({
     
     const handleUpdateOwner = async (newOwnerId: string) => {
         const newOwner = users?.find(u => u.id === newOwnerId);
-        if (!newOwner) return;
+        if (!newOwner || !firestore) return;
 
         const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
         try {
@@ -183,6 +188,7 @@ export default function ChatWindow({
     };
     
     const handleDeleteConversation = async () => {
+        if (!firestore) return;
         const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
         try {
             // First, delete all messages in the subcollection
@@ -333,5 +339,3 @@ export default function ChatWindow({
     </div>
   );
 }
-
-    

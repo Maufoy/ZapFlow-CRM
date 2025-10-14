@@ -15,7 +15,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const firestore = useFirestore();
 
   const conversationsQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || !firestore) return null;
     return query(collection(firestore, `users/${user.uid}/conversations`));
   }, [firestore, user]);
 

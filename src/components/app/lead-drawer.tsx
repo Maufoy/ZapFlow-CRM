@@ -33,7 +33,10 @@ interface LeadDrawerProps {
 
 export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerProps) {
   const firestore = useFirestore();
-  const usersQuery = useMemoFirebase(() => query(collection(firestore, 'users')), [firestore]);
+  const usersQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'users'))
+  }, [firestore]);
   const { data: users } = useCollection<User>(usersQuery);
 
   return (
@@ -103,5 +106,3 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
     </Sheet>
   );
 }
-
-    

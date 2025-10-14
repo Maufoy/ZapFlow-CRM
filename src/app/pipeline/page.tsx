@@ -48,7 +48,7 @@ export default function PipelinePage() {
   const { toast } = useToast();
 
   const conversationsQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || !firestore) return null;
     return query(collection(firestore, `users/${user.uid}/conversations`), orderBy('lastContactISO', 'desc'));
   }, [firestore, user]);
 
@@ -91,7 +91,7 @@ export default function PipelinePage() {
   };
   
   const handleAddLead = async (newConversationData: Omit<Conversation, 'id' | 'lastContactISO' | 'slaStatus' | 'unreadCount' | 'status'>) => {
-    if (!user) {
+    if (!user || !firestore) {
         toast({
             variant: 'destructive',
             title: 'Erro',
@@ -148,5 +148,3 @@ export default function PipelinePage() {
     </AppLayout>
   );
 }
-
-    

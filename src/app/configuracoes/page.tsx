@@ -59,7 +59,10 @@ function GeneralTab() {
 function UsersTab() {
   const { toast } = useToast();
   const firestore = useFirestore();
-  const usersQuery = useMemoFirebase(() => query(collection(firestore, 'users')), [firestore]);
+  const usersQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'users'));
+  }, [firestore]);
   const { data: users, isLoading } = useCollection<User>(usersQuery);
 
   const handleInvite = () => {
@@ -81,6 +84,7 @@ function UsersTab() {
         });
         return;
     }
+    if (!firestore) return;
     try {
       await deleteDoc(doc(firestore, 'users', userId));
       toast({
@@ -216,7 +220,7 @@ function IntegrationsTab() {
   const firestore = useFirestore();
   
   const instanceCollectionQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || !firestore) return null;
     return query(collection(firestore, `users/${user.uid}/whatsappInstances`), limit(1));
   }, [firestore, user]);
   
@@ -243,7 +247,7 @@ function IntegrationsTab() {
   }, []);
   
   const finishConnection = useCallback(() => {
-    if (!user || !instanceName) return;
+    if (!user || !instanceName || !firestore) return;
 
     const instanceRef = doc(firestore, `users/${user.uid}/whatsappInstances`, instanceName);
     const newInstance: Omit<WhatsappInstance, 'id'> = {
@@ -357,7 +361,7 @@ function IntegrationsTab() {
   };
 
   const handleDisconnectWhatsapp = async () => {
-      if (!connectedInstance) return;
+      if (!connectedInstance || !firestore || !user) return;
 
       const instanceDocRef = doc(firestore, `users/${user.uid}/whatsappInstances`, connectedInstance.id);
       try {
@@ -549,5 +553,3 @@ export default function SettingsPage() {
     </AppLayout>
   );
 }
-
-    

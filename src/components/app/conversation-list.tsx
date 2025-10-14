@@ -44,7 +44,7 @@ function ConversationListItem({ conversation, onSelectConversation, isSelected }
     
     // Query para a última mensagem da conversa
     const lastMessageQuery = useMemoFirebase(() => {
-        if (!user) return null;
+        if (!user || !firestore) return null;
         return query(
             collection(firestore, `users/${user.uid}/conversations/${conversation.id}/messages`),
             orderBy('timeISO', 'desc'),

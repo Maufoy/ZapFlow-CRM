@@ -31,7 +31,10 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
   const { user: authUser } = useUser();
   const firestore = useFirestore();
   
-  const usersQuery = useMemoFirebase(() => query(collection(firestore, 'users')), [firestore]);
+  const usersQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'users'));
+  }, [firestore]);
   const { data: users } = useCollection<User>(usersQuery);
 
   const [name, setName] = useState('');
@@ -195,5 +198,3 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
     </Dialog>
   );
 }
-
-    

@@ -45,7 +45,7 @@ export default function InboxPage() {
   const { toast } = useToast();
 
   const conversationsQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || !firestore) return null;
     return query(collection(firestore, `users/${user.uid}/conversations`), orderBy('lastContactISO', 'desc'));
   }, [firestore, user]);
 
