@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, QrCode, Loader2, AlertCircle, KeyRound, CheckCircle, Trash2, GripVertical } from 'lucide-react';
+import { MoreHorizontal, QrCode, Loader2, AlertCircle, KeyRound, CheckCircle, Trash2, GripVertical, RefreshCw } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import Image from 'next/image';
@@ -202,7 +202,7 @@ function TemplatesTab() {
   )
 }
 
-function SortableStageItem({ stage }: { stage: PipelineStage }) {
+function SortableStageItem({ stage, onDelete }: { stage: PipelineStage, onDelete: (id: string) => void }) {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: stage.id });
 
     const style = {
@@ -216,9 +216,25 @@ function SortableStageItem({ stage }: { stage: PipelineStage }) {
                 <GripVertical className="h-5 w-5" />
             </button>
             <span className="flex-1">{stage.name}</span>
-            <Button variant="ghost" size="icon" className="h-6 w-6">
-                <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
+             <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-6 w-6">
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Apagar etapa "{stage.name}"?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                           Leads nesta etapa não serão apagados, mas a etapa será removida. Esta ação não pode ser desfeita.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => onDelete(stage.id)}>Sim, apagar</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
@@ -339,10 +355,39 @@ function TagsAndStagesTab() {
         try {
             await deleteDoc(doc(firestore, 'pipelineStages', stageId));
             toast({ title: 'Etapa removida', description: 'A etapa foi removida do funil.' });
-            // Note: Re-ordering might be needed here if there are gaps, but Firestore queries on `order` will still work.
-            // For simplicity, we are not re-numbering the order of remaining stages.
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Erro ao remover etapa', description: error.message });
+        }
+    };
+
+    const handleRestoreDefaultStages = async () => {
+        if (!firestore) return;
+
+        const defaultStages = [
+            { name: 'Novo', order: 0 },
+            { name: 'Qualificação', order: 1 },
+            { name: 'Negociação', order: 2 },
+            { name: 'Ganho', order: 3 },
+            { name: 'Perdido', order: 4 }
+        ];
+
+        try {
+            const batch = writeBatch(firestore);
+            const stagesRef = collection(firestore, 'pipelineStages');
+
+            // Opcional: apagar etapas existentes antes de restaurar
+            // const snapshot = await getDocs(stagesRef);
+            // snapshot.docs.forEach(doc => batch.delete(doc.ref));
+
+            defaultStages.forEach(stage => {
+                const stageDoc = doc(stagesRef);
+                batch.set(stageDoc, stage);
+            });
+
+            await batch.commit();
+            toast({ title: 'Etapas restauradas!', description: 'As etapas padrão do funil foram criadas com sucesso.' });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Erro ao restaurar', description: error.message });
         }
     };
     
@@ -413,9 +458,28 @@ function TagsAndStagesTab() {
             </CardContent>
         </Card>
         <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
                 <CardTitle>Etapas do Funil</CardTitle>
                 <CardDescription>Personalize as etapas do seu pipeline de vendas.</CardDescription>
+              </div>
+              <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                      <Button variant="outline" size="sm"><RefreshCw className="mr-2 h-4 w-4" />Restaurar padrão</Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                      <AlertDialogHeader>
+                          <AlertDialogTitle>Restaurar etapas padrão?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                              Isso irá ADICIONAR as 5 etapas padrão do sistema ao seu funil. As etapas existentes não serão apagadas. Deseja continuar?
+                          </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction onClick={handleRestoreDefaultStages}>Sim, restaurar</AlertDialogAction>
+                      </AlertDialogFooter>
+                  </AlertDialogContent>
+              </AlertDialog>
             </CardHeader>
             <CardContent>
                 <form onSubmit={handleCreateStage} className="flex items-center gap-2 mb-6">
@@ -427,14 +491,19 @@ function TagsAndStagesTab() {
                      </Button>
                 </form>
 
-                 {isLoadingStages ? <p>Carregando etapas...</p> : (
+                 {isLoadingStages ? <p>Carregando etapas...</p> : stages.length > 0 ? (
                     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                         <SortableContext items={stageIds} strategy={verticalListSortingStrategy}>
                             <div className="space-y-2">
-                                {stages.map(stage => <SortableStageItem key={stage.id} stage={stage} />)}
+                                {stages.map(stage => <SortableStageItem key={stage.id} stage={stage} onDelete={handleDeleteStage} />)}
                             </div>
                         </SortableContext>
                     </DndContext>
+                 ) : (
+                    <div className="text-center text-muted-foreground border-2 border-dashed rounded-lg p-8">
+                        <p>Nenhuma etapa do funil encontrada.</p>
+                        <p className="text-sm">Use o botão acima para restaurar as etapas padrão.</p>
+                    </div>
                  )}
             </CardContent>
         </Card>
@@ -753,7 +822,7 @@ export default function SettingsPage() {
     <AppLayout>
       <div className="space-y-6">
         <h1 className="text-3xl font-bold tracking-tight">Configurações</h1>
-        <Tabs defaultValue="integrations" className="w-full">
+        <Tabs defaultValue="tags" className="w-full">
           <TabsList>
             <TabsTrigger value="general">Geral</TabsTrigger>
             <TabsTrigger value="users">Equipe</TabsTrigger>
