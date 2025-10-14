@@ -16,7 +16,7 @@ export async function initializeAdminApp(): Promise<App> {
     return getApp();
   }
 
-  // A forma mais robusta em ambientes Google Cloud é inicializar com o Project ID.
+  // A forma mais robusta em ambientes Google Cloud é inicializar com o Project ID e a Database URL.
   // O SDK irá descobrir as credenciais automaticamente.
   try {
     console.log(`Initializing Firebase Admin SDK for project: ${firebaseConfig.projectId}...`);
