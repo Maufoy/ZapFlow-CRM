@@ -1,9 +1,10 @@
 'use server';
 import { initializeAdminApp } from '@/firebase/server-init';
 import { getFirestore } from 'firebase-admin/firestore';
+import type { App } from 'firebase-admin/app';
 
-// Sistema de pub/sub em memória mais robusto, com canais por utilizador.
-// NÃO é adequado para produção com múltiplas instâncias de servidor.
+// This is a more robust in-memory pub/sub system with user-specific channels.
+// NOT suitable for production with multiple server instances.
 type Listener = (data: any) => void;
 const listeners: { [channel: string]: Listener[] } = {};
 
@@ -25,36 +26,33 @@ function publish(channel: string, data: any): void {
   }
 }
 
-// Inicializa o Firebase Admin para consultas no servidor.
+// Initialize Firebase Admin outside the request handlers to ensure it's a singleton.
+let adminApp: App;
 let db: FirebaseFirestore.Firestore;
-// The promise is stored to ensure we don't try to re-initialize while it's in progress.
-let adminAppPromise: Promise<any> | null = null;
-
-async function getDb() {
-    if (db) {
-        return db;
-    }
-    if (!adminAppPromise) {
-        adminAppPromise = initializeAdminApp();
-    }
-    const app = await adminAppPromise;
-    db = getFirestore(app);
-    return db;
+try {
+  adminApp = initializeAdminApp();
+  db = getFirestore(adminApp);
+} catch (e) {
+  console.error("Failed to initialize Firebase Admin during server startup.", e);
+  // The server will not be able to process Firestore requests.
 }
 
-
-// Este endpoint POST é chamado pelo n8n.
+// This POST endpoint is called by n8n.
 export async function POST(request: Request) {
   try {
     const webhookData = await request.json();
     console.log("Webhook data received on server:", webhookData);
+    
+    // Ensure the database is available. If not, initialization failed on startup.
+    if (!db) {
+       console.error("Firestore Admin DB not initialized. Cannot process webhook.");
+       return new Response(JSON.stringify({ success: false, message: "Server not ready, Firestore connection failed." }), { status: 503 });
+    }
 
-    const firestoreDb = await getDb();
-
-    // O n8n pode enviar um array, pegamos o primeiro item.
+    // n8n might send an array, so we take the first item.
     const body = (Array.isArray(webhookData) ? webhookData[0] : webhookData)?.body || webhookData;
 
-    // A instância (ex: "celmcp") é usada para encontrar o dono.
+    // The instance name (e.g., "celmcp") is used to find the owner.
     const instanceName = body.ownerId || body.instance || body.data?.owner;
 
     if (!instanceName) {
@@ -62,13 +60,8 @@ export async function POST(request: Request) {
       return new Response(JSON.stringify({ success: false, message: "Instance name missing" }), { status: 400 });
     }
     
-    if (!firestoreDb) {
-       console.error("Firestore Admin DB not initialized yet.");
-       return new Response(JSON.stringify({ success: false, message: "Server not ready" }), { status: 503 });
-    }
-
-    // Consulta para encontrar qual utilizador é o dono desta instância.
-    const instancesQuery = firestoreDb.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName);
+    // Query to find which user owns this instance.
+    const instancesQuery = db.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName);
     const querySnapshot = await instancesQuery.get();
 
     if (querySnapshot.empty) {
@@ -76,7 +69,7 @@ export async function POST(request: Request) {
       return new Response(JSON.stringify({ success: false, message: "Instance not associated with any user" }), { status: 404 });
     }
 
-    // Assume-se que o nome da instância é único em todo o sistema.
+    // Assume instance names are unique across the system.
     const instanceDoc = querySnapshot.docs[0];
     const targetUserId = instanceDoc.data().userId;
 
@@ -85,7 +78,7 @@ export async function POST(request: Request) {
         return new Response(JSON.stringify({ success: false, message: "User ID missing in instance config" }), { status: 500 });
     }
 
-    // Publica a mensagem APENAS para o canal do utilizador-alvo.
+    // Publish the message ONLY to the target user's channel.
     console.log(`Forwarding message to user channel: ${targetUserId}`);
     publish(targetUserId, body);
 
@@ -103,8 +96,8 @@ export async function POST(request: Request) {
   }
 }
 
-// Este endpoint GET é chamado pelo cliente para ouvir as mensagens.
-// Agora aceita um `userId` para se subscrever a um canal específico.
+// This GET endpoint is called by the client to listen for messages.
+// It now accepts a `userId` to subscribe to a specific channel.
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('userId');
@@ -116,11 +109,11 @@ export async function GET(request: Request) {
     const stream = new ReadableStream({
         start(controller) {
             const handleNewMessage = (data: any) => {
-                // Formato SSE: data: {JSON_string}\n\n
+                // SSE format: data: {JSON_string}\n\n
                 controller.enqueue(`data: ${JSON.stringify(data)}\n\n`);
             };
 
-            // Subscreve ao canal específico do utilizador
+            // Subscribe to the user-specific channel
             const unsubscribe = subscribe(userId, handleNewMessage);
             
             console.log(`Client connected to SSE stream for user: ${userId}`);
