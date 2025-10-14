@@ -1,135 +1,178 @@
-/**
- * @fileoverview Firestore Security Rules for CRM Data Model
- *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user profiles,
- * conversations, messages, and WhatsApp instances. Users can only access
- * their own data. Templates, categories, and tags are publicly readable.
- *
- * Data Structure:
- * - /users/{userId}: User profiles, accessible only by the owning user.
- * - /users/{userId}/conversations/{conversationId}: Conversations owned by a user.
- * - /users/{userId}/conversations/{conversationId}/messages/{messageId}: Messages within a conversation, inheriting ownership.
- * - /templates/{templateId}: Message templates, publicly readable.
- * - /categories/{categoryId}: Template categories, publicly readable.
- * - /tags/{tagId}: Tags, publicly readable.
- * - /users/{userId}/whatsappInstances/{instanceName}: WhatsApp instance configurations for a user.
- *
- * Key Security Decisions:
- * - User listing is explicitly denied to prevent unauthorized data access.
- * - Read-only collections (templates, categories, tags) are publicly readable using `if true;`.
- * - Ownership is enforced at the path level to ensure data consistency and prevent unauthorized modifications.
- *
- * Denormalization for Authorization:
- * The `Conversation` entity embeds `Contact` and references the `User` (owner) directly,
- * avoiding the need for complex `get()` calls to determine ownership.
- *
- * Structural Segregation:
- * Private user data (conversations, messages, WhatsApp instances) is stored under
- * the /users/{userId} path, while public data (templates, categories, tags) is stored
- * in top-level collections, enabling clear separation of access control.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Protects user profiles. Only the user can read and write their own profile.
-     * @path /users/{userId}
+     * @description: Manages user profiles. Only the authenticated user can read and write their own profile.
+     * @path: /users/{userId}
+     * @allow: (create) Authenticated user creates their profile with a matching userId.
+     * @deny: (create) Authenticated user attempts to create a profile with a mismatched userId.
+     * @principle: Enforces document ownership for all operations.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+      //function definitions
+
+      function isSignedIn() {
+        return request.auth != null;
       }
 
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isSignedIn() && isOwner(userId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if false; // User listing is not allowed.
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Protects conversations within a user's profile. Only the owner can read and write conversations.
-     * @path /users/{userId}/conversations/{conversationId}
+     * @description: Manages conversations for a specific user. Only the owner (based on the userId in the path) can access these conversations.
+     * @path: /users/{userId}/conversations/{conversationId}
+     * @allow: (create) Authenticated user creates a new conversation under their user ID.
+     * @deny: (create) Authenticated user attempts to create a conversation under another user's ID.
+     * @principle: Enforces document ownership through path-based authorization.
      */
     match /users/{userId}/conversations/{conversationId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+
+      function isSignedIn() {
+        return request.auth != null;
       }
 
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isSignedIn() && isOwner(userId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Protects messages within a conversation. Only the owner of the conversation can read and write messages.
-     * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}
+     * @description: Manages messages within a specific conversation. Access is restricted to the owner of the conversation.
+     * @path: /users/{userId}/conversations/{conversationId}/messages/{messageId}
+     * @allow: (create) Authenticated user creates a new message within their conversation.
+     * @deny: (create) Authenticated user attempts to create a message in another user's conversation.
+     * @principle: Inherits ownership from the parent conversation document.
      */
     match /users/{userId}/conversations/{conversationId}/messages/{messageId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+
+      function isSignedIn() {
+        return request.auth != null;
       }
 
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isSignedIn() && isOwner(userId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allows global read access to message templates.
-     * @path /templates/{templateId}
+     * @description: Manages message templates. Provides public read access to all templates.
+     * @path: /templates/{templateId}
+     * @allow: (get) Any user can retrieve a template.
+     * @deny: (create) Only authenticated users can create a new template.
+     * @principle: Allows public read access while restricting write access to authenticated users.
      */
     match /templates/{templateId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
-    }
 
-    /**
-     * @description Allows global read access to categories.
-     * @path /categories/{categoryId}
-     */
-    match /categories/{categoryId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
-    }
-
-    /**
-     * @description Allows global read access to tags.
-     * @path /tags/{tagId}
-     */
-    match /tags/{tagId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
-    }
-     /**
-     * @description Protects WhatsApp instance configurations within a user's profile. Only the user can read and write their own instance data.
-     * @path /users/{userId}/whatsappInstances/{instanceName}
-     */
-    match /users/{userId}/whatsappInstances/{instanceName} {
-       function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+      function isSignedIn() {
+        return request.auth != null;
       }
 
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn();
+      allow update: if isSignedIn(); // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow delete: if isSignedIn(); // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description: Manages categories for message templates. Provides public read access to all categories.
+     * @path: /categories/{categoryId}
+     * @allow: (get) Any user can retrieve a category.
+     * @deny: (create) Only authenticated users can create a new category.
+     * @principle: Allows public read access while restricting write access to authenticated users.
+     */
+    match /categories/{categoryId} {
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn();
+      allow update: if isSignedIn(); // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow delete: if isSignedIn(); // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description: Manages tags. Provides public read access to all tags.
+     * @path: /tags/{tagId}
+     * @allow: (get) Any user can retrieve a tag.
+     * @deny: (create) Only authenticated users can create a new tag.
+     * @principle: Allows public read access while restricting write access to authenticated users.
+     */
+    match /tags/{tagId} {
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn();
+      allow update: if isSignedIn(); // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow delete: if isSignedIn(); // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description: Manages WhatsApp instance configurations for a specific user. Only the user can read and write their own instance configurations.
+     * @path: /users/{userId}/whatsappInstances/{instanceName}
+     * @allow: (create) Authenticated user creates their whatsapp instance with a matching userId.
+     * @deny: (create) Authenticated user attempts to create a whatsapp instance with a mismatched userId.
+     * @principle: Enforces document ownership for all operations.
+     */
+    match /users/{userId}/whatsappInstances/{instanceName} {
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isSignedIn() && isOwner(userId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
   }
 }
