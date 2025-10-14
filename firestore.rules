@@ -1,93 +1,76 @@
 /**
- * @fileoverview Firestore Security Rules for the CRM application.
- *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user profiles,
- * conversations, messages and WhatsApp instances, ensuring that users can only
- * access and modify their own data. It also provides public read access to shared
- * resources like templates, categories, tags and pipeline stages, while allowing
- * anyone to create, update and delete these global resources for simplicity.
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a strict user-ownership model for user profiles, conversations, and WhatsApp instances, while allowing public read access to shared resources like templates, categories, tags, and pipeline stages.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profiles, conversations, messages, and WhatsApp Instances.
- *   The `userId` path segment is the Firebase Auth UID, enforcing user-ownership.
- * - /templates/{templateId}: Stores message templates, accessible globally.
- * - /categories/{categoryId}: Stores template categories, accessible globally.
- * - /tags/{tagId}: Stores tags for conversations, accessible globally.
- * - /pipelineStages/{stageId}: Stores pipeline stages, accessible globally.
+ * - /users/{userId}: Stores user profile data, accessible only to the user with the matching UID.
+ * - /users/{userId}/conversations/{conversationId}: Stores conversations owned by a specific user.
+ * - /users/{userId}/conversations/{conversationId}/messages/{messageId}: Stores messages within a conversation, inheriting ownership from the parent conversation.
+ * - /templates/{templateId}: Stores message templates, publicly readable.
+ * - /categories/{categoryId}: Stores template categories, publicly readable.
+ * - /tags/{tagId}: Stores tags, publicly readable.
+ * - /users/{userId}/whatsappInstances/{instanceName}: Stores WhatsApp instance configurations, accessible only to the user with the matching UID.
+ * - /pipelineStages/{stageId}: Stores pipeline stages, publicly readable.
  *
  * Key Security Decisions:
- * - User listing is disallowed to prevent unauthorized access to user data.
- * - Public read access is granted for templates, categories, and tags to
- *   simplify the application's data model and development.
- *
- * Denormalization for Authorization:
- * - Conversations are stored as subcollections under `/users/{userId}` and contain the `ownerId`, enabling simple ownership checks.
- * - WhatsappInstances are stored as subcollections under `/users/{userId}` and contain the `userId`, enabling simple ownership checks.
+ * - User listing is explicitly denied.
+ * - All write operations are protected by authorization checks.
+ * - Data essential for authorization (e.g., ownerId) is enforced on document creation and immutability is enforced on update.
+ * - Public collections for templates, categories, tags and pipelineStages are read-only for unauthenticated users and write-only for authenticated users.
  */
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
      * @description Checks if the user is signed in.
-     * @path N/A
-     * @allow N/A
-     * @deny N/A
-     * @principle Authentication required for all protected paths.
+     * @return {boolean} True if the user is signed in, false otherwise.
      */
     function isSignedIn() {
       return request.auth != null;
     }
 
     /**
-     * @description Checks if the user ID matches the authenticated user's UID.
-     * @path N/A
-     * @allow N/A
-     * @deny N/A
-     * @principle Enforces user-ownership based on path.
+     * @description Checks if the authenticated user's ID matches the provided user ID.
+     * @param {string} userId - The user ID to compare against.
+     * @return {boolean} True if the user is the owner, false otherwise.
      */
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
 
     /**
-     * @description Checks if the user is the owner of an existing document.
-     * @path N/A
-     * @allow N/A
-     * @deny N/A
-     * @principle Enforces document existence and ownership.
+     * @description Checks if the authenticated user's ID matches the provided user ID and that the document exists
+     * @param {string} userId - The user ID to compare against.
+     * @return {boolean} True if the user is the owner and the document exists, false otherwise.
      */
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Rules for user profiles.
+     * @description Rule for user profiles.
      * @path /users/{userId}
-     * @allow (create) If the user is creating their own profile (auth UID matches userId).
-     * @allow (get, update, delete) If the user is the owner of the profile.
-     * @deny (list) Listing users is not permitted.
-     * @deny (create) If the user is not authenticated.
-     * @deny (update, delete) If the user is not the owner.
-     * @principle Enforces document ownership for writes and prevents user listing.
+     * @allow (create) - Authenticated user with matching UID can create their profile.
+     * @allow (get, update, delete) - Authenticated user with matching UID can get, update, and delete their profile.
+     * @deny (create) - Authenticated user creating a profile with a mismatched UID.
+     * @deny (get, update, delete) - Unauthenticated user attempting to read/write a profile.
+     * @principle Enforces document ownership for writes.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow create: if isOwner(userId) && request.resource.data.id == request.auth.uid;
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Rules for conversations under a user.
+     * @description Rule for conversations under a user.
      * @path /users/{userId}/conversations/{conversationId}
-     * @allow (create, get, list, update, delete) If the user is the owner of the conversation.
-     * @deny (create) If the user is not authenticated.
-     * @deny (update, delete) If the user is not the owner.
-     * @principle Enforces document ownership for writes.
+     * @allow (create, get, list, update, delete) - The owner can create, read, list, update, and delete their conversations.
+     * @deny (create, get, list, update, delete) - A non-owner attempting to access or modify the conversation.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/conversations/{conversationId} {
       allow get: if isOwner(userId);
@@ -98,12 +81,11 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for messages within a conversation.
+     * @description Rule for messages within a conversation.
      * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}
-     * @allow (create, get, list, update, delete) If the user is the owner of the parent conversation.
-     * @deny (create) If the user is not authenticated.
-     * @deny (update, delete) If the user is not the owner of the parent conversation.
-     * @principle Enforces document ownership inherited from the conversation for writes.
+     * @allow (create, get, list, update, delete) - The owner of the conversation can create, read, list, update and delete messages.
+     * @deny (create, get, list, update, delete) - A non-owner attempting to access or modify messages.
+     * @principle Inherits document ownership from the parent conversation for all operations.
      */
     match /users/{userId}/conversations/{conversationId}/messages/{messageId} {
       allow get: if isOwner(userId);
@@ -114,75 +96,66 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for message templates.
+     * @description Rule for message templates.
      * @path /templates/{templateId}
-     * @allow (get, list) Public read access.
-     * @allow (create, update, delete) All authenticated users can manage templates.
-     * @principle Allows global read access and authenticated write access to templates.
+     * @allow (get, list) - Public read access to templates.
+     * @allow (create, update, delete) - Only signed in users can create, update, or delete templates
+     * @principle Public read access with authentication required for write access.
      */
     match /templates/{templateId} {
       allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && resource != null;
-      allow delete: if isSignedIn() && resource != null;
+      allow create, update, delete: if isSignedIn();
     }
 
     /**
-     * @description Rules for template categories.
+     * @description Rule for categories.
      * @path /categories/{categoryId}
-     * @allow (get, list) Public read access.
-     * @allow (create, update, delete) All authenticated users can manage categories.
-     * @principle Allows global read access and authenticated write access to categories.
+     * @allow (get, list) - Public read access to categories.
+     * @allow (create, update, delete) - Only signed in users can create, update, or delete categories.
+     * @principle Public read access with authentication required for write access.
      */
     match /categories/{categoryId} {
       allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && resource != null;
-      allow delete: if isSignedIn() && resource != null;
+      allow create, update, delete: if isSignedIn();
     }
 
     /**
-     * @description Rules for tags.
+     * @description Rule for tags.
      * @path /tags/{tagId}
-     * @allow (get, list) Public read access.
-     * @allow (create, update, delete) All authenticated users can manage tags.
-     * @principle Allows global read access and authenticated write access to tags.
+     * @allow (get, list) - Public read access to tags.
+     * @allow (create, update, delete) - Only signed in users can create, update, or delete tags.
+     * @principle Public read access with authentication required for write access.
      */
     match /tags/{tagId} {
       allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && resource != null;
-      allow delete: if isSignedIn() && resource != null;
+      allow create, update, delete: if isSignedIn();
     }
 
-    /**
-     * @description Rules for WhatsApp Instances under a user.
-     * @path /users/{userId}/whatsappInstances/{instanceName}
-     * @allow (create, get, list, update, delete) If the user is the owner.
-     * @deny (create) If the user is not authenticated.
-     * @deny (update, delete) If the user is not the owner.
-     * @principle Enforces document ownership for writes.
-     */
+     /**
+      * @description Rule for WhatsApp instance configurations.
+      * @path /users/{userId}/whatsappInstances/{instanceName}
+      * @allow (get, list, create, update, delete) - The owner can create, read, list, update, and delete their WhatsApp instance configurations.
+      * @deny (get, list, create, update, delete) - A non-owner attempting to access or modify the WhatsApp instance configurations.
+      * @principle Enforces document ownership for all operations.
+      */
     match /users/{userId}/whatsappInstances/{instanceName} {
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow create: if isOwner(userId) && request.resource.data.userId == request.auth.uid;
       allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Rules for pipeline stages.
+     * @description Rule for pipeline stages.
      * @path /pipelineStages/{stageId}
-     * @allow (get, list) Public read access.
-     * @allow (create, update, delete) All authenticated users can manage pipeline stages.
-     * @principle Allows global read access and authenticated write access to pipeline stages.
+     * @allow (get, list) - Public read access to pipeline stages.
+     * @allow (create, update, delete) - Only signed in users can create, update, or delete pipeline stages.
+     * @principle Public read access with authentication required for write access.
      */
     match /pipelineStages/{stageId} {
       allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && resource != null;
-      allow delete: if isSignedIn() && resource != null;
+      allow create, update, delete: if isSignedIn();
     }
   }
 }
