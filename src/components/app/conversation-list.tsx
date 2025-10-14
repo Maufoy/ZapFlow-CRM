@@ -39,18 +39,18 @@ function formatTimestamp(iso: string) {
 }
 
 function ConversationListItem({ conversation, onSelectConversation, isSelected }: { conversation: Conversation; onSelectConversation: (c: Conversation) => void; isSelected: boolean }) {
-    const { user } = useUser();
+    const { user: authUser } = useUser();
     const firestore = useFirestore();
     
     // Query para a última mensagem da conversa
     const lastMessageQuery = useMemoFirebase(() => {
-        if (!user || !firestore) return null;
+        if (!authUser || !firestore) return null;
         return query(
-            collection(firestore, `users/${user.uid}/conversations/${conversation.id}/messages`),
+            collection(firestore, `users/${authUser.uid}/conversations/${conversation.id}/messages`),
             orderBy('timeISO', 'desc'),
             limit(1)
         );
-    }, [firestore, user, conversation.id]);
+    }, [firestore, authUser, conversation.id]);
 
     const { data: lastMessageData } = useCollection<Message>(lastMessageQuery);
     const lastMessage = lastMessageData?.[0];

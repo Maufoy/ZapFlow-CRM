@@ -67,7 +67,6 @@ export type Conversation = {
   lastContactISO: string;
   slaStatus: 'verde' | 'amarelo' | 'vermelho';
   unreadCount: number;
-  messages?: Message[]; // Tornando opcional, pois virá de subcoleção
   status: 'novo' | 'aguardando' | 'respondido' | 'resolvido';
 };
 
@@ -84,5 +83,3 @@ export type WhatsappInstance = {
   instanceName: string;
   isConnected: boolean;
 };
-
-    
