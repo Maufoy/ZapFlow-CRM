@@ -25,6 +25,8 @@ import { collection, query, addDoc, orderBy } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import LeadDrawer from '@/components/app/lead-drawer';
+import { useAuth } from '@/contexts/auth-context';
+import { useRouter } from 'next/navigation';
 
 
 function LeadsSkeleton() {
@@ -67,11 +69,15 @@ export default function LeadsPage() {
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   
-  const { user, isUserLoading } = useUser();
+  const { user, isAuthLoading } = useAuth();
+  const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
-
-  const [isLoading, setIsLoading] = useState(true);
+  const [isClient, setIsClient] = useState(false);
+  
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const conversationsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -81,10 +87,10 @@ export default function LeadsPage() {
   const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);
 
    useEffect(() => {
-    if (!isUserLoading && !isConversationsLoading) {
-      setIsLoading(false);
+    if (isClient && !isAuthLoading && !user) {
+      router.push('/login');
     }
-  }, [isUserLoading, isConversationsLoading]);
+  }, [user, isAuthLoading, isClient, router]);
 
   const leads: Lead[] = useMemo(() => {
     if (!conversations) return [];
@@ -141,7 +147,7 @@ export default function LeadsPage() {
     }
   };
 
-  if (isLoading) {
+  if (!isClient || isAuthLoading || isConversationsLoading || !user) {
       return (
           <AppLayout>
             <div className="space-y-6">

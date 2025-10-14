@@ -26,6 +26,8 @@ import TagBadge from '@/components/app/tag-badge';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useAuth } from '@/contexts/auth-context';
+import { useRouter } from 'next/navigation';
 
 
 function GeneralTab() {
@@ -818,6 +820,24 @@ function IntegrationsTab() {
 }
 
 export default function SettingsPage() {
+  const { user, isAuthLoading } = useAuth();
+  const router = useRouter();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (isClient && !isAuthLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isAuthLoading, isClient, router]);
+
+  if (!isClient || isAuthLoading || !user) {
+    return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
+  }
+
   return (
     <AppLayout>
       <div className="space-y-6">

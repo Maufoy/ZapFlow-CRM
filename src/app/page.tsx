@@ -1,5 +1,7 @@
 'use client';
+import { useEffect, useState } from 'react';
 import type { NextPage } from 'next';
+import { useRouter } from 'next/navigation';
 import AppLayout from '@/components/app/app-layout';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,8 +23,27 @@ import {
   YAxis,
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/contexts/auth-context';
 
 const DashboardPage: NextPage = () => {
+  const { user, isAuthLoading } = useAuth();
+  const router = useRouter();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (isClient && !isAuthLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isAuthLoading, isClient, router]);
+
+  if (!isClient || isAuthLoading || !user) {
+    return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
+  }
+
   return (
     <AppLayout>
       <div className="space-y-6">

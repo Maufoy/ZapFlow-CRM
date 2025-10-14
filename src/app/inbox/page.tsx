@@ -12,6 +12,8 @@ import { users as mockUsers } from '@/lib/mock-data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MessageSquare } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/auth-context';
+import { useRouter } from 'next/navigation';
 
 function InboxSkeleton() {
   return (
@@ -40,11 +42,15 @@ function InboxSkeleton() {
 }
 
 export default function InboxPage() {
-  const { user, isUserLoading } = useUser();
+  const { user, isAuthLoading } = useAuth();
+  const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
-
-  const [isLoading, setIsLoading] = useState(true);
+  const [isClient, setIsClient] = useState(false);
+  
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const conversationsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -55,11 +61,11 @@ export default function InboxPage() {
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  useEffect(() => {
-    if (!isUserLoading && !isConversationsLoading) {
-      setIsLoading(false);
+   useEffect(() => {
+    if (isClient && !isAuthLoading && !user) {
+      router.push('/login');
     }
-  }, [isUserLoading, isConversationsLoading]);
+  }, [user, isAuthLoading, isClient, router]);
   
   useEffect(() => {
     if (conversations && conversations.length > 0 && !selectedConversation) {
@@ -222,7 +228,7 @@ export default function InboxPage() {
   }, [selectedConversation]);
 
 
-  if (isLoading) {
+  if (!isClient || isAuthLoading || isConversationsLoading || !user) {
     return (
       <AppLayout>
         <InboxSkeleton />

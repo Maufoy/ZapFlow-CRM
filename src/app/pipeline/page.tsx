@@ -9,6 +9,8 @@ import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebas
 import { collection, query, updateDoc, doc, addDoc, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/contexts/auth-context';
+import { useRouter } from 'next/navigation';
 
 function PipelineSkeleton() {
     return (
@@ -42,11 +44,15 @@ function PipelineSkeleton() {
 
 export default function PipelinePage() {
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
-  const { user, isUserLoading } = useUser();
+  const { user, isAuthLoading } = useAuth();
+  const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const [isClient, setIsClient] = useState(false);
   
-  const [isLoading, setIsLoading] = useState(true);
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const stagesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -62,10 +68,10 @@ export default function PipelinePage() {
   const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);
 
   useEffect(() => {
-    if (!isUserLoading && !isConversationsLoading && !isLoadingStages) {
-      setIsLoading(false);
+    if (isClient && !isAuthLoading && !user) {
+      router.push('/login');
     }
-  }, [isUserLoading, isConversationsLoading, isLoadingStages]);
+  }, [user, isAuthLoading, isClient, router]);
 
   const leads: Lead[] = useMemo(() => {
     if (!conversations) return [];
@@ -131,7 +137,7 @@ export default function PipelinePage() {
     }
   };
 
-  if (isLoading) {
+  if (!isClient || isAuthLoading || isConversationsLoading || isLoadingStages || !user) {
      return (
        <AppLayout>
           <div className="flex justify-between items-center mb-6">

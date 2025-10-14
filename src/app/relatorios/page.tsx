@@ -16,6 +16,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useAuth } from '@/contexts/auth-context';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 const COLORS = [
   'hsl(var(--chart-1))',
@@ -81,6 +84,24 @@ const componentMap = {
 }
 
 export default function ReportsPage() {
+    const { user, isAuthLoading } = useAuth();
+    const router = useRouter();
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
+
+    useEffect(() => {
+        if (isClient && !isAuthLoading && !user) {
+        router.push('/login');
+        }
+    }, [user, isAuthLoading, isClient, router]);
+
+    if (!isClient || isAuthLoading || !user) {
+        return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
+    }
+    
     const reportList = Object.values(reports);
 
     return (

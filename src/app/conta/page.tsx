@@ -11,10 +11,13 @@ import { useAuth } from '@/contexts/auth-context';
 import { useState, useEffect } from 'react';
 import { updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
 import { Loader2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export default function AccountPage() {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, isAuthLoading } = useAuth();
+  const router = useRouter();
+  const [isClient, setIsClient] = useState(false);
 
   const [name, setName] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -24,10 +27,16 @@ export default function AccountPage() {
   const [isSavingPassword, setIsSavingPassword] = useState(false);
 
   useEffect(() => {
-    if (user?.displayName) {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (isClient && !isAuthLoading && !user) {
+      router.push('/login');
+    } else if (user?.displayName) {
       setName(user.displayName);
     }
-  }, [user]);
+  }, [user, isAuthLoading, isClient, router]);
 
   const handleSaveProfile = async () => {
     if (!user) return;
@@ -89,6 +98,10 @@ export default function AccountPage() {
     if (!name) return 'U';
     return name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
   };
+
+  if (!isClient || isAuthLoading || !user) {
+    return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
+  }
 
   return (
     <AppLayout>

@@ -5,13 +5,12 @@ import AppSidebar from './sidebar';
 import AppHeader from './header';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/auth-context';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query } from 'firebase/firestore';
 import type { Conversation } from '@/lib/types';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  const { user, isAuthLoading } = useAuth();
-  const router = useRouter();
+  const { user } = useAuth();
   const firestore = useFirestore();
 
   const conversationsQuery = useMemoFirebase(() => {
@@ -25,17 +24,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     if (!conversations) return 0;
     return conversations.reduce((acc, conv) => acc + (conv.unreadCount || 0), 0);
   }, [conversations]);
-
-
-  useEffect(() => {
-    if (!isAuthLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isAuthLoading, router]);
-
-  if (isAuthLoading || !user) {
-    return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
-  }
 
   return (
     <SidebarProvider>
