@@ -9,7 +9,7 @@ import {
   Archive,
   MailWarning,
 } from 'lucide-react';
-import type { Conversation, Message, WhatsappInstance } from '@/lib/types';
+import type { Conversation, Message, WhatsappInstance, User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import TagBadge from './tag-badge';
 import {
@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { pipelineStages, users } from '@/lib/mock-data';
+import { pipelineStages } from '@/lib/mock-data';
 import MessageBubble from './message-bubble';
 import Composer from './composer';
 import { Button } from '../ui/button';
@@ -68,6 +68,9 @@ export default function ChatWindow({
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+
+  const usersQuery = useMemoFirebase(() => query(collection(firestore, 'users')), [firestore]);
+  const { data: users } = useCollection<User>(usersQuery);
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user) return null;
@@ -167,28 +170,36 @@ export default function ChatWindow({
     };
     
     const handleUpdateOwner = async (newOwnerId: string) => {
-        const newOwner = users.find(u => u.id === newOwnerId);
+        const newOwner = users?.find(u => u.id === newOwnerId);
         if (!newOwner) return;
 
         const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
         try {
             await updateDoc(conversationRef, { owner: newOwner });
-            toast({ title: "Dono atualizado", description: `A conversa foi atribuída para ${newOwner.name}.` });
+            toast({ title: "Responsável atualizado", description: `A conversa foi atribuída para ${newOwner.name}.` });
         } catch (error) {
-            toast({ variant: 'destructive', title: "Erro ao atualizar", description: "Não foi possível alterar o dono." });
+            toast({ variant: 'destructive', title: "Erro ao atualizar", description: "Não foi possível alterar o responsável." });
         }
     };
     
     const handleDeleteConversation = async () => {
         const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
         try {
+            // First, delete all messages in the subcollection
+            const messagesRef = collection(firestore, `users/${userId}/conversations/${conversation.id}/messages`);
+            const messagesSnapshot = await getDocs(messagesRef);
+            const deletePromises = messagesSnapshot.docs.map(docSnapshot => deleteDoc(docSnapshot.ref));
+            await Promise.all(deletePromises);
+
+            // Then, delete the conversation itself
             await deleteDoc(conversationRef);
+            
             toast({
                 title: "Conversa apagada",
-                description: "A conversa foi removida permanentemente.",
+                description: "A conversa e todas as suas mensagens foram removidas.",
                 variant: "destructive"
             });
-            // onBack(); // Opcional: voltar para a lista após apagar
+            // onBack(); // This is implicitly handled by the collection update
         } catch (error) {
             toast({ variant: 'destructive', title: "Erro ao apagar", description: "Não foi possível remover a conversa." });
             console.error("Error deleting conversation: ", error);
@@ -284,13 +295,13 @@ export default function ChatWindow({
             </Select>
         </div>
         <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Dono:</span>
+            <span className="text-muted-foreground">Responsável:</span>
              <Select defaultValue={conversation.owner.id} onValueChange={handleUpdateOwner}>
                 <SelectTrigger className="h-7 text-xs w-[120px] bg-secondary border-none">
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                    {users.map(user => <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>)}
+                    {users?.map(user => <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>)}
                 </SelectContent>
             </Select>
         </div>

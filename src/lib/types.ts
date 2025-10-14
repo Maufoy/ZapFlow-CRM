@@ -84,3 +84,5 @@ export type WhatsappInstance = {
   instanceName: string;
   isConnected: boolean;
 };
+
+    

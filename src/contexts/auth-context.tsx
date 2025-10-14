@@ -2,8 +2,9 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { Auth, onAuthStateChanged, User, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { useFirebase } from '@/firebase';
+import { useFirebase, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
+import { doc, setDoc } from 'firebase/firestore';
 
 interface AuthContextType {
   user: User | null;
@@ -17,6 +18,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { auth } = useFirebase();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
@@ -60,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [auth, toast]);
 
    const signup = useCallback(async (name: string, email: string, pass: string) => {
-    if (!auth) {
+    if (!auth || !firestore) {
       toast({
         variant: "destructive",
         title: "Erro de Autenticação",
@@ -70,7 +72,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
-      await updateProfile(userCredential.user, { displayName: name });
+      const { user } = userCredential;
+      await updateProfile(user, { 
+        displayName: name,
+        photoURL: `https://picsum.photos/seed/${user.uid}/40/40`,
+      });
+
+      // Create a user profile document in Firestore
+      const userDocRef = doc(firestore, 'users', user.uid);
+      await setDoc(userDocRef, {
+        id: user.uid,
+        name: name,
+        email: user.email,
+        avatarUrl: `https://picsum.photos/seed/${user.uid}/40/40`,
+        role: 'vendedor', // Default role
+        active: true,
+      });
+
        toast({
         title: "Conta criada com sucesso!",
         description: "Seu novo usuário foi criado e você foi logado.",
@@ -89,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         description: description,
       });
     }
-  }, [auth, toast]);
+  }, [auth, firestore, toast]);
 
   const logout = useCallback(async () => {
     if (!auth) return;
@@ -119,3 +137,5 @@ export function useAuth() {
   }
   return context;
 }
+
+    

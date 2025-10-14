@@ -8,7 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { COMPANY } from '@/lib/company';
 import { useToast } from '@/hooks/use-toast';
-import { users, tags as allTags, pipelineStages } from '@/lib/mock-data';
+import { tags as allTags, pipelineStages } from '@/lib/mock-data';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -19,8 +19,8 @@ import Image from 'next/image';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit } from 'firebase/firestore';
-import type { WhatsappInstance } from '@/lib/types';
+import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit, orderBy } from 'firebase/firestore';
+import type { WhatsappInstance, User } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -58,12 +58,42 @@ function GeneralTab() {
 
 function UsersTab() {
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const usersQuery = useMemoFirebase(() => query(collection(firestore, 'users')), [firestore]);
+  const { data: users, isLoading } = useCollection<User>(usersQuery);
 
   const handleInvite = () => {
+    // TODO: Implement proper user invitation flow
     toast({
-      title: 'Convite enviado!',
-      description: 'Um link de convite foi enviado para o novo usuário (simulado).',
+      title: 'Funcionalidade em desenvolvimento',
+      description: 'O convite de novos usuários será implementado em breve.',
     });
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    // TODO: This should call a server-side function to delete the user from Firebase Auth
+    // and handle their associated data. For now, we just delete from the 'users' collection.
+    if(users?.length === 1) {
+        toast({
+            variant: 'destructive',
+            title: 'Não é possível remover o único usuário',
+            description: 'Você não pode remover o último usuário da equipe.',
+        });
+        return;
+    }
+    try {
+      await deleteDoc(doc(firestore, 'users', userId));
+      toast({
+        title: 'Usuário removido',
+        description: 'O usuário foi removido da equipe com sucesso.',
+      });
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao remover usuário',
+        description: error.message,
+      });
+    }
   };
   
   return (
@@ -76,6 +106,9 @@ function UsersTab() {
         <Button onClick={handleInvite}>Convidar usuário</Button>
       </CardHeader>
       <CardContent>
+        {isLoading ? (
+          <p>Carregando usuários...</p>
+        ) : (
         <Table>
             <TableHeader>
                 <TableRow>
@@ -86,7 +119,7 @@ function UsersTab() {
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {users.map(user => (
+                {users?.map(user => (
                     <TableRow key={user.id}>
                         <TableCell>
                             <div className="flex items-center gap-3">
@@ -107,22 +140,41 @@ function UsersTab() {
                             </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                           <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem>Editar permissões</DropdownMenuItem>
-                                <DropdownMenuItem>Desativar usuário</DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                           <AlertDialog>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem>Editar permissões</DropdownMenuItem>
+                                  <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem className="text-destructive">Desativar usuário</DropdownMenuItem>
+                                  </AlertDialogTrigger>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Esta ação não pode ser desfeita. O usuário será permanentemente removido.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => handleDeleteUser(user.id)}>
+                                    Sim, remover
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                         </TableCell>
                     </TableRow>
                 ))}
             </TableBody>
         </Table>
+        )}
       </CardContent>
     </Card>
   )

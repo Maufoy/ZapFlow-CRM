@@ -11,13 +11,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { users, pipelineStages, tags as allTags } from '@/lib/mock-data';
+import { pipelineStages, tags as allTags } from '@/lib/mock-data';
 import type { Conversation, Tag, User } from '@/lib/types';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '../ui/checkbox';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { BrazilFlagIcon } from '../icons';
+import { collection, query } from 'firebase/firestore';
 
 interface NewLeadDialogProps {
   isOpen: boolean;
@@ -28,11 +29,16 @@ interface NewLeadDialogProps {
 export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLeadDialogProps) {
   const { toast } = useToast();
   const { user: authUser } = useUser();
+  const firestore = useFirestore();
+  
+  const usersQuery = useMemoFirebase(() => query(collection(firestore, 'users')), [firestore]);
+  const { data: users } = useCollection<User>(usersQuery);
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [ddd, setDdd] = useState('');
   const [phone, setPhone] = useState('');
-  const [ownerId, setOwnerId] = useState<string | undefined>(authUser?.uid || users[0].id);
+  const [ownerId, setOwnerId] = useState<string | undefined>(authUser?.uid);
   const [stage, setStage] = useState<string | undefined>(pipelineStages[0]);
   const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
 
@@ -47,20 +53,20 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
     setEmail('');
     setDdd('');
     setPhone('');
-    setOwnerId(authUser?.uid || users[0].id);
+    setOwnerId(authUser?.uid);
     setStage(pipelineStages[0]);
     setSelectedTags([]);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const owner = users.find(u => u.id === ownerId);
+    const owner = users?.find(u => u.id === ownerId);
 
     if (!name || !ddd || !phone || !owner || !stage) {
       toast({
         variant: 'destructive',
         title: 'Campos obrigatórios',
-        description: 'Por favor, preencha nome, telefone completo, dono e etapa.',
+        description: 'Por favor, preencha nome, telefone completo, responsável e etapa.',
       });
       return;
     }
@@ -100,10 +106,6 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
     };
 
     onAddLead(newConversationData);
-    toast({
-      title: 'Lead criado!',
-      description: `${name} foi adicionado à sua lista de leads.`,
-    });
     onOpenChange(false);
     resetForm();
   };
@@ -142,13 +144,13 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
               </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="owner" className="text-right">Dono</Label>
+              <Label htmlFor="owner" className="text-right">Responsável</Label>
               <Select value={ownerId} onValueChange={setOwnerId}>
                 <SelectTrigger className="col-span-3">
                   <SelectValue placeholder="Selecione um responsável" />
                 </SelectTrigger>
                 <SelectContent>
-                  {users.map(user => <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>)}
+                  {users?.map(user => <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -193,3 +195,5 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
     </Dialog>
   );
 }
+
+    

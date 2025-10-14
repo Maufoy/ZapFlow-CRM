@@ -11,12 +11,14 @@ import {
 } from 'lucide-react';
 import type { User, Tag, Lead, Conversation, Template, Kpi, PipelineStage } from './types';
 import { COMPANY } from './company';
+import { collection, getDocs, query } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 
 const now = new Date();
 
 const mockDataTenant = {
   "fisk-macapa": {
-    users: [
+    initialUsers: [
       { id: 'u1', name: 'Marcos', email: 'marcos@example.com', avatarUrl: 'https://picsum.photos/seed/1/40/40', role: 'vendedor', active: true },
       { id: 'u2', name: 'Ana', email: 'ana@example.com', avatarUrl: 'https://picsum.photos/seed/2/40/40', role: 'gestor', active: true },
       { id: 'celmcp', name: 'Carlos', email: 'a.alfaia@yahoo.com', avatarUrl: 'https://picsum.photos/seed/3/40/40', role: 'admin', active: true },
@@ -127,7 +129,7 @@ if (!tenantData) {
   throw new Error(`Dados da empresa não encontrados para o ID: ${COMPANY.id}`);
 }
 
-export const users: User[] = tenantData.users;
+export const users: User[] = tenantData.initialUsers;
 export const tags: Tag[] = tenantData.tags;
 export const pipelineStages: PipelineStage[] = tenantData.pipelineStages;
 export const conversations: Conversation[] = tenantData.conversations;
@@ -150,3 +152,5 @@ export const messagesByDay = [
   { day: 'Sáb', count: 190 },
   { day: 'Dom', count: 90 },
 ];
+
+    

@@ -12,15 +12,18 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import type { Lead } from '@/lib/types';
+import type { Lead, User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Separator } from '../ui/separator';
 import { Label } from '../ui/label';
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { pipelineStages, users } from '@/lib/mock-data';
+import { pipelineStages } from '@/lib/mock-data';
 import { Button } from '../ui/button';
 import TagBadge from './tag-badge';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query } from 'firebase/firestore';
+
 
 interface LeadDrawerProps {
   lead: Lead;
@@ -29,6 +32,10 @@ interface LeadDrawerProps {
 }
 
 export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerProps) {
+  const firestore = useFirestore();
+  const usersQuery = useMemoFirebase(() => query(collection(firestore, 'users')), [firestore]);
+  const { data: users } = useCollection<User>(usersQuery);
+
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
       <SheetContent className="w-full sm:max-w-md p-0 flex flex-col">
@@ -57,10 +64,10 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
                 <Input id="value" defaultValue={lead.value.toFixed(2)} />
             </div>
              <div className="space-y-2">
-                <Label htmlFor="owner">Dono</Label>
+                <Label htmlFor="owner">Responsável</Label>
                 <Select defaultValue={lead.owner.id}>
                     <SelectTrigger id="owner"><SelectValue /></SelectTrigger>
-                    <SelectContent>{users.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
+                    <SelectContent>{users?.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
                 </Select>
             </div>
              <div className="space-y-2">
@@ -96,3 +103,5 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
     </Sheet>
   );
 }
+
+    

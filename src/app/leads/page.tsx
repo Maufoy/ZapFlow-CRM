@@ -37,7 +37,7 @@ function LeadsSkeleton() {
                         <TableHead className="hidden sm:table-cell">Telefone</TableHead>
                         <TableHead>Último contato</TableHead>
                         <TableHead>Etapa</TableHead>
-                        <TableHead className="hidden lg:table-cell">Dono</TableHead>
+                        <TableHead className="hidden lg:table-cell">Responsável</TableHead>
                         <TableHead className="hidden lg:table-cell">Origem</TableHead>
                         <TableHead>Tags</TableHead>
                         <TableHead>SLA</TableHead>
@@ -178,7 +178,7 @@ export default function LeadsPage() {
                 <Button variant="outline">Ações em massa <ChevronDown className="ml-2 h-4 w-4" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
-                <DropdownMenuItem><UserPlus className="mr-2 h-4 w-4" /> Atribuir dono</DropdownMenuItem>
+                <DropdownMenuItem><UserPlus className="mr-2 h-4 w-4" /> Atribuir responsável</DropdownMenuItem>
                 <DropdownMenuItem><Tag className="mr-2 h-4 w-4" /> Aplicar tag</DropdownMenuItem>
                 <DropdownMenuItem><ChevronsRight className="mr-2 h-4 w-4" /> Mover de etapa</DropdownMenuItem>
               </DropdownMenuContent>
@@ -193,7 +193,7 @@ export default function LeadsPage() {
                 <TableHead className="hidden sm:table-cell">Telefone</TableHead>
                 <TableHead>Último contato</TableHead>
                 <TableHead>Etapa</TableHead>
-                <TableHead className="hidden lg:table-cell">Dono</TableHead>
+                <TableHead className="hidden lg:table-cell">Responsável</TableHead>
                 <TableHead className="hidden lg:table-cell">Origem</TableHead>
                 <TableHead>Tags</TableHead>
                 <TableHead>SLA</TableHead>
@@ -234,3 +234,5 @@ export default function LeadsPage() {
     </AppLayout>
   );
 }
+
+    
