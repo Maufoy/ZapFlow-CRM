@@ -1,31 +1,150 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Permite a leitura da lista de usuários a qualquer usuário autenticado.
-    // A escrita só é permitida no próprio documento do usuário.
+
+    /**
+     * @description Checks if the request is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user ID matches the provided user ID.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the owner and the document exists.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && exists(resource.data);
+    }
+
+    /**
+     * @description Rule for the /users/{userId} collection.
+     * @path /users/{userId}
+     * @allow (create) Authenticated user creates their own profile with matching UID.
+     * @allow (get) Authenticated user reads their own profile.
+     * @allow (update) Authenticated user updates their own profile.
+     * @deny (create) Authenticated user tries to create a profile for another user.
+     * @deny (get) Authenticated user tries to read another user's profile.
+     * @deny (update) Authenticated user tries to update another user's profile.
+     * @principle Enforces document ownership for writes.
+     */
     match /users/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth.uid == userId;
-
-      // Garante que um usuário só possa aceder às suas próprias sub-coleções.
-      match /{allPaths=**} {
-        allow read, write: if request.auth.uid == userId;
-      }
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
-    // Coleções globais que podem ser lidas por qualquer usuário autenticado.
-    match /tags/{tagId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null; // Ou mais restrito se necessário
+    /**
+     * @description Rule for the /users/{userId}/conversations/{conversationId} collection.
+     * @path /users/{userId}/conversations/{conversationId}
+     * @allow (create) Authenticated user creates a conversation under their user ID.
+     * @allow (get) Authenticated user reads a conversation under their user ID.
+     * @allow (update) Authenticated user updates a conversation under their user ID.
+     * @deny (create) Authenticated user tries to create a conversation under another user's ID.
+     * @deny (get) Authenticated user tries to read a conversation under another user's ID.
+     * @deny (update) Authenticated user tries to update a conversation under another user's ID.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/conversations/{conversationId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
+
+    /**
+     * @description Rule for the /users/{userId}/conversations/{conversationId}/messages/{messageId} collection.
+     * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}
+     * @allow (create) Authenticated user creates a message under their conversation.
+     * @allow (get) Authenticated user reads a message under their conversation.
+     * @allow (update) Authenticated user updates a message under their conversation.
+     * @deny (create) Authenticated user tries to create a message under another user's conversation.
+     * @deny (get) Authenticated user tries to read a message under another user's conversation.
+     * @deny (update) Authenticated user tries to update a message under another user's conversation.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/conversations/{conversationId}/messages/{messageId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rule for the /templates/{templateId} collection.
+     * @path /templates/{templateId}
+     * @allow (get, list) Anyone can read templates.
+     * @allow (create, update, delete) Anyone can modify templates.
+     * @principle Allows global read and write access for templates.
+     */
     match /templates/{templateId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null; // Ou mais restrito se necessário
+      allow get, list: if true;
+      allow create, update, delete: if isSignedIn();
     }
+
+    /**
+     * @description Rule for the /categories/{categoryId} collection.
+     * @path /categories/{categoryId}
+     * @allow (get, list) Anyone can read categories.
+     * @allow (create, update, delete) Anyone can modify categories.
+     * @principle Allows global read and write access for categories.
+     */
     match /categories/{categoryId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null; // Ou mais restrito se necessário
+      allow get, list: if true;
+      allow create, update, delete: if isSignedIn();
+    }
+
+    /**
+     * @description Rule for the /tags/{tagId} collection.
+     * @path /tags/{tagId}
+     * @allow (get, list) Anyone can read tags.
+     * @allow (create, update, delete) Anyone can modify tags.
+     * @principle Allows global read and write access for tags.
+     */
+    match /tags/{tagId} {
+      allow get, list: if true;
+      allow create, update, delete: if isSignedIn();
+    }
+
+    /**
+     * @description Rule for the /users/{userId}/whatsappInstances/{instanceName} collection.
+     * @path /users/{userId}/whatsappInstances/{instanceName}
+     * @allow (create) Authenticated user creates a whatsappInstance under their user ID with matching userId.
+     * @allow (get) Authenticated user reads a whatsappInstance under their user ID.
+     * @allow (update) Authenticated user updates a whatsappInstance under their user ID.
+     * @deny (create) Authenticated user tries to create a whatsappInstance for another user.
+     * @deny (get) Authenticated user tries to read a whatsappInstance under another user's ID.
+     * @deny (update) Authenticated user tries to update a whatsappInstance under another user's ID.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/whatsappInstances/{instanceName} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rule for the /pipelineStages/{stageId} collection.
+     * @path /pipelineStages/{stageId}
+     * @allow (get, list) Anyone can read pipelineStages.
+     * @allow (create, update, delete) Anyone can modify pipelineStages.
+     * @principle Allows global read and write access for pipelineStages.
+     */
+    match /pipelineStages/{stageId} {
+      allow get, list: if true;
+      allow create, update, delete: if isSignedIn();
     }
   }
 }
