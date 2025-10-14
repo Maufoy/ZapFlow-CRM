@@ -1,9 +1,11 @@
+
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { AuthProvider } from '@/contexts/auth-context';
 import { AppFooter } from '@/components/app/app-footer';
 import { FirebaseClientProvider } from '@/firebase';
+import { ClientOnly } from '@/components/client-only';
 
 export const metadata: Metadata = {
   title: 'ZapFlow CRM',
@@ -27,12 +29,14 @@ export default function RootLayout({
         <link rel="icon" href="/favicon.ico" sizes="any" />
       </head>
       <body className="font-body antialiased">
-        <FirebaseClientProvider>
-          <AuthProvider>
-            {children}
-            <AppFooter />
-          </AuthProvider>
-        </FirebaseClientProvider>
+        <ClientOnly>
+          <FirebaseClientProvider>
+            <AuthProvider>
+              {children}
+              <AppFooter />
+            </AuthProvider>
+          </FirebaseClientProvider>
+        </ClientOnly>
         <Toaster />
       </body>
     </html>
