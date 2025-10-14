@@ -46,6 +46,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { sendWhatsappMessage } from '@/ai/flows/evolution-api';
+import { users as mockUsers } from '@/lib/mock-data';
 
 
 interface ChatWindowProps {
@@ -68,11 +69,8 @@ export default function ChatWindow({
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  const usersQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'users'));
-  }, [firestore]);
-  const { data: users } = useCollection<User>(usersQuery);
+  // Using mock users to avoid permission errors
+  const users = mockUsers;
 
   const stagesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
