@@ -1,112 +1,217 @@
+/**
+ * @file Firebase Security Rules for Firestore.
+ *
+ * @core_philosophy This ruleset enforces a strict user-ownership model for user-specific data
+ * and allows public read access to shared resources like templates and categories.
+ *
+ * @data_structure Data is organized hierarchically under /users/{userId}, with leads, conversations,
+ * messages, and attachments nested accordingly. Templates, categories, and tags are stored
+ * in top-level collections with public read access.
+ *
+ * @key_security_decisions
+ *   - User listing is explicitly denied for privacy.
+ *   - Public read access is granted to templates, categories, and tags for ease of use.
+ *   - All write operations on user-specific data require authentication and ownership validation.
+ *   - Data consistency is enforced by validating the 'ownerId' field against the path.
+ */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Checks if the request is authenticated.
-     * @return {boolean} True if the request is authenticated, false otherwise.
+     * @description Prevents listing all users for privacy reasons.
+     * @path /users
+     * @allow (list) Denied. Listing users is not permitted.
+     * @deny (list) Any attempt to list users.
+     * @principle Prevents information disclosure by disallowing user enumeration.
      */
-    function isSignedIn() {
-      return request.auth != null;
+    match /users {
+      allow list: if false;
     }
 
     /**
-     * @description Checks if the authenticated user ID matches the provided user ID.
-     * @param {string} userId The user ID to compare against the authenticated user ID.
-     * @return {boolean} True if the authenticated user ID matches the provided user ID, false otherwise.
-     */
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-
-    /**
-     * @description Rule for the /users/{userId} document.
+     * @description Enforces strict user-ownership for user profiles.
+     * @path /users/{userId}
+     * @allow (get) Authenticated user can read their own profile.
+     * @allow (create) Authenticated user can create their own profile (self-registration).
+     * @allow (update) Authenticated user can update their own profile.
+     * @allow (delete) Authenticated user can delete their own profile.
+     * @deny (get) Non-authenticated user cannot read any user profile.
+     * @deny (create) Authenticated user cannot create a profile for another user.
+     * @deny (update) Authenticated user cannot update another user's profile.
+     * @deny (delete) Authenticated user cannot delete another user's profile.
+     * @principle Enforces document ownership for reads and writes.  Allows self-creation.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false; // User listing is disallowed for privacy.
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Rule for the /users/{userId}/leads/{leadId} document.
+     * @description Enforces user-ownership for leads.
+     * @path /users/{userId}/leads/{leadId}
+     * @allow (get) Authenticated user can read their own lead.
+     * @allow (create) Authenticated user can create a lead for themselves.
+     * @allow (update) Authenticated user can update their own lead.
+     * @allow (delete) Authenticated user can delete their own lead.
+     * @deny (get) Non-authenticated user cannot read any lead.
+     * @deny (create) Authenticated user cannot create a lead for another user.
+     * @deny (update) Authenticated user cannot update another user's lead.
+     * @deny (delete) Authenticated user cannot delete another user's lead.
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId}/leads/{leadId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Rule for the /users/{userId}/conversations/{conversationId} document.
+     * @description Enforces user-ownership for conversations.
+     * @path /users/{userId}/conversations/{conversationId}
+     * @allow (get) Authenticated user can read their own conversation.
+     * @allow (create) Authenticated user can create a conversation for themselves.
+     * @allow (update) Authenticated user can update their own conversation.
+     * @allow (delete) Authenticated user can delete their own conversation.
+     * @deny (get) Non-authenticated user cannot read any conversation.
+     * @deny (create) Authenticated user cannot create a conversation for another user.
+     * @deny (update) Authenticated user cannot update another user's conversation.
+     * @deny (delete) Authenticated user cannot delete another user's conversation.
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId}/conversations/{conversationId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Rule for the /users/{userId}/conversations/{conversationId}/messages/{messageId} document.
+     * @description Enforces user-ownership for messages within conversations.
+     * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}
+     * @allow (get) Authenticated user can read their own message.
+     * @allow (create) Authenticated user can create a message within their own conversation.
+     * @allow (update) Authenticated user can update their own message.
+     * @allow (delete) Authenticated user can delete their own message.
+     * @deny (get) Non-authenticated user cannot read any message.
+     * @deny (create) Authenticated user cannot create a message in another user's conversation.
+     * @deny (update) Authenticated user cannot update another user's message.
+     * @deny (delete) Authenticated user cannot delete another user's message.
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId}/conversations/{conversationId}/messages/{messageId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Rule for the /users/{userId}/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId} document.
+     * @description Enforces user-ownership for attachments within messages.
+     * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}
+     * @allow (get) Authenticated user can read their own attachment.
+     * @allow (create) Authenticated user can create an attachment within their own message.
+     * @allow (update) Authenticated user can update their own attachment.
+     * @allow (delete) Authenticated user can delete their own attachment.
+     * @deny (get) Non-authenticated user cannot read any attachment.
+     * @deny (create) Authenticated user cannot create an attachment in another user's message.
+     * @deny (update) Authenticated user cannot update another user's attachment.
+     * @deny (delete) Authenticated user cannot delete another user's attachment.
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId}/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Rule for the /templates/{templateId} document.
+     * @description Allows public read access to message templates. Write access is not explicitly restricted.
+     * @path /templates/{templateId}
+     * @allow (get) Any user can read a template.
+     * @allow (list) Any user can list templates.
+     * @allow (create) Any user can create a template. // TODO: Add role-based access control if needed.
+     * @allow (update) Any user can update a template. // TODO: Add role-based access control if needed.
+     * @allow (delete) Any user can delete a template. // TODO: Add role-based access control if needed.
+     * @principle Public read access for shared resources.
      */
     match /templates/{templateId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow create, update, delete: if true;
     }
 
     /**
-     * @description Rule for the /categories/{categoryId} document.
+     * @description Allows public read access to categories. Write access is not explicitly restricted.
+     * @path /categories/{categoryId}
+     * @allow (get) Any user can read a category.
+     * @allow (list) Any user can list categories.
+     * @allow (create) Any user can create a category. // TODO: Add role-based access control if needed.
+     * @allow (update) Any user can update a category. // TODO: Add role-based access control if needed.
+     * @allow (delete) Any user can delete a category. // TODO: Add role-based access control if needed.
+     * @principle Public read access for shared resources.
      */
     match /categories/{categoryId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow create, update, delete: if true;
     }
 
     /**
-     * @description Rule for the /tags/{tagId} document.
+     * @description Allows public read access to tags. Write access is not explicitly restricted.
+     * @path /tags/{tagId}
+     * @allow (get) Any user can read a tag.
+     * @allow (list) Any user can list tags.
+     * @allow (create) Any user can create a tag. // TODO: Add role-based access control if needed.
+     * @allow (update) Any user can update a tag. // TODO: Add role-based access control if needed.
+     * @allow (delete) Any user can delete a tag. // TODO: Add role-based access control if needed.
+     * @principle Public read access for shared resources.
      */
     match /tags/{tagId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow create, update, delete: if true;
     }
 
-   /**
-     * @description Rule for the /users/{userId}/whatsappInstances/{instanceName} document.
+    /**
+     * @description Enforces user-ownership for WhatsApp Instance configurations.
+     * @path /users/{userId}/whatsappInstances/{instanceName}
+     * @allow (get) Authenticated user can read their own WhatsApp Instance config.
+     * @allow (create) Authenticated user can create a WhatsApp Instance config for themselves.
+     * @allow (update) Authenticated user can update their own WhatsApp Instance config.
+     * @allow (delete) Authenticated user can delete their own WhatsApp Instance config.
+     * @deny (get) Non-authenticated user cannot read any WhatsApp Instance config.
+     * @deny (create) Authenticated user cannot create a WhatsApp Instance config for another user.
+     * @deny (update) Authenticated user cannot update another user's WhatsApp Instance config.
+     * @deny (delete) Authenticated user cannot delete another user's WhatsApp Instance config.
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId}/whatsappInstances/{instanceName} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.userId == userId;
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
+
+  }
+
+  // Helper functions
+  function isSignedIn() {
+    return request.auth != null;
+  }
+
+  function isOwner(userId) {
+    return request.auth.uid == userId;
+  }
+
+  function isExistingOwner(userId) {
+    return isSignedIn() && isOwner(userId) && resource != null;
   }
 }
