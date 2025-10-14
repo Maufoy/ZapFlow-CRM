@@ -50,14 +50,11 @@ export async function POST(request: Request) {
     }
 
     // Correctly parse the incoming data from n8n.
-    // n8n wraps the original body in a 'body' property.
-    const body = webhookData.body || webhookData;
-
     // The instance name (e.g., "celmcp") is used to find the owner. It comes as `instance`.
-    const instanceName = body.instance;
+    const instanceName = webhookData.instance;
 
     if (!instanceName) {
-      console.warn("Webhook ignored: instanceName (body.instance) missing.", body);
+      console.warn("Webhook ignored: instanceName (webhookData.instance) missing.", webhookData);
       return new Response(JSON.stringify({ success: false, message: "Instance name missing" }), { status: 400 });
     }
     
@@ -80,9 +77,9 @@ export async function POST(request: Request) {
     }
 
     // Publish the message ONLY to the target user's channel.
-    // We forward the `body.data` which contains the actual message payload.
+    // We forward the `data` which contains the actual message payload.
     console.log(`Forwarding message to user channel: ${targetUserId}`);
-    publish(targetUserId, body.data);
+    publish(targetUserId, webhookData.data);
 
     return new Response(JSON.stringify({ success: true, message: "Data forwarded to specific user" }), {
       status: 200,
