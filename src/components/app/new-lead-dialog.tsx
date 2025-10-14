@@ -11,14 +11,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { pipelineStages, tags as allTags } from '@/lib/mock-data';
+import { pipelineStages } from '@/lib/mock-data';
 import type { Conversation, Tag, User } from '@/lib/types';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '../ui/checkbox';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { BrazilFlagIcon } from '../icons';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 
 interface NewLeadDialogProps {
   isOpen: boolean;
@@ -36,6 +36,13 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
     return query(collection(firestore, 'users'));
   }, [firestore]);
   const { data: users } = useCollection<User>(usersQuery);
+  
+  const tagsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
+  }, [firestore]);
+  const { data: allTags } = useCollection<Tag>(tagsQuery);
+
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -171,7 +178,7 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
             <div className="grid grid-cols-4 items-start gap-4">
               <Label className="text-right pt-2">Tags</Label>
               <div className="col-span-3 grid grid-cols-2 gap-2">
-                {allTags.map(tag => (
+                {allTags?.map(tag => (
                   <div key={tag.id} className="flex items-center space-x-2">
                     <Checkbox 
                       id={`tag-${tag.id}`} 

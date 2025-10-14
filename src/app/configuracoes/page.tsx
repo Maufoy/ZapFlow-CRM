@@ -8,11 +8,11 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { COMPANY } from '@/lib/company';
 import { useToast } from '@/hooks/use-toast';
-import { tags as allTags, pipelineStages } from '@/lib/mock-data';
+import { pipelineStages } from '@/lib/mock-data';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, QrCode, Loader2, AlertCircle, KeyRound, CheckCircle } from 'lucide-react';
+import { MoreHorizontal, QrCode, Loader2, AlertCircle, KeyRound, CheckCircle, Trash2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import Image from 'next/image';
@@ -20,9 +20,10 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit, orderBy } from 'firebase/firestore';
-import type { WhatsappInstance, User } from '@/lib/types';
+import type { WhatsappInstance, User, Tag } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import TagBadge from '@/components/app/tag-badge';
 
 
 function GeneralTab() {
@@ -200,18 +201,128 @@ function TemplatesTab() {
 }
 
 function TagsAndStagesTab() {
+    const { toast } = useToast();
+    const firestore = useFirestore();
+    const tagsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
+    }, [firestore]);
+    const { data: tags, isLoading: isLoadingTags } = useCollection<Tag>(tagsQuery);
+    
+    const [newTagName, setNewTagName] = useState('');
+    const [newTagColor, setNewTagColor] = useState('bg-blue-500');
+    const [isCreatingTag, setIsCreatingTag] = useState(false);
+
+    const tagColors = [
+        'bg-blue-500', 'bg-pink-500', 'bg-yellow-500', 'bg-green-500', 
+        'bg-purple-500', 'bg-red-500', 'bg-indigo-500', 'bg-teal-500'
+    ];
+
+    const handleCreateTag = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newTagName.trim() || !firestore) return;
+
+        setIsCreatingTag(true);
+        try {
+            const tagsRef = collection(firestore, 'tags');
+            await addDoc(tagsRef, { name: newTagName, color: newTagColor });
+            setNewTagName('');
+            toast({ title: 'Tag criada!', description: `A tag "${newTagName}" foi adicionada.` });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Erro ao criar tag', description: error.message });
+        } finally {
+            setIsCreatingTag(false);
+        }
+    }
+
+    const handleDeleteTag = async (tagId: string) => {
+        if (!firestore) return;
+        try {
+            await deleteDoc(doc(firestore, 'tags', tagId));
+            toast({ title: 'Tag removida', description: 'A tag foi removida com sucesso.' });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Erro ao remover tag', description: error.message });
+        }
+    }
+
     return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Tags e Etapas</CardTitle>
-        <CardDescription>Personalize as tags e etapas do seu funil.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p>Em breve: Gerenciador de tags ({allTags.length} tags) e etapas do funil ({pipelineStages.length} etapas).</p>
-        <Button>Nova Tag</Button>
-      </CardContent>
-    </Card>
-  )
+    <div className="grid md:grid-cols-2 gap-6">
+        <Card>
+            <CardHeader>
+                <CardTitle>Tags</CardTitle>
+                <CardDescription>Gerencie as tags para organizar conversas e leads.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <form onSubmit={handleCreateTag} className="flex items-start gap-2 mb-6">
+                    <div className="flex-1 space-y-2">
+                        <Label htmlFor="tagName" className="sr-only">Nome da Tag</Label>
+                        <Input id="tagName" value={newTagName} onChange={e => setNewTagName(e.target.value)} placeholder="Nome da nova tag" required />
+                         <div className="flex flex-wrap gap-2">
+                            {tagColors.map(color => (
+                                <button type="button" key={color} onClick={() => setNewTagColor(color)} className={`h-6 w-6 rounded-full ${color} transition-transform ${newTagColor === color ? 'ring-2 ring-offset-2 ring-primary' : 'hover:scale-110'}`} aria-label={`Select ${color}`}></button>
+                            ))}
+                        </div>
+                    </div>
+                    <Button type="submit" disabled={isCreatingTag}>
+                        {isCreatingTag && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Criar
+                    </Button>
+                </form>
+
+                {isLoadingTags ? <p>Carregando tags...</p> : (
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Tag</TableHead>
+                            <TableHead className="text-right">Ações</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {tags?.map(tag => (
+                            <TableRow key={tag.id}>
+                                <TableCell><TagBadge tag={tag} /></TableCell>
+                                <TableCell className="text-right">
+                                    <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                            </Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Apagar tag "{tag.name}"?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    Esta ação não pode ser desfeita. A tag será removida de todos os leads e conversas.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => handleDeleteTag(tag.id)}>Sim, apagar</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+                )}
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                <CardTitle>Etapas do Funil</CardTitle>
+                <CardDescription>Personalize as etapas do seu pipeline de vendas.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <p className="text-muted-foreground">Em breve: Edição e reordenação das etapas do funil.</p>
+                 <div className="mt-4 space-y-2">
+                    {pipelineStages.map(stage => <div key={stage} className="p-2 bg-secondary rounded-md text-sm">{stage}</div>)}
+                 </div>
+            </CardContent>
+        </Card>
+    </div>
+    )
 }
 
 function IntegrationsTab() {
