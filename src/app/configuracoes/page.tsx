@@ -533,54 +533,65 @@ function IntegrationsTab() {
     }
   }, []);
   
-  const finishConnection = useCallback(async () => {
-    if (!user || !instanceName) return;
+  const finishConnection = useCallback(async (currentInstanceName: string) => {
+    if (!user || !currentInstanceName) return;
 
-    // Use a Server Action to ensure the instance is created with admin privileges
-    const result = await createWhatsappInstance({ userId: user.uid, instanceName });
+    stopPolling();
+    setIsConnecting(false);
 
-    if (result.success) {
-      setIsConnecting(false);
-      setQrCode(null);
-      stopPolling();
-      setCurrentScreen('success');
-      setTimeout(() => {
-        setIsDialogOpen(false);
-        setCurrentScreen('initial');
-      }, 2000);
-      toast({
-        title: 'WhatsApp Conectado!',
-        description: `A instância "${instanceName}" foi configurada com sucesso.`,
-      });
-    } else {
-      const errorMessage = result.error || 'Falha ao salvar o status da conexão.';
-      setQrError(errorMessage);
-      toast({ variant: 'destructive', title: 'Erro de Gravação', description: errorMessage });
+    try {
+        const result = await createWhatsappInstance({ userId: user.uid, instanceName: currentInstanceName });
+        if (!result.success) {
+            throw new Error(result.error || 'Falha ao salvar a instância no servidor.');
+        }
+
+        setQrCode(null);
+        setCurrentScreen('success');
+        toast({
+            title: 'WhatsApp Conectado!',
+            description: `A instância "${currentInstanceName}" foi configurada com sucesso.`,
+        });
+
+        setTimeout(() => {
+            setIsDialogOpen(false);
+            setCurrentScreen('initial');
+        }, 2000);
+
+    } catch (error: any) {
+        console.error("Erro ao finalizar conexão:", error);
+        setQrError(error.message);
+        toast({ variant: 'destructive', title: 'Erro de Gravação', description: error.message });
     }
-  }, [user, instanceName, stopPolling, toast]);
+  }, [user, stopPolling, toast]);
 
-  const startPolling = useCallback(() => {
-    if (!instanceName || pollingIntervalRef.current) return;
+
+  const startPolling = useCallback((currentInstanceName: string) => {
+    if (!currentInstanceName || pollingIntervalRef.current) return;
 
     pollingIntervalRef.current = setInterval(async () => {
-      console.log(`Polling de status do WhatsApp para: ${instanceName}`);
-      const statusResult = await getWhatsappInstanceStatus({ instanceName });
-      
-      if (statusResult.error) {
-          console.error("Erro no polling:", statusResult.error);
-          return;
-      }
-      
-      const resultData = Array.isArray(statusResult) ? statusResult[0] : statusResult;
-      const state = resultData?.instance?.state;
+      console.log(`Polling de status do WhatsApp para: ${currentInstanceName}`);
+      try {
+        const statusResult = await getWhatsappInstanceStatus({ instanceName: currentInstanceName });
+        
+        if (statusResult.error) {
+            console.warn("Erro no polling:", statusResult.error);
+            // Don't stop polling on transient errors
+            return;
+        }
+        
+        const resultData = Array.isArray(statusResult) ? statusResult[0] : statusResult;
+        const state = resultData?.instance?.state;
 
-      console.log('Status recebido:', state);
+        console.log('Status recebido:', state);
 
-      if (state === 'open') {
-        finishConnection();
+        if (state === 'open') {
+            await finishConnection(currentInstanceName);
+        }
+      } catch (e) {
+          console.error("Erro crítico no polling:", e);
       }
     }, 10000);
-  }, [instanceName, finishConnection]);
+  }, [finishConnection]);
 
 
   const fetchQrCode = useCallback(async () => {
@@ -595,8 +606,11 @@ function IntegrationsTab() {
     setIsConnecting(false);
     setCurrentScreen('qr');
     
+    // Pass instanceName directly to dependent functions
+    const currentInstanceName = instanceName;
+    
     try {
-      const result = await getWhatsappConnectionQrCode({ instanceName });
+      const result = await getWhatsappConnectionQrCode({ instanceName: currentInstanceName });
       
       const errorMessage = result.error || result.errorMessage;
       if (errorMessage) {
@@ -607,14 +621,14 @@ function IntegrationsTab() {
       const currentState = responseData?.instance?.state || responseData?.instance?.status;
 
       if (currentState === 'open' || currentState === 'connected') {
-        finishConnection();
+        await finishConnection(currentInstanceName);
         return;
       }
       
       if (responseData?.qrcode?.base64) {
         setQrCode(responseData.qrcode.base64); 
         setIsConnecting(true);
-        startPolling();
+        startPolling(currentInstanceName);
       } else {
         const errorDetail = `A resposta não continha um QR code. Resposta recebida: ${JSON.stringify(result)}`;
         throw new Error(errorDetail);
@@ -690,7 +704,7 @@ function IntegrationsTab() {
             </div>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <Button onClick={fetchQrCode}>Gerar QR Code</Button>
+              <Button onClick={fetchQrCode} disabled={!instanceName}>Gerar QR Code</Button>
             </AlertDialogFooter>
           </>
         );
@@ -774,7 +788,21 @@ function IntegrationsTab() {
                 </p>
             </div>
             {connectedInstance ? (
-                <Button variant="destructive" onClick={handleDisconnectWhatsapp}>Desconectar</Button>
+                 <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive">Desconectar</Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
+                        <AlertDialogDescription>Isto irá desconectar a sua instância do WhatsApp. Você precisará escanear o QR Code novamente para reconectar.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDisconnectWhatsapp}>Sim, desconectar</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
             ) : (
                 <AlertDialog open={isDialogOpen} onOpenChange={handleDialogChange}>
                   <AlertDialogTrigger asChild>

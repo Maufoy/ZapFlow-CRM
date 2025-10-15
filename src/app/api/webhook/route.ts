@@ -3,7 +3,8 @@ import { initializeAdminApp } from '@/firebase/server-init';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import type { App } from 'firebase-admin/app';
 import { headers } from 'next/headers';
-import { users } from '@/lib/mock-data';
+import type { User } from '@/lib/types';
+
 
 // This is a more robust in-memory pub/sub system with user-specific channels.
 // NOT suitable for production with multiple server instances.
@@ -32,7 +33,6 @@ function publish(channel: string, data: any): void {
 export async function POST(request: Request) {
   let db: FirebaseFirestore.Firestore;
   try {
-    // Initialize admin and get firestore instance within the request handler
     const adminApp = initializeAdminApp();
     db = getFirestore(adminApp);
   } catch (e: any) {
@@ -44,7 +44,6 @@ export async function POST(request: Request) {
   }
 
   try {
-    // 1. Validate signature
     const signature = headers().get('x-zapflow-signature');
     const secret = process.env.ZAPFLOW_WEBHOOK_SECRET;
 
@@ -69,24 +68,28 @@ export async function POST(request: Request) {
     }
     
     // --- New logic to find the user without collectionGroup query ---
-    const usersSnapshot = await db.collection('users').get();
-    let targetUserId: string | null = null;
-    let owner: User | null = null;
-
-    for (const userDoc of usersSnapshot.docs) {
-        const instanceRef = db.collection('users').doc(userDoc.id).collection('whatsappInstances').doc(instanceName);
-        const instanceDoc = await instanceRef.get();
-        if (instanceDoc.exists) {
-            targetUserId = userDoc.id;
-            owner = userDoc.data() as User; // Assuming the user doc contains the owner data
-            break;
-        }
-    }
-
-    if (!targetUserId || !owner) {
+    const instancesQuery = db.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName).limit(1);
+    const instancesSnapshot = await instancesQuery.get();
+    
+    if (instancesSnapshot.empty) {
         console.warn(`No user found for instance: ${instanceName}`);
         return new Response(JSON.stringify({ success: false, message: "Instance not associated with any user" }), { status: 404 });
     }
+    
+    const instanceDoc = instancesSnapshot.docs[0];
+    const targetUserId = instanceDoc.data().userId;
+    
+    if (!targetUserId) {
+        console.warn(`User ID is missing in instance document: ${instanceDoc.id}`);
+        return new Response(JSON.stringify({ success: false, message: "User ID not found in instance configuration" }), { status: 500 });
+    }
+    
+    const userDoc = await db.collection('users').doc(targetUserId).get();
+    if (!userDoc.exists) {
+        console.warn(`User document not found for userId: ${targetUserId}`);
+        return new Response(JSON.stringify({ success: false, message: "User profile not found" }), { status: 404 });
+    }
+    const owner = userDoc.data() as User;
     // --- End of new logic ---
 
     // --- Start Firestore Transaction ---
@@ -112,7 +115,7 @@ export async function POST(request: Request) {
                 name: pushName,
                 avatarUrl: `https://picsum.photos/seed/${sender}/40/40`,
             },
-            owner: owner, // Use the found owner
+            owner: owner,
             stage: 'Novo',
             tags: [],
             origin: 'WhatsApp',
