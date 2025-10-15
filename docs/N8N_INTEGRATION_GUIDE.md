@@ -85,7 +85,7 @@ A integração opera em três fluxos principais:
     - `Content-Type`: `application/json`
     - **(Opcional, mas recomendado)** Adicione um header de autorização, como `Authorization: Bearer SEU_TOKEN_SECRETO`, para proteger o seu fluxo Genkit.
   - **Body (Corpo da Requisição):**
-    - **Importante:** Você precisa enviar o corpo **inteiro** que o n8n recebeu da Evolution API.
+    - **Importante:** Você precisa de enviar o corpo **inteiro** que o n8n recebeu da Evolution API.
     - Ative a opção "JSON/Raw Parameters".
     - No campo do corpo, use a seguinte **expressão**: `{{ JSON.stringify($json.body) }}`
     - Esta expressão garante que todo o objeto JSON recebido pelo gatilho seja retransmitido para o ZapFlow.
