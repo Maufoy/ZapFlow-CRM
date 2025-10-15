@@ -49,12 +49,14 @@ export async function POST(request: Request) {
        return new Response(JSON.stringify({ success: false, message: "Server not ready, Firestore connection failed." }), { status: 503 });
     }
 
-    // Correctly parse the incoming data from n8n.
-    // The instance name (e.g., "celmcp") is used to find the owner. It comes as `instance`.
-    const instanceName = webhookData.instance;
+    // Correctly parse the incoming data from n8n. It's an array with one object.
+    const payload = Array.isArray(webhookData) ? webhookData[0] : webhookData;
+    const instanceName = payload?.body?.instance;
+    const messageData = payload?.body?.data;
+
 
     if (!instanceName) {
-      console.warn("Webhook ignored: instanceName (webhookData.instance) missing.", webhookData);
+      console.warn("Webhook ignored: instanceName missing.", webhookData);
       return new Response(JSON.stringify({ success: false, message: "Instance name missing" }), { status: 400 });
     }
     
@@ -79,7 +81,7 @@ export async function POST(request: Request) {
     // Publish the message ONLY to the target user's channel.
     // We forward the `data` which contains the actual message payload.
     console.log(`Forwarding message to user channel: ${targetUserId}`);
-    publish(targetUserId, webhookData.data);
+    publish(targetUserId, messageData);
 
     return new Response(JSON.stringify({ success: true, message: "Data forwarded to specific user" }), {
       status: 200,

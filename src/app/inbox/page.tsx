@@ -78,21 +78,18 @@ export default function InboxPage() {
   }, [conversations, selectedConversation]);
 
   // Lógica para lidar com mensagens recebidas via webhook
-  const handleIncomingMessage = useCallback(async (webhookData: any) => {
+  const handleIncomingMessage = useCallback(async (messageData: any) => {
     if (!user || !firestore) return;
     
-    console.log("Processing incoming message on client:", webhookData);
+    console.log("Processing incoming message on client:", messageData);
 
     try {
-        const data = webhookData;
-        const sender = data.sender || data.data?.key?.remoteJid;
-        const text = data.text || data.data?.message?.conversation || data.data?.message?.extendedTextMessage?.text;
-        const ownerInstanceName = data.ownerId || data.instance || data.data?.owner;
-        const pushName = data.pushName || data.data?.pushName;
-        const profilePicUrl = data.profilePicUrl || ''; 
+        const sender = messageData?.key?.remoteJid;
+        const text = messageData?.message?.conversation || messageData?.message?.extendedTextMessage?.text;
+        const pushName = messageData?.pushName;
 
-        if (!sender || !text || !ownerInstanceName) {
-            console.log("Client-side message ignored: essential data missing.", { sender, text, ownerInstanceName });
+        if (!sender || !text) {
+            console.log("Client-side message ignored: essential data missing.", { sender, text });
             return;
         }
 
@@ -111,7 +108,7 @@ export default function InboxPage() {
             id: `contact-${Date.now()}`,
             name: pushName || `Contato (${phone})`,
             phone: phone,
-            avatarUrl: profilePicUrl,
+            avatarUrl: `https://picsum.photos/seed/${phone}/40/40`, // Use phone for avatar seed
           };
           
           const newConversationData: Omit<Conversation, 'id'> = {
