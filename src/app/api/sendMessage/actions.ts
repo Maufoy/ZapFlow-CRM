@@ -13,36 +13,34 @@ interface SendMessagePayload {
 
 export async function sendMessage(payload: SendMessagePayload) {
     const { instanceName, number, text } = payload;
+    let db: FirebaseFirestore.Firestore;
     
-    // In a real app, you would get the authenticated user's ID here.
-    // For this example, we'll hardcode it, but you should replace this.
-    // const userId = (await getAuth().verifyIdToken(authToken)).uid;
-    const auth = getAuth(initializeAdminApp());
-    // This is a placeholder for getting the current user. In a real scenario,
-    // you would get this from the session or a similar mechanism.
-    // For now, we query the instance to find the user.
-     const db = getFirestore(initializeAdminApp());
-     const instancesQuery = db.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName);
-     const querySnapshot = await instancesQuery.get();
-
-    if (querySnapshot.empty) {
-        return { success: false, error: "Instance not associated with any user" };
-    }
-    const userId = querySnapshot.docs[0].data().userId;
-    
-    // 1. Call n8n webhook to send the message via Evolution API
-    const webhookUrl = process.env.N8N_SEND_MESSAGE_WEBHOOK_URL;
-    if (!webhookUrl) {
-        return { success: false, error: "Send message webhook URL is not configured." };
-    }
-
     try {
+        db = getFirestore(initializeAdminApp());
+    } catch(e: any) {
+        console.error("Failed to initialize Firebase Admin in sendMessage.", e);
+        return { success: false, error: "Server initialization failed." };
+    }
+    
+    try {
+        const instancesQuery = db.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName);
+        const querySnapshot = await instancesQuery.get();
+
+        if (querySnapshot.empty) {
+            return { success: false, error: "Instance not associated with any user" };
+        }
+        const userId = querySnapshot.docs[0].data().userId;
+        
+        // 1. Call n8n webhook to send the message via Evolution API
+        const webhookUrl = process.env.N8N_SEND_MESSAGE_WEBHOOK_URL;
+        if (!webhookUrl) {
+            return { success: false, error: "Send message webhook URL is not configured." };
+        }
+        
         const n8nResponse = await fetch(webhookUrl, {
             method: 'POST',
             headers: { 
                 'Content-Type': 'application/json',
-                // Assuming n8n workflow expects a secret API key
-                // 'x-api-key': process.env.N8N_API_KEY
             },
             body: JSON.stringify({ instanceName, number, text }),
         });

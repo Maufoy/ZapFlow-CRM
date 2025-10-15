@@ -28,18 +28,19 @@ function publish(channel: string, data: any): void {
   }
 }
 
-// Initialize Firebase Admin outside the request handlers to ensure it's a singleton.
-let adminApp: App;
-let db: FirebaseFirestore.Firestore;
-try {
-  adminApp = initializeAdminApp();
-  db = getFirestore(adminApp);
-} catch (e) {
-  console.error("Failed to initialize Firebase Admin during server startup.", e);
-}
-
 // This POST endpoint is called by n8n.
 export async function POST(request: Request) {
+  let db: FirebaseFirestore.Firestore;
+  try {
+    db = getFirestore(initializeAdminApp());
+  } catch (e: any) {
+     console.error("Failed to initialize Firebase Admin in webhook.", e);
+     return new Response(JSON.stringify({ success: false, message: "Internal Server Error", error: "Firebase initialization failed" }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   try {
     // 1. Validate signature
     const signature = headers().get('x-zapflow-signature');
