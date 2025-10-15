@@ -16,10 +16,12 @@ export async function sendMessage(payload: SendMessagePayload) {
     let db: FirebaseFirestore.Firestore;
     
     try {
-        db = getFirestore(initializeAdminApp());
+        // Initialize admin and get firestore instance within the request handler
+        const adminApp = initializeAdminApp();
+        db = getFirestore(adminApp);
     } catch(e: any) {
         console.error("Failed to initialize Firebase Admin in sendMessage.", e);
-        return { success: false, error: "Server initialization failed." };
+        return { success: false, error: `Server initialization failed: ${e.message}` };
     }
     
     try {

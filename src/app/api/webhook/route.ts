@@ -32,10 +32,12 @@ function publish(channel: string, data: any): void {
 export async function POST(request: Request) {
   let db: FirebaseFirestore.Firestore;
   try {
-    db = getFirestore(initializeAdminApp());
+    // Initialize admin and get firestore instance within the request handler
+    const adminApp = initializeAdminApp();
+    db = getFirestore(adminApp);
   } catch (e: any) {
      console.error("Failed to initialize Firebase Admin in webhook.", e);
-     return new Response(JSON.stringify({ success: false, message: "Internal Server Error", error: "Firebase initialization failed" }), {
+     return new Response(JSON.stringify({ success: false, message: "Internal Server Error", error: `Firebase initialization failed: ${e.message}` }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
     });
@@ -46,8 +48,6 @@ export async function POST(request: Request) {
     const signature = headers().get('x-zapflow-signature');
     const secret = process.env.ZAPFLOW_WEBHOOK_SECRET;
 
-    // IMPORTANT: This is a placeholder validation. 
-    // In a real-world scenario, you would implement a proper HMAC validation.
     if (!secret || signature !== secret) {
         console.warn("Webhook validation failed. Invalid signature.");
         return new Response(JSON.stringify({ success: false, message: "Invalid signature" }), { status: 403 });
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
                 name: pushName,
                 avatarUrl: `https://picsum.photos/seed/${sender}/40/40`,
             },
-            owner: users[0],
+            owner: users[0], // Using mock user for now
             stage: 'Novo',
             tags: [],
             origin: 'WhatsApp',

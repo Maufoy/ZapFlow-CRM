@@ -6,7 +6,7 @@ import { firebaseConfig } from './config';
  * Initializes the Firebase Admin SDK, ensuring it's only done once.
  * This function should be called at the start of any server-side logic
  * that needs to interact with Firebase services.
- * It uses the simplest initialization method recommended for Google Cloud environments.
+ * It uses a robust initialization method that explicitly provides the project ID.
  */
 export function initializeAdminApp(): App {
   // If the app is already initialized, return it.
@@ -14,9 +14,9 @@ export function initializeAdminApp(): App {
     return getApp();
   }
 
-  // In Google Cloud environments (like App Hosting), the SDK can discover
-  // credentials and other configuration automatically.
-  // We only need to provide the project ID.
+  // In Google Cloud environments (like App Hosting), the SDK can often discover
+  // credentials automatically. However, explicitly passing the projectId
+  // makes the initialization more robust and less prone to environment issues.
   try {
     console.log(`Initializing Firebase Admin SDK for project: ${firebaseConfig.projectId}...`);
     const adminApp = initializeApp({
