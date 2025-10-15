@@ -6,81 +6,65 @@
       "type": "object",
       "description": "Represents a conversation with a contact in the CRM.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the conversation."
-        },
-        "contactId": {
-          "type": "string",
-          "description": "Reference to the Contact associated with this conversation. (Relationship: Contact 1:N Conversation)"
+        "contact": {
+          "$ref": "#/entities/Contact"
         },
         "stage": {
           "type": "string",
-          "description": "The current stage of the conversation in the sales pipeline.",
-          "format": "string"
+          "description": "The current stage of the conversation in the sales pipeline."
         },
-        "ownerId": {
-          "type": "string",
-          "description": "Reference to the User who is responsible for this conversation. (Relationship: User 1:N Conversation)"
+        "owner": {
+          "$ref": "#/entities/User"
         },
         "origin": {
           "type": "string",
-          "description": "The origin of the conversation (e.g., Meta Lead Ads).",
-          "format": "string"
+          "description": "The origin of the conversation (e.g., Meta Lead Ads)."
         },
-        "utmSource": {
-          "type": "string",
-          "description": "The UTM source of the conversation.",
-          "format": "string"
-        },
-        "utmMedium": {
-          "type": "string",
-          "description": "The UTM medium of the conversation.",
-          "format": "string"
-        },
-        "utmCampaign": {
-          "type": "string",
-          "description": "The UTM campaign of the conversation.",
-          "format": "string"
-        },
-        "tagIds": {
+        "tags": {
           "type": "array",
-          "description": "References to Tags associated with this conversation. (Relationship: Tag N:N Conversation)",
+          "description": "Tags associated with this conversation.",
           "items": {
-            "type": "string"
+            "$ref": "#/entities/Tag"
           }
         },
-        "lastContactIso": {
+        "lastContactISO": {
           "type": "string",
           "description": "The ISO timestamp of the last contact.",
           "format": "date-time"
         },
         "slaStatus": {
           "type": "string",
-          "description": "The SLA status of the conversation (e.g., green, yellow, red).",
-          "format": "string"
+          "description": "The SLA status of the conversation (e.g., green, yellow, red)."
         },
         "unreadCount": {
           "type": "number",
           "description": "The number of unread messages in the conversation."
+        },
+        "status": {
+            "type": "string",
+            "description": "The status of the conversation (e.g., novo, aguardando, respondido)."
+        },
+        "lastMessage": {
+          "type": "string",
+          "description": "A snippet of the last message in the conversation."
         }
       },
       "required": [
-        "id",
-        "contactId",
+        "contact",
         "stage",
-        "ownerId",
+        "owner",
         "origin",
-        "lastContactIso",
+        "lastContactISO",
         "slaStatus",
-        "unreadCount"
+        "unreadCount",
+        "status"
       ]
     },
     "Contact": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Contact",
       "type": "object",
-      "description": "Represents a contact in the CRM.",
+      "description": "Represents a contact in the CRM as an embedded object.",
       "properties": {
         "id": {
           "type": "string",
@@ -111,164 +95,43 @@
         "phone"
       ]
     },
-    "Lead": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Lead",
-      "type": "object",
-      "description": "Represents a lead in the CRM.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the lead."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the lead."
-        },
-        "phone": {
-          "type": "string",
-          "description": "The phone number of the lead."
-        },
-        "email": {
-          "type": "string",
-          "description": "The email address of the lead.",
-          "format": "email"
-        },
-        "stage": {
-          "type": "string",
-          "description": "The current stage of the lead in the sales pipeline.",
-          "format": "string"
-        },
-        "ownerId": {
-          "type": "string",
-          "description": "Reference to the User who is responsible for this lead. (Relationship: User 1:N Lead)"
-        },
-        "value": {
-          "type": "number",
-          "description": "The estimated value of the lead."
-        },
-        "origin": {
-          "type": "string",
-          "description": "The origin of the lead.",
-          "format": "string"
-        },
-        "utmSource": {
-          "type": "string",
-          "description": "The UTM source of the lead.",
-          "format": "string"
-        },
-        "utmMedium": {
-          "type": "string",
-          "description": "The UTM medium of the lead.",
-          "format": "string"
-        },
-        "utmCampaign": {
-          "type": "string",
-          "description": "The UTM campaign of the lead."
-        },
-        "tagIds": {
-          "type": "array",
-          "description": "References to Tags associated with this lead. (Relationship: Tag N:N Lead)",
-          "items": {
-            "type": "string"
-          }
-        },
-        "lastContactIso": {
-          "type": "string",
-          "description": "The ISO timestamp of the last contact with the lead.",
-          "format": "date-time"
-        },
-        "slaStatus": {
-          "type": "string",
-          "description": "The SLA status of the lead.",
-          "format": "string"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "phone",
-        "stage",
-        "ownerId",
-        "origin",
-        "lastContactIso",
-        "slaStatus"
-      ]
-    },
     "Message": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Message",
       "type": "object",
       "description": "Represents a message in a conversation.",
       "properties": {
-        "id": {
+        "direction": {
           "type": "string",
-          "description": "Unique identifier for the message."
-        },
-        "conversationId": {
-          "type": "string",
-          "description": "Reference to the Conversation this message belongs to. (Relationship: Conversation 1:N Message)"
-        },
-        "type": {
-          "type": "string",
-          "description": "The type of message (inbound or outbound).",
-          "format": "string"
+          "description": "The direction of the message.",
+          "enum": ["in", "out"]
         },
         "text": {
           "type": "string",
           "description": "The text content of the message."
         },
-        "timeIso": {
-          "type": "string",
-          "description": "The ISO timestamp of when the message was sent.",
-          "format": "date-time"
+        "timestamp": {
+          "type": "object",
+          "description": "The Firestore timestamp of when the message was sent."
         },
-        "attachmentIds": {
-          "type": "array",
-          "description": "References to Attachments associated with this message. (Relationship: Message 1:N Attachment)",
-          "items": {
-            "type": "string"
-          }
+        "status": {
+            "type": "string",
+            "description": "The delivery status of the message.",
+            "enum": ["sent", "delivered", "read"]
+        },
+        "pushName": {
+            "type": "string",
+            "description": "The name of the sender from WhatsApp."
+        },
+        "raw": {
+            "type": "object",
+            "description": "The raw payload from the webhook."
         }
       },
       "required": [
-        "id",
-        "conversationId",
-        "type",
+        "direction",
         "text",
-        "timeIso"
-      ]
-    },
-    "Attachment": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Attachment",
-      "type": "object",
-      "description": "Represents an attachment to a message.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the attachment."
-        },
-        "messageId": {
-          "type": "string",
-          "description": "Reference to the Message this attachment belongs to. (Relationship: Message 1:N Attachment)"
-        },
-        "type": {
-          "type": "string",
-          "description": "The type of attachment (e.g., image, PDF).",
-          "format": "string"
-        },
-        "url": {
-          "type": "string",
-          "description": "The URL of the attachment.",
-          "format": "uri"
-        }
-      },
-      "required": [
-        "id",
-        "messageId",
-        "type",
-        "url"
+        "timestamp"
       ]
     },
     "Template": {
@@ -277,13 +140,9 @@
       "type": "object",
       "description": "Represents a message template.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the message template."
-        },
         "categoryId": {
           "type": "string",
-          "description": "Reference to the Category the template belongs to. (Relationship: Category 1:N Template)"
+          "description": "Reference to the Category the template belongs to."
         },
         "title": {
           "type": "string",
@@ -295,7 +154,6 @@
         }
       },
       "required": [
-        "id",
         "categoryId",
         "title",
         "body"
@@ -305,7 +163,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user in the CRM.",
+      "description": "Represents a user in the CRM, can be embedded or a standalone document.",
       "properties": {
         "id": {
           "type": "string",
@@ -328,7 +186,7 @@
         "role": {
           "type": "string",
           "description": "The role of the user (e.g., admin, gestor, vendedor).",
-          "format": "string"
+          "enum": ["admin", "gestor", "vendedor"]
         },
         "active": {
           "type": "boolean",
@@ -349,22 +207,16 @@
       "type": "object",
       "description": "Represents a tag that can be associated with leads and conversations.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the tag."
-        },
         "name": {
           "type": "string",
           "description": "The name of the tag."
         },
         "color": {
           "type": "string",
-          "description": "The color associated with the tag (e.g., for UI display).",
-          "format": "string"
+          "description": "The color associated with the tag (e.g., for UI display)."
         }
       },
       "required": [
-        "id",
         "name",
         "color"
       ]
@@ -373,19 +225,14 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Category",
       "type": "object",
-      "description": "Represents a category for message templates (e.g., Boas-vindas, Follow-up, Lembrete).",
+      "description": "Represents a category for message templates.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the category."
-        },
         "name": {
           "type": "string",
           "description": "The name of the category."
         }
       },
       "required": [
-        "id",
         "name"
       ]
     },
@@ -413,6 +260,26 @@
         "instanceName",
         "isConnected"
       ]
+    },
+    "PipelineStage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PipelineStage",
+      "type": "object",
+      "description": "Represents a customizable stage in the sales pipeline.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the stage (e.g., 'Novo Lead', 'Contato')."
+        },
+        "order": {
+          "type": "number",
+          "description": "The numerical order of the stage for sorting."
+        }
+      },
+      "required": [
+        "name",
+        "order"
+      ]
     }
   },
   "auth": {
@@ -428,107 +295,29 @@
         "definition": {
           "entityName": "User",
           "schema": {
-            "$ref": "#/backend/entities/User"
+            "$ref": "#/entities/User"
           },
-          "description": "Stores user profiles. Path-based ownership ensures only the user can modify their own profile. The 'userId' parameter is the Firebase Authentication UID.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user."
-            }
-          ]
+          "description": "Stores user profiles. Path-based ownership ensures only the user can modify their own profile. The 'userId' parameter is the Firebase Authentication UID."
         }
       },
       {
-        "path": "/users/{userId}/leads/{leadId}",
-        "definition": {
-          "entityName": "Lead",
-          "schema": {
-            "$ref": "#/backend/entities/Lead"
-          },
-          "description": "This collection is deprecated, leads are derived from conversations. Stores leads owned by a specific user. Path-based ownership simplifies security rules. Includes denormalized ownerId.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user who owns the leads."
-            },
-            {
-              "name": "leadId",
-              "description": "The unique identifier of the lead."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/conversations/{conversationId}",
+        "path": "/users/{userId}/conversations/{phone}",
         "definition": {
           "entityName": "Conversation",
           "schema": {
-            "$ref": "#/backend/entities/Conversation"
+            "$ref": "#/entities/Conversation"
           },
-          "description": "Stores conversations assigned to a specific user. Path-based ownership simplifies security rules. Includes denormalized ownerId.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user who is responsible for the conversation."
-            },
-            {
-              "name": "conversationId",
-              "description": "The unique identifier of the conversation."
-            }
-          ]
+          "description": "Stores conversations assigned to a specific user, identified by the contact's phone number. Path-based ownership simplifies security rules."
         }
       },
       {
-        "path": "/users/{userId}/conversations/{conversationId}/messages/{messageId}",
+        "path": "/users/{userId}/conversations/{phone}/messages/{messageId}",
         "definition": {
           "entityName": "Message",
           "schema": {
-            "$ref": "#/backend/entities/Message"
+            "$ref": "#/entities/Message"
           },
-          "description": "Stores messages within a specific conversation. Path-based ownership inherited from the conversation. Includes denormalized ownerId and conversationId.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user who is responsible for the conversation."
-            },
-            {
-              "name": "conversationId",
-              "description": "The unique identifier of the conversation."
-            },
-            {
-              "name": "messageId",
-              "description": "The unique identifier of the message."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}",
-        "definition": {
-          "entityName": "Attachment",
-          "schema": {
-            "$ref": "#/backend/entities/Attachment"
-          },
-          "description": "Stores attachments for a specific message. Path-based ownership inherited from the message. Includes denormalized ownerId, conversationId, and messageId.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user who is responsible for the conversation."
-            },
-            {
-              "name": "conversationId",
-              "description": "The unique identifier of the conversation."
-            },
-            {
-              "name": "messageId",
-              "description": "The unique identifier of the message."
-            },
-            {
-              "name": "attachmentId",
-              "description": "The unique identifier of the attachment."
-            }
-          ]
+          "description": "Stores messages within a specific conversation. Path-based ownership inherited from the conversation."
         }
       },
       {
@@ -536,15 +325,9 @@
         "definition": {
           "entityName": "Template",
           "schema": {
-            "$ref": "#/backend/entities/Template"
+            "$ref": "#/entities/Template"
           },
-          "description": "Stores message templates.  Global access is assumed for simplicity, but consider adding role-based access control if needed. No ownership.",
-          "params": [
-            {
-              "name": "templateId",
-              "description": "The unique identifier of the template."
-            }
-          ]
+          "description": "Stores message templates. Global read access is assumed."
         }
       },
       {
@@ -552,15 +335,9 @@
         "definition": {
           "entityName": "Category",
           "schema": {
-            "$ref": "#/backend/entities/Category"
+            "$ref": "#/entities/Category"
           },
-          "description": "Stores categories for message templates. Global access is assumed for simplicity, but consider adding role-based access control if needed. No ownership.",
-          "params": [
-            {
-              "name": "categoryId",
-              "description": "The unique identifier of the category."
-            }
-          ]
+          "description": "Stores categories for message templates. Global read access is assumed."
         }
       },
       {
@@ -568,15 +345,9 @@
         "definition": {
           "entityName": "Tag",
           "schema": {
-            "$ref": "#/backend/entities/Tag"
+            "$ref": "#/entities/Tag"
           },
-          "description": "Stores tags that can be associated with leads and conversations. Global access is assumed for simplicity, but consider adding role-based access control if needed. No ownership.",
-          "params": [
-            {
-              "name": "tagId",
-              "description": "The unique identifier of the tag."
-            }
-          ]
+          "description": "Stores tags. Global read access is assumed."
         }
       },
        {
@@ -584,24 +355,22 @@
         "definition": {
           "entityName": "WhatsappInstance",
           "schema": {
-            "$ref": "#/backend/entities/WhatsappInstance"
+            "$ref": "#/entities/WhatsappInstance"
           },
-          "description": "Stores WhatsApp instance configurations for a specific user. Path-based ownership ensures users can only access their own instance data. The document ID is the instance name.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Authentication UID of the user."
-            },
-            {
-              "name": "instanceName",
-              "description": "The unique name of the WhatsApp instance, used as the document ID."
-            }
-          ]
+          "description": "Stores WhatsApp instance configurations for a specific user. Path-based ownership ensures users can only access their own instance data. The document ID is the instance name."
+        }
+      },
+      {
+        "path": "/pipelineStages/{stageId}",
+        "definition": {
+          "entityName": "PipelineStage",
+          "schema": {
+            "$ref": "#/entities/PipelineStage"
+          },
+          "description": "Stores the customizable stages of the sales pipeline. These are globally managed."
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to support a CRM application focused on managing conversations, leads, and related data. It prioritizes Authorization Independence, Clarity of Intent, and follows the DBAC principle for role-based access control. The structure leverages path-based ownership for user-specific data and membership maps for collaborative access. Denormalization is used extensively to ensure that security rules can be evaluated without requiring `get()` calls, thus ensuring atomic operations. Segregation of data into separate collections based on access requirements simplifies security rules and enhances QAPs (Rules Are Not Filters). Ownership and timestamps are strictly enforced to maintain data integrity. The structure supports the core features of the CRM application, including managing leads, conversations, templates, users, tags, and categories. Added a collection for whatsappInstances to securely store API keys per user."
+    "reasoning": "The Firestore structure has been simplified. 'Contact' and 'Owner' are now embedded objects within 'Conversation' documents to simplify queries and better reflect the data's usage pattern. This removes the need for separate top-level collections for these entities when they are always accessed in the context of a conversation. The deprecated 'leads' collection has been removed as leads are now derived directly from conversations. A new collection 'pipelineStages' has been added to allow for dynamic and reorderable pipeline stages. The conversation document ID is now the contact's phone number for easier lookup. This structure maintains path-based ownership for user-specific data (users can only access their own documents) and allows global read/write access for shared resources like templates, categories, tags and pipeline stages for simplicity."
   }
 }
-
-    
