@@ -178,8 +178,9 @@ export default function InboxPage() {
     };
 
     eventSource.onerror = (error) => {
-        console.error("SSE connection error. It will close and the browser will attempt to reconnect.", error);
-        eventSource.close();
+        console.warn("SSE connection error. The browser will attempt to reconnect.", error);
+        // Não feche a conexão aqui para permitir que o navegador tente reconectar automaticamente.
+        // eventSource.close();
     };
 
     // Cleanup: fechar a conexão quando o componente for desmontado
