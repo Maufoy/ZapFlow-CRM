@@ -1,4 +1,3 @@
-
 # Guia de Integração: ZapFlow CRM <> n8n <> Evolution API
 
 Este documento serve como um guia técnico para o ChatGPT ou outro programador para construir os workflows necessários no n8n que servem como middleware entre a aplicação ZapFlow CRM e a Evolution API (para WhatsApp).
@@ -8,8 +7,8 @@ Este documento serve como um guia técnico para o ChatGPT ou outro programador p
 A integração opera em três fluxos principais:
 
 1.  **Conexão da Instância (QR Code):** O ZapFlow pede ao n8n para criar uma instância na Evolution API e retornar um QR Code.
-2.  **Envio de Mensagens:** O ZapFlow pede ao n8n para enviar uma mensagem para um contacto através de uma instância específica.
-3.  **Recebimento de Mensagens:** A Evolution API notifica o n8n sobre uma nova mensagem. O n8n formata e encaminha essa notificação para o webhook do ZapFlow.
+2.  **Recebimento de Mensagens (Webhook):** A Evolution API notifica o n8n sobre uma nova mensagem. O n8n formata e encaminha essa notificação para o webhook do ZapFlow, **adicionando um header de segurança**.
+3.  **Envio de Mensagens:** O ZapFlow chama um webhook do n8n para enviar uma mensagem. O n8n, por sua vez, chama a Evolution API para efetuar o envio.
 
 **Atores:**
 - **ZapFlow CRM:** A nossa aplicação frontend e backend.
@@ -62,15 +61,66 @@ A integração opera em três fluxos principais:
 
 ---
 
-## 3. Fluxo 2: Envio de Mensagens
+## 3. Fluxo 2: Recebimento de Mensagens (Webhook)
 
-**Objetivo:** Permitir que o ZapFlow envie uma mensagem de texto para um contacto.
+**Objetivo:** Receber uma notificação de nova mensagem da Evolution API e encaminhá-la para o ZapFlow CRM de forma segura. **Este é o fluxo mais crítico.**
 
 **Como funciona:**
-1.  O utilizador no ZapFlow envia uma mensagem.
-2.  O ZapFlow chama o **Webhook do n8n para Envio de Mensagem**.
-3.  O n8n recebe os dados, monta e envia o pedido para a Evolution API.
-4.  O n8n retorna uma confirmação de sucesso para o ZapFlow.
+1.  A Evolution API é configurada para enviar um evento (`messages.upsert`) para um **Webhook do n8n para Recebimento**.
+2.  O n8n recebe o payload completo da Evolution API.
+3.  O n8n **DEVE** fazer um pedido `POST` para o webhook do ZapFlow CRM (`/api/webhook`), encaminhando o corpo original e **adicionando o header de segurança**.
+
+### Detalhes Técnicos para o n8n
+
+- **Gatilho (Trigger):**
+  - **Tipo:** Webhook.
+  - **Método HTTP:** `POST`.
+  - **URL do Webhook:** Esta URL deve ser configurada na Evolution API como o destino dos webhooks para o evento `messages.upsert`.
+  - **JSON de Entrada (recebido da Evolution API - exemplo simplificado):**
+    ```json
+    {
+      "instance": "minha_empresa_1",
+      "data": {
+        "key": {
+          "remoteJid": "5511988887777@s.whatsapp.net",
+          "fromMe": false,
+          "id": "MSG_ID_123"
+        },
+        "pushName": "Nome do Contato",
+        "message": {
+          "conversation": "Olá, gostaria de mais informações."
+        },
+        "messageTimestamp": 1678886400
+      }
+      // ...outros campos da Evolution API
+    }
+    ```
+
+- **Ação (Action):**
+  - **Tipo:** HTTP Request.
+  - **Método HTTP:** `POST`.
+  - **URL do Pedido:** `https://URL_DO_SEU_APP_ZAPFLOW/api/webhook`
+  - **Headers:**
+    - `Content-Type`: `application/json`
+    - `x-zapflow-signature`: `SEU_ZAPFLOW_WEBHOOK_SECRET`
+      *(**Importante:** Este valor DEVE ser o mesmo que está na variável de ambiente `ZAPFLOW_WEBHOOK_SECRET` no seu CRM).*
+  - **Body (JSON):**
+    - Configure o Body para enviar os dados recebidos no gatilho. A expressão correta é: `{{ JSON.stringify($json.body) }}`
+    - Garanta que a opção "JSON/Raw Parameters" esteja ativa.
+
+- **Resposta (Response):**
+  - Este workflow **não precisa** de responder ao gatilho inicial. O seu único trabalho é encaminhar o pedido para o ZapFlow CRM.
+
+---
+
+## 4. Fluxo 3: Envio de Mensagens
+
+**Objetivo:** Permitir que o ZapFlow (via uma Ação de Servidor segura) envie uma mensagem.
+
+**Como funciona:**
+1.  A Ação de Servidor do ZapFlow chama o **Webhook do n8n para Envio de Mensagem**.
+2.  O n8n recebe os dados, monta e envia o pedido para a Evolution API.
+3.  O n8n retorna uma confirmação de sucesso.
 
 ### Detalhes Técnicos para o n8n
 
@@ -115,51 +165,4 @@ A integração opera em três fluxos principais:
     }
     ```
 
----
-
-## 4. Fluxo 3: Recebimento de Mensagens
-
-**Objetivo:** Receber uma notificação de nova mensagem da Evolution API e encaminhá-la para o ZapFlow CRM. **Este é o fluxo mais crítico.**
-
-**Como funciona:**
-1.  A Evolution API é configurada para enviar um evento (`messages.upsert`) para um **Webhook do n8n para Recebimento**.
-2.  O n8n recebe o payload completo da Evolution API.
-3.  O n8n **DEVE** fazer um pedido `POST` para o webhook do ZapFlow CRM, encaminhando os dados relevantes.
-
-### Detalhes Técnicos para o n8n
-
-- **Gatilho (Trigger):**
-  - **Tipo:** Webhook.
-  - **Método HTTP:** `POST`.
-  - **URL do Webhook:** Esta URL deve ser configurada na Evolution API como o destino dos webhooks para o evento `messages.upsert`.
-  - **JSON de Entrada (recebido da Evolution API - exemplo simplificado):**
-    ```json
-    {
-      "instance": "minha_empresa_1",
-      "data": {
-        "key": {
-          "remoteJid": "5511988887777@s.whatsapp.net",
-          "fromMe": false,
-          "id": "MSG_ID_123"
-        },
-        "pushName": "Nome do Contato",
-        "message": {
-          "conversation": "Olá, gostaria de mais informações."
-        },
-        "messageTimestamp": 1678886400
-      },
-      // ...outros campos da Evolution API
-    }
-    ```
-
-- **Ação (Action):**
-  - **Tipo:** HTTP Request.
-  - **Método HTTP:** `POST`.
-  - **URL do Pedido:** `https://URL_DO_SEU_APP_ZAPFLOW/api/webhook` (Esta é a URL do nosso servidor).
-  - **Body (JSON):** O n8n **DEVE** enviar o JSON **exatamente** como o recebeu da Evolution API, sem modificações. O corpo do pedido para o nosso webhook deve ser o mesmo corpo recebido no gatilho.
-    - **Corpo a ser enviado:** `{{ JSON.stringify($json.body) }}`
-  
-- **Resposta (Response):**
-  - Este workflow **não precisa** de responder ao gatilho inicial. O seu único trabalho é encaminhar o pedido para o ZapFlow CRM.
-
-Com este guia, o ChatGPT ou qualquer programador terá as informações exatas para configurar os três workflows essenciais no n8n para a correta operação do ZapFlow.
+Com este guia atualizado, o ChatGPT terá as informações exatas para o ajudar a configurar os três workflows essenciais no n8n para a correta e segura operação do ZapFlow.
