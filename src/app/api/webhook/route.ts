@@ -3,7 +3,7 @@ import { initializeAdminApp } from '@/firebase/server-init';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import type { App } from 'firebase-admin/app';
 import { headers } from 'next/headers';
-import { mockUsers } from '@/lib/mock-data';
+import { users } from '@/lib/mock-data';
 
 // This is a more robust in-memory pub/sub system with user-specific channels.
 // NOT suitable for production with multiple server instances.
@@ -107,7 +107,7 @@ export async function POST(request: Request) {
                 name: pushName,
                 avatarUrl: `https://picsum.photos/seed/${sender}/40/40`,
             },
-            owner: mockUsers[0],
+            owner: users[0],
             stage: 'Novo',
             tags: [],
             origin: 'WhatsApp',
