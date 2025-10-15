@@ -190,7 +190,6 @@ export default function ChatWindow({
             // onBack(); // This is implicitly handled by the collection update
         } catch (error) {
             toast({ variant: 'destructive', title: "Erro ao apagar", description: "Não foi possível remover a conversa." });
-            console.error("Error deleting conversation: ", error);
         }
         setIsDeleteDialogOpen(false);
     }
