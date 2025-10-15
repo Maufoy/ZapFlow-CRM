@@ -33,12 +33,11 @@ A integração opera em três fluxos principais:
   - **Tipo:** Webhook.
   - **Método HTTP:** `POST`.
   - **URL do Webhook:** (Definida no ZapFlow pela variável de ambiente `N8N_GET_QR_WEBHOOK_URL`).
-  - **JSON de Entrada (exemplo enviado pelo ZapFlow):**
-    ```json
-    {
-      "instanceName": "minha_empresa_1"
-    }
-    ```
+
+- **Parâmetros da Requisição (Recebidos pelo n8n):**
+  - O ZapFlow envia um JSON. Se estiver a configurar o n8n usando campos de corpo (Body Content Type = JSON), o parâmetro que você vai receber é:
+    - **Nome do Campo:** `instanceName`
+    - **Valor (Exemplo):** `"minha_empresa_1"`
 
 - **Ação (Action):**
   - **Tipo:** HTTP Request.
@@ -53,7 +52,7 @@ A integração opera em três fluxos principais:
       "qrcode": true
     }
     ```
-    *(Nota: `{{ $json.body.instanceName }}` é uma expressão do n8n para extrair o valor do webhook).*
+    *(Nota: `{{ $json.body.instanceName }}` é a expressão do n8n para extrair o valor do webhook).*
 
 - **Resposta (Response):**
   - O nó do Webhook deve ser configurado para **responder ao pedido**.
@@ -128,14 +127,15 @@ A integração opera em três fluxos principais:
   - **Tipo:** Webhook.
   - **Método HTTP:** `POST`.
   - **URL do Webhook:** (Definida no ZapFlow pela variável `N8N_SEND_MESSAGE_WEBHOOK_URL`).
-  - **JSON de Entrada (exemplo enviado pelo ZapFlow):**
-    ```json
-    {
-      "instanceName": "minha_empresa_1",
-      "number": "5511999998888",
-      "text": "Olá, esta é uma mensagem de teste."
-    }
-    ```
+
+- **Parâmetros da Requisição (Recebidos pelo n8n):**
+  - Se estiver a configurar usando campos de corpo (Body Content Type = JSON), estes são os parâmetros que você vai receber:
+    - **Nome do Campo 1:** `instanceName`
+    - **Valor (Exemplo):** `"minha_empresa_1"`
+    - **Nome do Campo 2:** `number`
+    - **Valor (Exemplo):** `"5511999998888"`
+    - **Nome do Campo 3:** `text`
+    - **Valor (Exemplo):** `"Olá, esta é uma mensagem de teste."`
 
 - **Ação (Action):**
   - **Tipo:** HTTP Request.
