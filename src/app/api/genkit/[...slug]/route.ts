@@ -1,6 +1,6 @@
 import { genkit } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
-import { startFlowsServer } from '@genkit-ai/flow';
+import { startFlowsServer } from '@genkit-ai/next';
 import '@/ai/flows/evolution-api'; // Import your flows
 
 genkit({
@@ -9,4 +9,4 @@ genkit({
   enableTracingAndMetrics: true,
 });
 
-startFlowsServer();
+export const POST = startFlowsServer();
