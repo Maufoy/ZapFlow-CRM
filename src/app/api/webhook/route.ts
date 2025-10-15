@@ -68,22 +68,26 @@ export async function POST(request: Request) {
       return new Response(JSON.stringify({ success: true, message: "Webhook ignored, not a message event" }), { status: 200 });
     }
     
-    // Query to find which user owns this instance.
-    const instancesQuery = db.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName);
-    const querySnapshot = await instancesQuery.get();
+    // --- New logic to find the user without collectionGroup query ---
+    const usersSnapshot = await db.collection('users').get();
+    let targetUserId: string | null = null;
+    let owner: User | null = null;
 
-    if (querySnapshot.empty) {
-      console.warn(`No user found for instance: ${instanceName}`);
-      return new Response(JSON.stringify({ success: false, message: "Instance not associated with any user" }), { status: 404 });
+    for (const userDoc of usersSnapshot.docs) {
+        const instanceRef = db.collection('users').doc(userDoc.id).collection('whatsappInstances').doc(instanceName);
+        const instanceDoc = await instanceRef.get();
+        if (instanceDoc.exists) {
+            targetUserId = userDoc.id;
+            owner = userDoc.data() as User; // Assuming the user doc contains the owner data
+            break;
+        }
     }
 
-    const instanceDoc = querySnapshot.docs[0];
-    const targetUserId = instanceDoc.data().userId;
-
-    if (!targetUserId) {
-        console.warn(`User ID is missing in instance document: ${instanceDoc.id}`);
-        return new Response(JSON.stringify({ success: false, message: "User ID missing in instance config" }), { status: 500 });
+    if (!targetUserId || !owner) {
+        console.warn(`No user found for instance: ${instanceName}`);
+        return new Response(JSON.stringify({ success: false, message: "Instance not associated with any user" }), { status: 404 });
     }
+    // --- End of new logic ---
 
     // --- Start Firestore Transaction ---
     const sender = messageData.key.remoteJid.split('@')[0];
@@ -108,7 +112,7 @@ export async function POST(request: Request) {
                 name: pushName,
                 avatarUrl: `https://picsum.photos/seed/${sender}/40/40`,
             },
-            owner: users[0], // Using mock user for now
+            owner: owner, // Use the found owner
             stage: 'Novo',
             tags: [],
             origin: 'WhatsApp',
