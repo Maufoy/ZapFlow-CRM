@@ -172,15 +172,14 @@ const sendMessageFlow = ai.defineFlow(
         try {
             const body = {
                 instanceName: instanceName,
-                number: number, // Use o número do contato fornecido no input
-                message: text,
+                number: number,
+                text: text, // Campo ajustado para 'text'
             };
 
             const response = await fetch(webhookUrl, {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
-                    // A API key global foi movida para o workflow do n8n para maior segurança
                 },
                 body: JSON.stringify(body),
                 cache: 'no-cache',
