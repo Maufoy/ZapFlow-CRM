@@ -24,7 +24,7 @@ import Composer from './composer';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, addDoc, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit } from 'firebase/firestore';
+import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -45,7 +45,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { sendWhatsappMessage } from '@/ai/flows/evolution-api';
+import { sendMessage as sendApiMessage } from '@/app/api/sendMessage/actions';
 import { users as mockUsers } from '@/lib/mock-data';
 
 
@@ -91,7 +91,7 @@ export default function ChatWindow({
     if (!userId || !conversation.id || !firestore) return null;
     return query(
         collection(firestore, `users/${userId}/conversations/${conversation.id}/messages`),
-        orderBy('timeISO', 'asc')
+        orderBy('timestamp', 'asc')
     );
   }, [firestore, userId, conversation.id]);
 
@@ -117,43 +117,22 @@ export default function ChatWindow({
         });
         return;
     }
-    if (!firestore) return;
-
-    const messagesRef = collection(firestore, `users/${userId}/conversations/${conversation.id}/messages`);
-    const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
-
-    const newMessage: Omit<Message, 'id'> = {
-      type: 'out',
-      text,
-      timeISO: new Date().toISOString(),
-      status: 'sent',
-    };
     
     try {
-      // Salva a mensagem no Firestore para exibição imediata
-      await addDoc(messagesRef, newMessage);
-      
-      // Atualiza o status da conversa
-      await updateDoc(conversationRef, {
-          lastContactISO: new Date().toISOString(),
-          status: 'respondido',
-          unreadCount: 0
-      });
-      
-      // Envia a mensagem via Evolution API (n8n)
-      const sendResult = await sendWhatsappMessage({
+      // We call our new server action to handle the logic
+      const result = await sendApiMessage({
         instanceName: connectedInstance.instanceName,
-        number: conversation.contact.phone, // Correção: Usar o telefone do contato
+        number: conversation.contact.phone,
         text: text,
       });
 
-      if (sendResult.success) {
+      if (result.success) {
         toast({
             title: "Mensagem enviada",
             description: "Sua mensagem foi enviada para o WhatsApp.",
         });
       } else {
-         throw new Error(sendResult.error || "Erro desconhecido ao enviar para o WhatsApp");
+         throw new Error(result.error || "Erro desconhecido ao enviar para o WhatsApp");
       }
 
     } catch (error) {
