@@ -2,7 +2,7 @@
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { MessageSquare, Search } from 'lucide-react';
-import type { Conversation, Message } from '@/lib/types';
+import type { Conversation } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import SlaBadge from './sla-badge';
@@ -10,8 +10,6 @@ import TagBadge from './tag-badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { format, isToday, isYesterday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -39,21 +37,6 @@ function formatTimestamp(iso: string) {
 }
 
 function ConversationListItem({ conversation, onSelectConversation, isSelected }: { conversation: Conversation; onSelectConversation: (c: Conversation) => void; isSelected: boolean }) {
-    const { user: authUser } = useUser();
-    const firestore = useFirestore();
-    
-    // Query para a última mensagem da conversa
-    const lastMessageQuery = useMemoFirebase(() => {
-        if (!authUser || !firestore) return null;
-        return query(
-            collection(firestore, `users/${authUser.uid}/conversations/${conversation.id}/messages`),
-            orderBy('timeISO', 'desc'),
-            limit(1)
-        );
-    }, [firestore, authUser, conversation.id]);
-
-    const { data: lastMessageData } = useCollection<Message>(lastMessageQuery);
-    const lastMessage = lastMessageData?.[0];
 
     return (
         <button
@@ -76,7 +59,7 @@ function ConversationListItem({ conversation, onSelectConversation, isSelected }
                 </div>
                 <div className="flex justify-between items-start">
                     <p className="text-sm text-muted-foreground truncate pr-2">
-                        {lastMessage ? lastMessage.text : 'Nenhuma mensagem'}
+                        {conversation.lastMessage || 'Nenhuma mensagem'}
                     </p>
                     <div className="flex items-center space-x-1 flex-shrink-0">
                         {conversation.unreadCount > 0 && (

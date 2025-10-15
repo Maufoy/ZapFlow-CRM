@@ -43,6 +43,10 @@
         "status": {
             "type": "string",
             "description": "The status of the conversation (e.g., novo, aguardando, respondido)."
+        },
+        "lastMessage": {
+          "type": "string",
+          "description": "A snippet of the last message in the conversation."
         }
       },
       "required": [
@@ -97,31 +101,37 @@
       "type": "object",
       "description": "Represents a message in a conversation.",
       "properties": {
-        "type": {
+        "direction": {
           "type": "string",
-          "description": "The type of message (inbound or outbound).",
+          "description": "The direction of the message.",
           "enum": ["in", "out"]
         },
         "text": {
           "type": "string",
           "description": "The text content of the message."
         },
-        "timeISO": {
-          "type": "string",
-          "description": "The ISO timestamp of when the message was sent.",
-          "format": "date-time"
+        "timestamp": {
+          "type": "object",
+          "description": "The Firestore timestamp of when the message was sent."
         },
         "status": {
             "type": "string",
             "description": "The delivery status of the message.",
             "enum": ["sent", "delivered", "read"]
+        },
+        "pushName": {
+            "type": "string",
+            "description": "The name of the sender from WhatsApp."
+        },
+        "raw": {
+            "type": "object",
+            "description": "The raw payload from the webhook."
         }
       },
       "required": [
-        "type",
+        "direction",
         "text",
-        "timeISO",
-        "status"
+        "timestamp"
       ]
     },
     "Template": {
@@ -291,17 +301,17 @@
         }
       },
       {
-        "path": "/users/{userId}/conversations/{conversationId}",
+        "path": "/users/{userId}/conversations/{phone}",
         "definition": {
           "entityName": "Conversation",
           "schema": {
             "$ref": "#/entities/Conversation"
           },
-          "description": "Stores conversations assigned to a specific user. Path-based ownership simplifies security rules. Includes denormalized ownerId."
+          "description": "Stores conversations assigned to a specific user, identified by the contact's phone number. Path-based ownership simplifies security rules."
         }
       },
       {
-        "path": "/users/{userId}/conversations/{conversationId}/messages/{messageId}",
+        "path": "/users/{userId}/conversations/{phone}/messages/{messageId}",
         "definition": {
           "entityName": "Message",
           "schema": {
@@ -361,6 +371,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure has been simplified. 'Contact' and 'Owner' are now embedded objects within 'Conversation' documents to simplify queries and better reflect the data's usage pattern. This removes the need for separate top-level collections for these entities when they are always accessed in the context of a conversation. The deprecated 'leads' collection has been removed as leads are now derived directly from conversations. A new collection 'pipelineStages' has been added to allow for dynamic and reorderable pipeline stages. This structure maintains path-based ownership for user-specific data (users can only access their own documents) and allows global read/write access for shared resources like templates, categories, tags and pipeline stages for simplicity."
+    "reasoning": "The Firestore structure has been simplified. 'Contact' and 'Owner' are now embedded objects within 'Conversation' documents to simplify queries and better reflect the data's usage pattern. This removes the need for separate top-level collections for these entities when they are always accessed in the context of a conversation. The deprecated 'leads' collection has been removed as leads are now derived directly from conversations. A new collection 'pipelineStages' has been added to allow for dynamic and reorderable pipeline stages. The conversation document ID is now the contact's phone number for easier lookup. This structure maintains path-based ownership for user-specific data (users can only access their own documents) and allows global read/write access for shared resources like templates, categories, tags and pipeline stages for simplicity."
   }
 }

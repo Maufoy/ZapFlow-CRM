@@ -21,7 +21,11 @@ function MessageStatus({ status }: { status: Message['status'] }) {
 }
 
 export default function MessageBubble({ message }: MessageBubbleProps) {
-  const isOut = message.type === 'out';
+  const isOut = message.direction === 'out';
+  
+  // Convert Firestore Timestamp to JS Date
+  const messageDate = message.timestamp ? new Date(message.timestamp.seconds * 1000 + message.timestamp.nanoseconds / 1000000) : new Date();
+
   return (
     <div className={cn('flex items-end gap-2', isOut ? 'justify-end' : 'justify-start')}>
       <div
@@ -33,7 +37,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
         <p className="text-sm">{message.text}</p>
         <div className="flex items-center justify-end gap-1 mt-1">
           <span className={cn('text-xs', isOut ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
-            {format(new Date(message.timeISO), 'HH:mm')}
+            {format(messageDate, 'HH:mm')}
           </span>
           {isOut && <MessageStatus status={message.status} />}
         </div>

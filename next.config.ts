@@ -34,7 +34,13 @@ const nextConfig: NextConfig = {
     N8N_GET_QR_WEBHOOK_URL: process.env.N8N_GET_QR_WEBHOOK_URL,
     N8N_GET_STATUS_WEBHOOK_URL: process.env.N8N_GET_STATUS_WEBHOOK_URL,
     N8N_SEND_MESSAGE_WEBHOOK_URL: process.env.N8N_SEND_MESSAGE_WEBHOOK_URL,
+    ZAPFLOW_WEBHOOK_SECRET: process.env.ZAPFLOW_WEBHOOK_SECRET,
   },
+  async serverActions() {
+    return {
+      allowedOrigins: ['localhost:9002', 'n8n.darcfilmes.com.br'],
+    };
+  }
 };
 
 export default nextConfig;

@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
-import { collection, doc, query, orderBy, getDocs, addDoc, updateDoc, increment, where, limit, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, query, orderBy, getDocs, addDoc, updateDoc, increment, where, limit, serverTimestamp, getDoc } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import type { Conversation, Message, Contact, User, Lead } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -68,99 +68,40 @@ export default function InboxPage() {
   }, [user, isAuthLoading, isClient, router]);
   
   useEffect(() => {
+    // Auto-select the first conversation if none is selected
     if (conversations && conversations.length > 0 && !selectedConversation) {
       setSelectedConversation(conversations[0]);
     }
+     // If a conversation is selected, make sure it's up-to-date with the latest data from the collection
      if (conversations && selectedConversation) {
       const updatedSelected = conversations.find(c => c.id === selectedConversation.id) || null;
       setSelectedConversation(updatedSelected);
     }
   }, [conversations, selectedConversation]);
 
-  // Lógica para lidar com mensagens recebidas via webhook
-  const handleIncomingMessage = useCallback(async (messageData: any) => {
+  // Logic to handle incoming message events from the server
+  const handleIncomingMessage = useCallback(async (eventData: any) => {
     if (!user || !firestore) return;
     
-    console.log("Processing incoming message on client:", messageData);
+    console.log("Client: SSE event received:", eventData);
+    const conversationId = eventData.conversationId;
+    
+    toast({
+        title: "Nova Mensagem Recebida!",
+        description: `De: ${eventData.pushName || conversationId}`,
+    });
+    
+    // The useCollection hook will automatically update the UI.
+    // No need for manual state updates here as the backend is the source of truth.
+    // We could force a refetch or manually update the local state for instant feedback
+    // but we'll rely on the real-time listener for now.
 
-    try {
-        const sender = messageData?.key?.remoteJid;
-        const text = messageData?.message?.conversation || messageData?.message?.extendedTextMessage?.text;
-        const pushName = messageData?.pushName;
-
-        if (!sender || !text) {
-            console.log("Client-side message ignored: essential data missing.", { sender, text });
-            return;
-        }
-
-        const phone = sender.split('@')[0];
-      
-        const conversationsRef = collection(firestore, `users/${user.uid}/conversations`);
-        const q = query(conversationsRef, where('contact.phone', '==', phone), limit(1));
-        const querySnapshot = await getDocs(q);
-
-        let conversationId: string;
-        let isNew = false;
-        
-        if (querySnapshot.empty) {
-          isNew = true;
-          const newContact: Contact = {
-            id: `contact-${Date.now()}`,
-            name: pushName || `Contato (${phone})`,
-            phone: phone,
-            avatarUrl: `https://picsum.photos/seed/${phone}/40/40`, // Use phone for avatar seed
-          };
-          
-          const newConversationData: Omit<Conversation, 'id'> = {
-            contact: newContact,
-            owner: mockUsers.find(u => u.id === user.uid) || mockUsers[0],
-            stage: 'Novo',
-            tags: [],
-            origin: 'WhatsApp',
-            lastContactISO: new Date().toISOString(),
-            slaStatus: 'amarelo',
-            unreadCount: 1,
-            status: 'novo',
-          };
-
-          const docRef = await addDoc(conversationsRef, newConversationData);
-          conversationId = docRef.id;
-        } else {
-          const conversationDoc = querySnapshot.docs[0];
-          conversationId = conversationDoc.id;
-          await updateDoc(doc(firestore, `users/${user.uid}/conversations`, conversationId), {
-            lastContactISO: new Date().toISOString(),
-            unreadCount: increment(1),
-            status: 'aguardando',
-            slaStatus: 'amarelo',
-          });
-        }
-
-        const messagesRef = collection(firestore, `users/${user.uid}/conversations/${conversationId}/messages`);
-        await addDoc(messagesRef, {
-          type: 'in',
-          text: text,
-          timeISO: new Date().toISOString(),
-          status: 'delivered',
-        });
-
-        toast({
-          title: isNew ? "Nova Conversa Recebida!" : "Nova Mensagem Recebida!",
-          description: `De: ${pushName || phone}`,
-        });
-
-    } catch (e: any) {
-      console.error("Erro ao processar mensagem recebida:", e);
-      toast({ variant: 'destructive', title: "Erro no Cliente", description: `Não foi possível processar a mensagem: ${e.message}` });
-    }
   }, [user, firestore, toast]);
       
-  // Conectar ao stream de eventos do servidor (SSE)
+  // Connect to the server-sent events stream
   useEffect(() => {
-    // Só conecta se o utilizador estiver autenticado.
     if (!user) return;
 
-    // Conecta-se ao endpoint e passa o userId como query param.
     const eventSource = new EventSource(`/api/webhook?userId=${user.uid}`);
 
     eventSource.onopen = () => {
@@ -170,7 +111,6 @@ export default function InboxPage() {
     eventSource.onmessage = (event) => {
         try {
             const data = JSON.parse(event.data);
-            console.log("Message received from server on user channel:", data);
             handleIncomingMessage(data);
         } catch (error) {
             console.error("Error parsing SSE message:", error);
@@ -179,20 +119,16 @@ export default function InboxPage() {
 
     eventSource.onerror = (error) => {
         console.warn("SSE connection error. The browser will attempt to reconnect.", error);
-        // Não feche a conexão aqui para permitir que o navegador tente reconectar automaticamente.
-        // eventSource.close();
     };
 
-    // Cleanup: fechar a conexão quando o componente for desmontado
     return () => {
         console.log("Closing SSE connection.");
         eventSource.close();
     };
-  }, [user, handleIncomingMessage]); // Depende do 'user' para (re)conectar.
+  }, [user, handleIncomingMessage]);
 
   const handleSelectConversation = (conversation: Conversation) => {
     setSelectedConversation(conversation);
-    // Marcar como lida ao selecionar
     if (conversation.unreadCount > 0 && firestore && user) {
         const convRef = doc(firestore, `users/${user.uid}/conversations/${conversation.id}`);
         updateDoc(convRef, { unreadCount: 0, status: 'respondido' }).catch(console.error);

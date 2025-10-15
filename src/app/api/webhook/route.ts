@@ -1,7 +1,9 @@
 'use server';
 import { initializeAdminApp } from '@/firebase/server-init';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import type { App } from 'firebase-admin/app';
+import { headers } from 'next/headers';
+import { mockUsers } from '@/lib/mock-data';
 
 // This is a more robust in-memory pub/sub system with user-specific channels.
 // NOT suitable for production with multiple server instances.
@@ -34,30 +36,35 @@ try {
   db = getFirestore(adminApp);
 } catch (e) {
   console.error("Failed to initialize Firebase Admin during server startup.", e);
-  // The server will not be able to process Firestore requests.
 }
 
 // This POST endpoint is called by n8n.
 export async function POST(request: Request) {
   try {
-    const webhookData = await request.json();
-    console.log("Webhook data received on server:", webhookData);
-    
-    // Ensure the database is available. If not, initialization failed on startup.
-    if (!db) {
-       console.error("Firestore Admin DB not initialized. Cannot process webhook.");
-       return new Response(JSON.stringify({ success: false, message: "Server not ready, Firestore connection failed." }), { status: 503 });
+    // 1. Validate signature
+    const signature = headers().get('x-zapflow-signature');
+    const secret = process.env.ZAPFLOW_WEBHOOK_SECRET;
+
+    // IMPORTANT: This is a placeholder validation. 
+    // In a real-world scenario, you would implement a proper HMAC validation.
+    if (!secret || signature !== secret) {
+        console.warn("Webhook validation failed. Invalid signature.");
+        return new Response(JSON.stringify({ success: false, message: "Invalid signature" }), { status: 403 });
     }
 
-    // Correctly parse the incoming data from n8n. It's an array with one object.
-    const payload = Array.isArray(webhookData) ? webhookData[0] : webhookData;
-    const instanceName = payload?.body?.instance;
-    const messageData = payload?.body?.data;
+    const payload = await request.json();
+    console.log("Webhook payload received:", JSON.stringify(payload, null, 2));
 
+    const instanceName = payload.instance;
+    const messageData = payload.data;
 
     if (!instanceName) {
-      console.warn("Webhook ignored: instanceName missing.", webhookData);
+      console.warn("Webhook ignored: instanceName missing.");
       return new Response(JSON.stringify({ success: false, message: "Instance name missing" }), { status: 400 });
+    }
+     if (!messageData || !messageData.key || !messageData.key.remoteJid || !messageData.message) {
+      console.log("Webhook ignored: Not a message upsert event or essential data missing.");
+      return new Response(JSON.stringify({ success: true, message: "Webhook ignored, not a message event" }), { status: 200 });
     }
     
     // Query to find which user owns this instance.
@@ -69,7 +76,6 @@ export async function POST(request: Request) {
       return new Response(JSON.stringify({ success: false, message: "Instance not associated with any user" }), { status: 404 });
     }
 
-    // Assume instance names are unique across the system.
     const instanceDoc = querySnapshot.docs[0];
     const targetUserId = instanceDoc.data().userId;
 
@@ -78,12 +84,67 @@ export async function POST(request: Request) {
         return new Response(JSON.stringify({ success: false, message: "User ID missing in instance config" }), { status: 500 });
     }
 
-    // Publish the message ONLY to the target user's channel.
-    // We forward the `data` which contains the actual message payload.
-    console.log(`Forwarding message to user channel: ${targetUserId}`);
-    publish(targetUserId, messageData);
+    // --- Start Firestore Transaction ---
+    const sender = messageData.key.remoteJid.split('@')[0];
+    const conversationRef = db.collection('users').doc(targetUserId).collection('conversations').doc(sender);
+    const messageId = messageData.key.id;
+    const messagesRef = conversationRef.collection('messages').doc(messageId);
 
-    return new Response(JSON.stringify({ success: true, message: "Data forwarded to specific user" }), {
+    const conversationDoc = await conversationRef.get();
+    
+    const text = messageData.message.conversation || messageData.message.extendedTextMessage?.text || '[Mensagem não suportada]';
+    const pushName = messageData.pushName || `Contato (${sender})`;
+    const messageTimestamp = Timestamp.fromMillis(messageData.messageTimestamp * 1000);
+
+    const batch = db.batch();
+
+    if (!conversationDoc.exists) {
+        // Create new conversation
+        batch.set(conversationRef, {
+            contact: {
+                id: sender,
+                phone: sender,
+                name: pushName,
+                avatarUrl: `https://picsum.photos/seed/${sender}/40/40`,
+            },
+            owner: mockUsers[0],
+            stage: 'Novo',
+            tags: [],
+            origin: 'WhatsApp',
+            lastContactISO: new Date(messageTimestamp.toMillis()).toISOString(),
+            slaStatus: 'amarelo',
+            unreadCount: 1,
+            status: 'novo',
+            lastMessage: text,
+        });
+    } else {
+        // Update existing conversation
+        batch.update(conversationRef, {
+            lastContactISO: new Date(messageTimestamp.toMillis()).toISOString(),
+            unreadCount: FieldValue.increment(1),
+            status: 'aguardando',
+            slaStatus: 'amarelo',
+            lastMessage: text,
+            'contact.name': pushName // Update name if it changed
+        });
+    }
+
+    // Add new message
+    batch.set(messagesRef, {
+        direction: "in",
+        text: text,
+        pushName: pushName,
+        timestamp: messageTimestamp,
+        raw: payload
+    });
+    
+    await batch.commit();
+    // --- End Firestore Transaction ---
+    
+    console.log(`Message processed for user ${targetUserId} in conversation ${sender}`);
+    publish(targetUserId, { ...messageData, conversationId: sender }); // Publish for real-time update
+
+    return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
@@ -98,7 +159,6 @@ export async function POST(request: Request) {
 }
 
 // This GET endpoint is called by the client to listen for messages.
-// It now accepts a `userId` to subscribe to a specific channel.
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('userId');
@@ -110,11 +170,9 @@ export async function GET(request: Request) {
     const stream = new ReadableStream({
         start(controller) {
             const handleNewMessage = (data: any) => {
-                // SSE format: data: {JSON_string}\n\n
                 controller.enqueue(`data: ${JSON.stringify(data)}\n\n`);
             };
 
-            // Subscribe to the user-specific channel
             const unsubscribe = subscribe(userId, handleNewMessage);
             
             console.log(`Client connected to SSE stream for user: ${userId}`);

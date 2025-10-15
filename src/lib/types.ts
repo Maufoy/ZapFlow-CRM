@@ -1,5 +1,6 @@
 'use client';
 import type { LucideIcon } from 'lucide-react';
+import type { Timestamp } from 'firebase/firestore';
 
 export type User = {
   id: string;
@@ -52,15 +53,12 @@ export type Lead = {
 
 export type Message = {
   id: string;
-  type: 'in' | 'out';
+  direction: 'in' | 'out';
   text: string;
-  timeISO: string;
-  status: 'sent' | 'delivered' | 'read';
-  attachments?: {
-    type: 'img' | 'pdf' | 'doc';
-    url: string;
-    name: string;
-  }[];
+  timestamp: Timestamp;
+  status?: 'sent' | 'delivered' | 'read';
+  pushName?: string;
+  raw?: object;
 };
 
 export type Conversation = {
@@ -74,6 +72,7 @@ export type Conversation = {
   slaStatus: 'verde' | 'amarelo' | 'vermelho';
   unreadCount: number;
   status: 'novo' | 'aguardando' | 'respondido' | 'resolvido';
+  lastMessage?: string;
 };
 
 export type Kpi = {
