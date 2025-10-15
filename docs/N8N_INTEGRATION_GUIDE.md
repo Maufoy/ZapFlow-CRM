@@ -103,9 +103,11 @@ A integração opera em três fluxos principais:
     - `Content-Type`: `application/json`
     - `x-zapflow-signature`: `SEU_ZAPFLOW_WEBHOOK_SECRET`
       *(**Importante:** Este valor DEVE ser o mesmo que está na variável de ambiente `ZAPFLOW_WEBHOOK_SECRET` no seu CRM).*
-  - **Body (JSON):**
-    - Configure o Body para enviar os dados recebidos no gatilho. A expressão correta é: `{{ JSON.stringify($json.body) }}`
-    - Garanta que a opção "JSON/Raw Parameters" esteja ativa.
+  - **Body (Corpo da Requisição):**
+    - **Importante:** Você precisa enviar o corpo **inteiro** que o n8n recebeu da Evolution API.
+    - Ative a opção "JSON/Raw Parameters".
+    - No campo do corpo, use a seguinte **expressão**: `{{ JSON.stringify($json.body) }}`
+    - Esta expressão garante que todo o objeto JSON recebido pelo gatilho seja retransmitido para o ZapFlow.
 
 - **Resposta (Response):**
   - Este workflow **não precisa** de responder ao gatilho inicial. O seu único trabalho é encaminhar o pedido para o ZapFlow CRM.
