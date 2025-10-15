@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       return new Response(JSON.stringify({ success: true, message: "Webhook ignored, not a message event" }), { status: 200 });
     }
     
-    // --- New logic to find the user without collectionGroup query ---
+    // --- Use a more efficient collectionGroup query to find the user ---
     const instancesQuery = db.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName).limit(1);
     const instancesSnapshot = await instancesQuery.get();
     
