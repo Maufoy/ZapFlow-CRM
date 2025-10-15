@@ -29,6 +29,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
+import { createWhatsappInstance } from './actions';
 
 
 function GeneralTab() {
@@ -532,40 +533,31 @@ function IntegrationsTab() {
     }
   }, []);
   
-  const finishConnection = useCallback(() => {
-    if (!user || !instanceName || !firestore) return;
+  const finishConnection = useCallback(async () => {
+    if (!user || !instanceName) return;
 
-    const instanceRef = doc(firestore, `users/${user.uid}/whatsappInstances`, instanceName);
-    const newInstance: Omit<WhatsappInstance, 'id'> = {
-      userId: user.uid,
-      instanceName,
-      isConnected: true
-    };
-    
-    setDoc(instanceRef, newInstance, { merge: true }).catch((serverError) => {
-        const permissionError = new FirestorePermissionError({
-            path: instanceRef.path,
-            operation: 'write',
-            requestResourceData: newInstance,
-        });
-        errorEmitter.emit('permission-error', permissionError);
-        setQrError(`Falha ao salvar o status da conexão: ${serverError.message}`);
-    });
-    
-    setIsConnecting(false);
-    setQrCode(null);
-    stopPolling();
-    setCurrentScreen('success');
+    // Use a Server Action to ensure the instance is created with admin privileges
+    const result = await createWhatsappInstance({ userId: user.uid, instanceName });
+
+    if (result.success) {
+      setIsConnecting(false);
+      setQrCode(null);
+      stopPolling();
+      setCurrentScreen('success');
       setTimeout(() => {
         setIsDialogOpen(false);
         setCurrentScreen('initial');
-    }, 2000);
-    toast({
+      }, 2000);
+      toast({
         title: 'WhatsApp Conectado!',
         description: `A instância "${instanceName}" foi configurada com sucesso.`,
-    });
-    
-  }, [user, instanceName, firestore, stopPolling, toast]);
+      });
+    } else {
+      const errorMessage = result.error || 'Falha ao salvar o status da conexão.';
+      setQrError(errorMessage);
+      toast({ variant: 'destructive', title: 'Erro de Gravação', description: errorMessage });
+    }
+  }, [user, instanceName, stopPolling, toast]);
 
   const startPolling = useCallback(() => {
     if (!instanceName || pollingIntervalRef.current) return;
