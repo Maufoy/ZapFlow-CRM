@@ -79,54 +79,6 @@ export default function InboxPage() {
     }
   }, [conversations, selectedConversation]);
 
-  // Logic to handle incoming message events from the server
-  const handleIncomingMessage = useCallback(async (eventData: any) => {
-    if (!user || !firestore) return;
-    
-    console.log("Client: SSE event received:", eventData);
-    const conversationId = eventData.conversationId;
-    
-    toast({
-        title: "Nova Mensagem Recebida!",
-        description: `De: ${eventData.pushName || conversationId}`,
-    });
-    
-    // The useCollection hook will automatically update the UI.
-    // No need for manual state updates here as the backend is the source of truth.
-    // We could force a refetch or manually update the local state for instant feedback
-    // but we'll rely on the real-time listener for now.
-
-  }, [user, firestore, toast]);
-      
-  // Connect to the server-sent events stream
-  useEffect(() => {
-    if (!user) return;
-
-    const eventSource = new EventSource(`/api/webhook?userId=${user.uid}`);
-
-    eventSource.onopen = () => {
-        console.log(`SSE connection established for user: ${user.uid}`);
-    };
-
-    eventSource.onmessage = (event) => {
-        try {
-            const data = JSON.parse(event.data);
-            handleIncomingMessage(data);
-        } catch (error) {
-            console.error("Error parsing SSE message:", error);
-        }
-    };
-
-    eventSource.onerror = (error) => {
-        console.warn("SSE connection error. The browser will attempt to reconnect.", error);
-    };
-
-    return () => {
-        console.log("Closing SSE connection.");
-        eventSource.close();
-    };
-  }, [user, handleIncomingMessage]);
-
   const handleSelectConversation = (conversation: Conversation) => {
     setSelectedConversation(conversation);
     if (conversation.unreadCount > 0 && firestore && user) {

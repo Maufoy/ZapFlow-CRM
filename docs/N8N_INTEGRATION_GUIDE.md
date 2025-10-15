@@ -7,11 +7,11 @@ Este documento serve como um guia técnico para o ChatGPT ou outro programador p
 A integração opera em três fluxos principais:
 
 1.  **Conexão da Instância (QR Code):** O ZapFlow pede ao n8n para criar uma instância na Evolution API e retornar um QR Code.
-2.  **Recebimento de Mensagens (Webhook):** A Evolution API notifica o n8n sobre uma nova mensagem. O n8n formata e encaminha essa notificação para o webhook do ZapFlow, **adicionando um header de segurança**.
+2.  **Recebimento de Mensagens (Webhook):** A Evolution API notifica o n8n sobre uma nova mensagem. O n8n formata e encaminha essa notificação para um **fluxo Genkit seguro** no ZapFlow.
 3.  **Envio de Mensagens:** O ZapFlow chama um webhook do n8n para enviar uma mensagem. O n8n, por sua vez, chama a Evolution API para efetuar o envio.
 
 **Atores:**
-- **ZapFlow CRM:** A nossa aplicação frontend e backend.
+- **ZapFlow CRM:** A nossa aplicação frontend e backend (incluindo Genkit).
 - **n8n:** O nosso middleware de automação.
 - **Evolution API:** A API que se conecta diretamente ao WhatsApp.
 
@@ -62,12 +62,12 @@ A integração opera em três fluxos principais:
 
 ## 3. Fluxo 2: Recebimento de Mensagens (Webhook)
 
-**Objetivo:** Receber uma notificação de nova mensagem da Evolution API e encaminhá-la para o ZapFlow CRM de forma segura. **Este é o fluxo mais crítico.**
+**Objetivo:** Receber uma notificação de nova mensagem da Evolution API e encaminhá-la para o fluxo Genkit do ZapFlow CRM de forma segura. **Este é o fluxo mais crítico.**
 
 **Como funciona:**
 1.  A Evolution API é configurada para enviar um evento (`messages.upsert`) para um **Webhook do n8n para Recebimento**.
 2.  O n8n recebe o payload completo da Evolution API.
-3.  O n8n **DEVE** fazer um pedido `POST` para o webhook do ZapFlow CRM (`/api/webhook`), encaminhando o corpo original e **adicionando o header de segurança**.
+3.  O n8n faz um pedido `POST` para a **URL do fluxo Genkit** (`processWebhookFlow`), encaminhando o corpo original.
 
 ### Detalhes Técnicos para o n8n
 
@@ -75,34 +75,15 @@ A integração opera em três fluxos principais:
   - **Tipo:** Webhook.
   - **Método HTTP:** `POST`.
   - **URL do Webhook:** Esta URL deve ser configurada na Evolution API como o destino dos webhooks para o evento `messages.upsert`.
-  - **JSON de Entrada (recebido da Evolution API - exemplo simplificado):**
-    ```json
-    {
-      "instance": "minha_empresa_1",
-      "data": {
-        "key": {
-          "remoteJid": "5511988887777@s.whatsapp.net",
-          "fromMe": false,
-          "id": "MSG_ID_123"
-        },
-        "pushName": "Nome do Contato",
-        "message": {
-          "conversation": "Olá, gostaria de mais informações."
-        },
-        "messageTimestamp": 1678886400
-      }
-      // ...outros campos da Evolution API
-    }
-    ```
 
 - **Ação (Action):**
   - **Tipo:** HTTP Request.
   - **Método HTTP:** `POST`.
-  - **URL do Pedido:** `https://URL_DO_SEU_APP_ZAPFLOW/api/webhook`
+  - **URL do Pedido:** `https://SUA_URL_DO_APP_ZAPFLOW/api/genkit/flows/processWebhookFlow`
+    *(**Importante:** A URL deve terminar com `/api/genkit/flows/NOME_DO_FLUXO`)*
   - **Headers:**
     - `Content-Type`: `application/json`
-    - `x-zapflow-signature`: `SEU_ZAPFLOW_WEBHOOK_SECRET`
-      *(**Importante:** Este valor DEVE ser o mesmo que está na variável de ambiente `ZAPFLOW_WEBHOOK_SECRET` no seu CRM).*
+    - **(Opcional, mas recomendado)** Adicione um header de autorização, como `Authorization: Bearer SEU_TOKEN_SECRETO`, para proteger o seu fluxo Genkit.
   - **Body (Corpo da Requisição):**
     - **Importante:** Você precisa enviar o corpo **inteiro** que o n8n recebeu da Evolution API.
     - Ative a opção "JSON/Raw Parameters".
