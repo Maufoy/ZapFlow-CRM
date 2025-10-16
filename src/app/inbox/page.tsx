@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { MessageSquare } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/auth-context';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 function InboxSkeleton() {
   return (
@@ -40,9 +40,10 @@ function InboxSkeleton() {
   );
 }
 
-export default function InboxPage() {
+function InboxPageContent() {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
@@ -67,24 +68,35 @@ export default function InboxPage() {
   }, [user, isAuthLoading, isClient, router]);
   
   useEffect(() => {
-    // Auto-select the first conversation if none is selected
-    if (conversations && conversations.length > 0 && !selectedConversation) {
-      setSelectedConversation(conversations[0]);
+    if (!conversations || conversations.length === 0) return;
+
+    const conversationIdFromUrl = searchParams.get('conversationId');
+
+    if (conversationIdFromUrl) {
+      const conversationToSelect = conversations.find(c => c.id === conversationIdFromUrl);
+      if (conversationToSelect) {
+        handleSelectConversation(conversationToSelect);
+        // Clean the URL param after selection
+        router.replace('/inbox', { scroll: false });
+      }
+    } else if (!selectedConversation) {
+      // Auto-select the first conversation if none is selected from URL
+      handleSelectConversation(conversations[0]);
     }
      // If a conversation is selected, make sure it's up-to-date with the latest data from the collection
      if (conversations && selectedConversation) {
       const updatedSelected = conversations.find(c => c.id === selectedConversation.id) || null;
       setSelectedConversation(updatedSelected);
     }
-  }, [conversations, selectedConversation]);
+  }, [conversations, searchParams]);
 
-  const handleSelectConversation = (conversation: Conversation) => {
+  const handleSelectConversation = useCallback((conversation: Conversation) => {
     setSelectedConversation(conversation);
     if (conversation.unreadCount > 0 && firestore && user) {
         const convRef = doc(firestore, `users/${user.uid}/conversations/${conversation.id}`);
         updateDoc(convRef, { unreadCount: 0, status: 'respondido' }).catch(console.error);
     }
-  };
+  }, [firestore, user]);
 
   const selectedLead = useMemo(() => {
     if (!selectedConversation) return null;
@@ -173,4 +185,12 @@ export default function InboxPage() {
       </div>
     </AppLayout>
   );
+}
+
+export default function InboxPage() {
+    return (
+        <Suspense fallback={<InboxSkeleton />}>
+            <InboxPageContent />
+        </Suspense>
+    )
 }

@@ -12,6 +12,7 @@ import TagBadge from './tag-badge';
 import { Badge } from '../ui/badge';
 import { formatDistanceToNow, differenceInMinutes, differenceInHours, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import Link from 'next/link';
 
 interface KanbanBoardProps {
   stages: string[];
@@ -94,7 +95,9 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
                     <AvatarFallback>{lead.name[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 cursor-pointer hover:text-primary" />
+                    <Link href={`/inbox?conversationId=${lead.id}`} passHref>
+                        <MessageSquare className="h-4 w-4 cursor-pointer hover:text-primary" />
+                    </Link>
                 </div>
              </div>
              <div className="flex items-center gap-2">
