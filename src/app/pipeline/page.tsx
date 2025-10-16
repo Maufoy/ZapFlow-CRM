@@ -12,27 +12,32 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import LeadDrawer from '@/components/app/lead-drawer';
+import { Search, Filter, ChevronDown, UserPlus, Tag, ChevronsRight } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 
 function PipelineSkeleton() {
     return (
-        <div className="flex gap-6 h-full min-w-max">
+        <div className="flex gap-4 h-full min-w-max">
             {[...Array(5)].map((_, index) => (
-                <div key={index} className="w-80 flex-shrink-0 flex flex-col">
+                <div key={index} className="w-72 flex-shrink-0 flex flex-col">
                     <div className="p-2 mb-4 rounded-lg">
                         <Skeleton className="h-6 w-3/4 mb-1" />
                         <Skeleton className="h-4 w-1/2" />
                     </div>
                     <div className="flex-1 space-y-4">
                         {[...Array(3)].map((_, i) => (
-                            <div key={i} className="p-4 rounded-lg border bg-card">
-                                <div className="flex items-start gap-3">
-                                    <Skeleton className="w-8 h-8 rounded-full" />
-                                    <div className="flex-1 space-y-2">
-                                        <Skeleton className="h-4 w-3/4" />
-                                        <Skeleton className="h-4 w-1/2" />
-                                    </div>
+                            <div key={i} className="p-3 rounded-lg border bg-card shadow-sm">
+                                <div className="flex items-start justify-between">
+                                  <div className="space-y-1">
+                                    <Skeleton className="h-4 w-24" />
+                                    <Skeleton className="h-3 w-16" />
+                                  </div>
+                                  <Skeleton className="h-8 w-8 rounded-full" />
                                 </div>
-                                <Skeleton className="h-3 w-full mt-2" />
+                                <div className="flex items-center justify-between mt-3">
+                                   <Skeleton className="h-4 w-12" />
+                                   <Skeleton className="h-4 w-20" />
+                                </div>
                             </div>
                         ))}
                     </div>
@@ -149,7 +154,7 @@ export default function PipelinePage() {
      return (
        <AppLayout>
           <div className="flex justify-between items-center mb-6">
-            <h1 className="text-3xl font-bold tracking-tight">Pipeline de Vendas</h1>
+            <h1 className="text-3xl font-bold tracking-tight">Negócios</h1>
             <Button>Novo Lead</Button>
           </div>
           <div className="flex-1 overflow-x-auto">
@@ -163,11 +168,28 @@ export default function PipelinePage() {
   return (
     <AppLayout>
       <div className="flex flex-col h-full">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold tracking-tight">Pipeline de Vendas</h1>
-          <Button onClick={() => setIsNewLeadOpen(true)}>Novo Lead</Button>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0 mb-6">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Negócios</h1>
+            <p className="text-muted-foreground">{leads.length} oportunidades de negócios</p>
+          </div>
+          <Button onClick={() => setIsNewLeadOpen(true)}>Novo Negócio</Button>
         </div>
-        <div className="flex-1 overflow-x-auto">
+
+        <div className="flex flex-col sm:flex-row gap-2 mb-4">
+            <div className="relative flex-1">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Buscar..." className="pl-8" />
+            </div>
+            <Button variant="outline">Data de criação <ChevronDown className="ml-2 h-4 w-4" /></Button>
+            <Button variant="outline">Campos <ChevronDown className="ml-2 h-4 w-4" /></Button>
+            <Button variant="outline">Tags <ChevronDown className="ml-2 h-4 w-4" /></Button>
+            <Button variant="outline">Dono <ChevronDown className="ml-2 h-4 w-4" /></Button>
+            <Button variant="outline">Status <ChevronDown className="ml-2 h-4 w-4" /></Button>
+            <Button variant="outline"><Filter className="mr-2 h-4 w-4" /> Mais filtros</Button>
+        </div>
+
+        <div className="flex-1 overflow-x-auto -mx-8 px-8">
           <KanbanBoard 
             stages={stages?.map(s => s.name) || []} 
             leads={leads} 
