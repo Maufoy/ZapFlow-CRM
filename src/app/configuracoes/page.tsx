@@ -16,7 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import Image from 'next/image';
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo, Suspense } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit, orderBy, writeBatch } from 'firebase/firestore';
@@ -184,10 +184,11 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
     const [category, setCategory] = useState('');
+    const router = useRouter();
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        onSave({ title, body, category });
+        await onSave({ title, body, category });
         // Reset form fields after submission
         setTitle('');
         setBody('');
@@ -224,33 +225,100 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
     );
 }
 
+// Separated component to fetch data on the server with Suspense
+async function TemplatesList({ userId }: { userId: string }) {
+    const { templates, error } = await getTemplates({ userId });
+    const { toast } = useToast();
+    
+    if (error) {
+       // This will likely be caught by an error boundary
+       // For now, we can show a message.
+       return <p className="text-destructive text-center p-4">Erro ao carregar templates: {error}</p>
+    }
+
+    const handleDelete = async (templateId: string) => {
+         if (!userId) {
+            toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado.' });
+            return;
+        }
+        const result = await deleteTemplate({ templateId, userId });
+        if (result.success) {
+            toast({ title: "Template apagado", description: "A mensagem rápida foi removida.", variant: "destructive" });
+        } else {
+            toast({ variant: 'destructive', title: "Erro ao apagar", description: result.error });
+        }
+    };
+
+    return (
+        <>
+            {templates && templates.length > 0 ? (
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Título</TableHead>
+                            <TableHead>Mensagem</TableHead>
+                            <TableHead>Categoria</TableHead>
+                            <TableHead className="text-right">Ações</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {templates.map(template => (
+                            <TableRow key={template.id}>
+                                <TableCell className="font-medium">{template.title}</TableCell>
+                                <TableCell className="text-muted-foreground max-w-sm truncate">{template.body}</TableCell>
+                                <TableCell><Badge variant="outline">{template.category || 'Geral'}</Badge></TableCell>
+                                <TableCell className="text-right">
+                                   <AlertDialog>
+                                      <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                          <Button variant="ghost" size="icon">
+                                            <MoreHorizontal className="h-4 w-4" />
+                                          </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                          <DropdownMenuItem disabled>Editar</DropdownMenuItem>
+                                          <AlertDialogTrigger asChild>
+                                            <DropdownMenuItem className="text-destructive">Apagar</DropdownMenuItem>
+                                          </AlertDialogTrigger>
+                                        </DropdownMenuContent>
+                                      </DropdownMenu>
+                                      <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                          <AlertDialogTitle>Apagar "{template.title}"?</AlertDialogTitle>
+                                          <AlertDialogDescription>
+                                            Esta ação não pode ser desfeita. O template será removido permanentemente.
+                                          </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                          <AlertDialogAction onClick={() => handleDelete(template.id)} className="bg-destructive hover:bg-destructive/90">
+                                            Sim, apagar
+                                          </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                    </AlertDialog>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            ) : (
+                 <div className="flex flex-col items-center justify-center h-40 text-center text-muted-foreground border-2 border-dashed rounded-lg">
+                    <BookText className="h-8 w-8 mb-2" />
+                    <h3 className="font-semibold">Nenhum template encontrado</h3>
+                    <p className="text-sm">Clique em "Novo Template" para criar sua primeira mensagem rápida.</p>
+                </div>
+            )}
+        </>
+    )
+}
+
 function TemplatesTab() {
     const { toast } = useToast();
     const { user } = useUser();
-    const [templates, setTemplates] = useState<Template[]>([]);
-    const [isLoadingTemplates, setIsLoadingTemplates] = useState(true);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     
-    const fetchTemplates = useCallback(async () => {
-        if (!user) return;
-        setIsLoadingTemplates(true);
-        const result = await getTemplates({ userId: user.uid });
-        if (result.success && result.templates) {
-            setTemplates(result.templates);
-        } else {
-            toast({ variant: 'destructive', title: 'Erro ao carregar templates', description: result.error });
-        }
-        setIsLoadingTemplates(false);
-    }, [user, toast]);
-
-    useEffect(() => {
-        if(user) {
-            fetchTemplates();
-        }
-    }, [user, fetchTemplates]);
-
-
     const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
         if (!user) {
             toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado.' });
@@ -261,25 +329,11 @@ function TemplatesTab() {
         if (result.success) {
             toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
             setIsDialogOpen(false);
-            fetchTemplates(); // Re-fetch templates
+            // Revalidation should be handled by the server action
         } else {
             toast({ variant: 'destructive', title: "Erro ao criar", description: result.error });
         }
         setIsSaving(false);
-    };
-
-    const handleDeleteTemplate = async (templateId: string) => {
-         if (!user) {
-            toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado.' });
-            return;
-        }
-        const result = await deleteTemplate({ templateId, userId: user.uid });
-        if (result.success) {
-            toast({ title: "Template apagado", description: "A mensagem rápida foi removida.", variant: "destructive" });
-            fetchTemplates(); // Re-fetch templates
-        } else {
-            toast({ variant: 'destructive', title: "Erro ao apagar", description: result.error });
-        }
     };
     
     return (
@@ -305,68 +359,13 @@ function TemplatesTab() {
                 </Dialog>
             </CardHeader>
             <CardContent>
-                {isLoadingTemplates ? (
+                <Suspense fallback={
                     <div className="flex justify-center items-center h-40">
                         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                     </div>
-                ) : templates && templates.length > 0 ? (
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Título</TableHead>
-                                <TableHead>Mensagem</TableHead>
-                                <TableHead>Categoria</TableHead>
-                                <TableHead className="text-right">Ações</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {templates.map(template => (
-                                <TableRow key={template.id}>
-                                    <TableCell className="font-medium">{template.title}</TableCell>
-                                    <TableCell className="text-muted-foreground max-w-sm truncate">{template.body}</TableCell>
-                                    <TableCell><Badge variant="outline">{template.category || 'Geral'}</Badge></TableCell>
-                                    <TableCell className="text-right">
-                                       <AlertDialog>
-                                          <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                              <Button variant="ghost" size="icon">
-                                                <MoreHorizontal className="h-4 w-4" />
-                                              </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                              <DropdownMenuItem disabled>Editar</DropdownMenuItem>
-                                              <AlertDialogTrigger asChild>
-                                                <DropdownMenuItem className="text-destructive">Apagar</DropdownMenuItem>
-                                              </AlertDialogTrigger>
-                                            </DropdownMenuContent>
-                                          </DropdownMenu>
-                                          <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                              <AlertDialogTitle>Apagar "{template.title}"?</AlertDialogTitle>
-                                              <AlertDialogDescription>
-                                                Esta ação não pode ser desfeita. O template será removido permanentemente.
-                                              </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                              <AlertDialogAction onClick={() => handleDeleteTemplate(template.id)} className="bg-destructive hover:bg-destructive/90">
-                                                Sim, apagar
-                                              </AlertDialogAction>
-                                            </AlertDialogFooter>
-                                          </AlertDialogContent>
-                                        </AlertDialog>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                ) : (
-                     <div className="flex flex-col items-center justify-center h-40 text-center text-muted-foreground border-2 border-dashed rounded-lg">
-                        <BookText className="h-8 w-8 mb-2" />
-                        <h3 className="font-semibold">Nenhum template encontrado</h3>
-                        <p className="text-sm">Clique em "Novo Template" para criar sua primeira mensagem rápida.</p>
-                    </div>
-                )}
+                }>
+                    {user && <TemplatesList userId={user.uid} />}
+                </Suspense>
             </CardContent>
         </Card>
     );
@@ -1059,3 +1058,5 @@ export default function SettingsPage() {
     </AppLayout>
   );
 }
+
+    
