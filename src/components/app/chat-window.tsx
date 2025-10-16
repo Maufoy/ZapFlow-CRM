@@ -77,7 +77,7 @@ export default function ChatWindow({
 
   const stagesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return query(collection(firestore, 'pipelineStages'), where('userId', '==', user.uid), orderBy('order', 'asc'));
+    return query(collection(firestore, `users/${user.uid}/pipelineStages`), orderBy('order', 'asc'));
   }, [firestore, user]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
   
@@ -332,3 +332,5 @@ export default function ChatWindow({
     </div>
   );
 }
+
+    

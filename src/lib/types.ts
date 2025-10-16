@@ -21,7 +21,6 @@ export type PipelineStage = {
   id: string;
   name: string;
   order: number;
-  userId: string;
 };
 
 
@@ -99,3 +98,5 @@ export type Template = {
   body: string;
   userId: string;
 };
+
+    

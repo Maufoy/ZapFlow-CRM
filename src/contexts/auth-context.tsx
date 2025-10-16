@@ -91,14 +91,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       const defaultStages = [
-          { name: 'Novo', order: 0, userId: user.uid },
-          { name: 'Qualificação', order: 1, userId: user.uid },
-          { name: 'Negociação', order: 2, userId: user.uid },
-          { name: 'Ganho', order: 3, userId: user.uid },
-          { name: 'Perdido', order: 4, userId: user.uid }
+          { name: 'Novo', order: 0 },
+          { name: 'Qualificação', order: 1 },
+          { name: 'Negociação', order: 2 },
+          { name: 'Ganho', order: 3 },
+          { name: 'Perdido', order: 4 }
       ];
       
-      const stagesRef = collection(firestore, 'pipelineStages');
+      const stagesRef = collection(firestore, 'users', user.uid, 'pipelineStages');
       defaultStages.forEach(stage => {
           const stageDoc = doc(stagesRef);
           batch.set(stageDoc, stage);
@@ -170,3 +170,5 @@ export function useAuth() {
   }
   return context;
 }
+
+    

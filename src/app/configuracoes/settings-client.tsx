@@ -311,7 +311,7 @@ function TagsAndStagesTab() {
     // Stages Logic
     const stagesQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        return query(collection(firestore, `pipelineStages`), where('userId', '==', user.uid), orderBy('order', 'asc'));
+        return query(collection(firestore, `users/${user.uid}/pipelineStages`), orderBy('order', 'asc'));
     }, [firestore, user]);
     const { data: stagesData, isLoading: isLoadingStages } = useCollection<PipelineStage>(stagesQuery);
     const [stages, setStages] = useState<PipelineStage[]>([]);
@@ -342,7 +342,7 @@ function TagsAndStagesTab() {
             if(!firestore || !user) return;
             const batch = writeBatch(firestore);
             newOrder.forEach((stage, index) => {
-                const stageRef = doc(firestore, `pipelineStages`, stage.id);
+                const stageRef = doc(firestore, `users/${user.uid}/pipelineStages`, stage.id);
                 batch.update(stageRef, { order: index });
             });
             try {
@@ -360,9 +360,9 @@ function TagsAndStagesTab() {
         if (!newStageName.trim() || !firestore || !user) return;
         setIsCreatingStage(true);
         try {
-            const stagesRef = collection(firestore, `pipelineStages`);
+            const stagesRef = collection(firestore, `users/${user.uid}/pipelineStages`);
             const newOrder = stages.length;
-            await addDoc(stagesRef, { name: newStageName, order: newOrder, userId: user.uid });
+            await addDoc(stagesRef, { name: newStageName, order: newOrder });
             setNewStageName('');
             toast({ title: 'Etapa criada!', description: `A etapa "${newStageName}" foi adicionada ao funil.` });
         } catch (error: any) {
@@ -375,7 +375,7 @@ function TagsAndStagesTab() {
     const handleDeleteStage = async (stageId: string) => {
         if (!firestore || !user) return;
         try {
-            await deleteDoc(doc(firestore, `pipelineStages`, stageId));
+            await deleteDoc(doc(firestore, `users/${user.uid}/pipelineStages`, stageId));
             toast({ title: 'Etapa removida', description: 'A etapa foi removida do funil.' });
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Erro ao remover etapa', description: error.message });
@@ -386,17 +386,17 @@ function TagsAndStagesTab() {
         if (!firestore || !user) return;
 
         const defaultStages = [
-            { name: 'Novo', order: 0, userId: user.uid },
-            { name: 'Qualificação', order: 1, userId: user.uid },
-            { name: 'Negociação', order: 2, userId: user.uid },
-            { name: 'Ganho', order: 3, userId: user.uid },
-            { name: 'Perdido', order: 4, userId: user.uid }
+            { name: 'Novo', order: 0 },
+            { name: 'Qualificação', order: 1 },
+            { name: 'Negociação', order: 2 },
+            { name: 'Ganho', order: 3 },
+            { name: 'Perdido', order: 4 }
         ];
 
         try {
             const batch = writeBatch(firestore);
-            const stagesRef = collection(firestore, `pipelineStages`);
-            const q = query(stagesRef, where('userId', '==', user.uid));
+            const stagesRef = collection(firestore, `users/${user.uid}/pipelineStages`);
+            const q = query(stagesRef);
             
             const snapshot = await getDocs(q);
             snapshot.docs.forEach(doc => batch.delete(doc.ref));
@@ -953,3 +953,5 @@ export function SettingsClientPage({ templatesTabContent }: { templatesTabConten
     </Dialog>
   );
 }
+
+    
