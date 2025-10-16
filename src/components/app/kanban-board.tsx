@@ -70,7 +70,7 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
         
         <div className="flex items-center justify-between text-xs text-muted-foreground">
              <div className="flex items-center gap-3">
-                 <Avatar className="w-6 h-6">
+                 <Avatar className="w-6 h-6 rounded-full">
                     <AvatarImage src={`https://picsum.photos/seed/${lead.id}/24/24`} />
                     <AvatarFallback>{lead.name[0]}</AvatarFallback>
                 </Avatar>
