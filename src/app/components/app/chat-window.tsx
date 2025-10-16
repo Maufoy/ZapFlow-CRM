@@ -126,12 +126,7 @@ export default function ChatWindow({
         text: text,
       });
 
-      if (result.success) {
-        // toast({
-        //     title: "Mensagem enviada",
-        //     description: "Sua mensagem foi enviada para o WhatsApp.",
-        // });
-      } else {
+      if (!result.success) {
          throw new Error(result.error || "Erro desconhecido ao enviar para o WhatsApp");
       }
 
