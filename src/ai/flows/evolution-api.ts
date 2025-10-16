@@ -5,7 +5,7 @@
  * - getWhatsappConnectionQrCode: Orquestra a obtenção do QR code.
  * - getWhatsappInstanceStatus: Busca o status de uma instância.
  * - sendWhatsappMessage: Envia uma mensagem de texto.
- * - processWebhook: Processa webhooks de mensagens recebidas do n8n.
+ * - processWebhookFlow: Processa webhooks de mensagens recebidas do n8n.
  */
 
 import { ai } from '@/ai/genkit';
@@ -64,7 +64,7 @@ const SendMessageOutputSchema = z.object({
 // --- FLUXO PARA PROCESSAR WEBHOOK DE MENSAGEM RECEBIDA ---
 const WebhookInputSchema = z.any(); // Aceita qualquer payload JSON do n8n
 
-const processWebhookFlow = ai.defineFlow(
+export const processWebhookFlow = ai.defineFlow(
   {
     name: 'processWebhookFlow',
     inputSchema: WebhookInputSchema,
@@ -269,9 +269,4 @@ export async function getWhatsappInstanceStatus({ instanceName }: { instanceName
 
 export async function sendWhatsappMessage(input: z.infer<typeof SendMessageInputSchema>): Promise<z.infer<typeof SendMessageOutputSchema>> {
   return await sendMessageFlow(input);
-}
-
-// Nova função para ser chamada pelo n8n
-export async function processWebhook(payload: any): Promise<{ success: boolean, message: string }> {
-    return await processWebhookFlow(payload);
 }
