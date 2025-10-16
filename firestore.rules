@@ -1,176 +1,160 @@
 /**
- * @fileoverview Firestore Security Rules for the CRM application.
- *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model, ensuring that users can only
- * access data directly associated with their own accounts. It also allows public
- * read access to certain collections while restricting write access to owners.
+ * @file Overview
+ * This ruleset enforces a strict user-ownership model for most data, with some public read access for specific collections.
  *
  * Data Structure:
- * - `/users/{userId}`: Stores user profiles, secured by path-based ownership.
- * - `/users/{userId}/conversations/{conversationId}`: Stores conversations, inheriting
- *   ownership from the parent user document.
- * - `/users/{userId}/conversations/{conversationId}/messages/{messageId}`: Stores messages,
- *   inheriting ownership from the parent conversation document.
- * - `/users/{userId}/pipelineStages/{stageId}`: Stores pipeline stages, inheriting ownership
- *   from the parent user document.
- * - `/templates/{templateId}`: Stores message templates, secured by a `userId` field
- *   within each document.
- * - `/tags/{tagId}`: Stores global tags, publicly readable.
- * - `/whatsappInstances/{instanceId}`: Stores WhatsApp instance configurations, secured by a `userId` field within each document.
+ * - `/users/{userId}`: User profiles, owned by the user with matching UID.
+ * - `/users/{userId}/conversations/{conversationId}`: Conversations owned by the user.
+ * - `/users/{userId}/conversations/{conversationId}/messages/{messageId}`: Messages within a conversation, owned by the user.
+ * - `/users/{userId}/pipelineStages/{stageId}`: Pipeline stages owned by the user.
+ * - `/templates/{templateId}`: Message templates, owned by the user via the `userId` field.
+ * - `/tags/{tagId}`: Tags, publicly readable. Write access is not currently restricted, but a TODO is added to restrict it to admins.
+ * - `/whatsappInstances/{instanceId}`: WhatsApp instances, owned by the user via the `userId` field.
  *
  * Key Security Decisions:
- * - Users can only read and write their own user profiles.
- * - Conversations, messages, and pipeline stages are restricted to the owning user.
- * - Templates and WhatsApp instances are restricted to the owning user, based on the `userId` field.
- * - Tags are publicly readable but have restricted write access (currently open for prototyping, but should be admin-only in production).
- * - User listing is implicitly disallowed by the absence of a `list` rule on the `/users` collection.
+ * - User data is isolated using path-based rules under `/users/{userId}`.
+ * - Templates and WhatsApp Instances are secured via the `userId` field within each document.
+ * - Tags are currently publicly readable, but write access should be restricted to admins in a production environment.
+ * - Listing of templates is enabled to fix the error reported in `src/firebase/firestore/use-collection.tsx`.
  *
  * Denormalization for Authorization:
- * - The `Conversation`, `Template`, and `WhatsappInstance` entities all contain a `userId` field that is used to determine ownership.
- * This avoids the need for complex queries or additional reads to verify ownership.
- *
- * Structural Segregation:
- * - Private user data (conversations, messages, pipeline stages) is stored in user-specific subcollections, while public data (tags)
- * is stored in a top-level collection.
+ * - The `Conversation` object has a `userId` field to allow querying for all conversations owned by a specific user.
+ * - The `Template` and `WhatsappInstance` objects have a `userId` field that helps ensure ownership.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows users to read and write their own user profile.
+     * @description Checks if the request is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user's UID matches the provided userId.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user's UID matches the userId and the resource exists.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Secures user profiles. Only the user can read or write their own profile.
      * @path /users/{userId}
-     * @allow (create) User 'user_abc' can create their profile if request.auth.uid == 'user_abc'.
-     * @deny (create) User 'user_xyz' cannot create a profile for 'user_abc'.
-     * @allow (get, update, delete) User 'user_abc' can read/update/delete their own profile.
-     * @deny (get, update, delete) User 'user_xyz' cannot read/update/delete profile of 'user_abc'.
-     * @principle Enforces document ownership for writes and reads.
+     * @allow (create) User with UID 'user123' creates their profile with matching document ID.
+     * @allow (get, update, delete) User with UID 'user123' reads/updates/deletes their own profile.
+     * @deny (create) User with UID 'user123' attempts to create a profile with a different document ID.
+     * @deny (get, update, delete) User with UID 'user456' attempts to read/update/delete the profile of user 'user123'.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
       allow get: if isOwner(userId);
       allow list: if false;
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allows a user to manage their own conversations.
+     * @description Secures conversations for a specific user.
      * @path /users/{userId}/conversations/{conversationId}
-     * @allow (create) User 'user_abc' can create a conversation in their own user document.
-     * @deny (create) User 'user_xyz' cannot create a conversation in 'user_abc' user document.
-     * @allow (get, list, update, delete) User 'user_abc' can get/list/update/delete conversations in their own user document.
-     * @deny (get, list, update, delete) User 'user_xyz' cannot get/list/update/delete conversations in 'user_abc' user document.
-     * @principle Restricts access to a user's own data tree.
+     * @allow (create) User with UID 'user123' creates a conversation under their user path.
+     * @allow (get, list, update, delete) User with UID 'user123' reads/lists/updates/deletes their own conversations.
+     * @deny (create, get, list, update, delete) User with UID 'user456' attempts to access conversations of user 'user123'.
+     * @principle Restricts access to a user's own conversations.
      */
     match /users/{userId}/conversations/{conversationId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allows a user to manage messages within their own conversations.
+     * @description Secures messages within a specific conversation.
      * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}
-     * @allow (create) User 'user_abc' can create a message in their own conversation.
-     * @deny (create) User 'user_xyz' cannot create a message in 'user_abc' conversation.
-     * @allow (get, list, update, delete) User 'user_abc' can get/list/update/delete messages in their own conversation.
-     * @deny (get, list, update, delete) User 'user_xyz' cannot get/list/update/delete messages in 'user_abc' conversation.
-     * @principle Restricts access to a user's own data tree.
+     * @allow (create) User with UID 'user123' creates a message in their conversation.
+     * @allow (get, list, update, delete) User with UID 'user123' reads/lists/updates/deletes messages in their own conversation.
+     * @deny (create, get, list, update, delete) User with UID 'user456' attempts to access messages in a conversation of user 'user123'.
+     * @principle Inherits ownership from the parent conversation.
      */
     match /users/{userId}/conversations/{conversationId}/messages/{messageId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
-    }
-
-     /**
-      * @description Allows a user to manage their pipeline stages.
-      * @path /users/{userId}/pipelineStages/{stageId}
-      * @allow (create) User 'user_abc' can create a pipeline stage in their own user document.
-      * @deny (create) User 'user_xyz' cannot create a pipeline stage in 'user_abc' user document.
-      * @allow (get, list, update, delete) User 'user_abc' can get/list/update/delete pipeline stages in their own user document.
-      * @deny (get, list, update, delete) User 'user_xyz' cannot get/list/update/delete pipeline stages in 'user_abc' user document.
-      * @principle Restricts access to a user's own data tree.
-      */
-    match /users/{userId}/pipelineStages/{stageId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allows users to read and write their own templates based on the userId field.
+     * @description Secures pipeline stages for a specific user.
+     * @path /users/{userId}/pipelineStages/{stageId}
+     * @allow (create) User with UID 'user123' creates a pipeline stage under their user path.
+     * @allow (get, list, update, delete) User with UID 'user123' reads/lists/updates/deletes their own pipeline stages.
+     * @deny (create, get, list, update, delete) User with UID 'user456' attempts to access pipeline stages of user 'user123'.
+     * @principle Restricts access to a user's own pipeline stages.
+     */
+    match /users/{userId}/pipelineStages/{stageId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Secures message templates. Users can only access templates where the 'userId' field matches their UID.
      * @path /templates/{templateId}
-     * @allow (create) User 'user_abc' can create a template where request.resource.data.userId == 'user_abc'.
-     * @deny (create) User 'user_xyz' cannot create a template where request.resource.data.userId == 'user_abc'.
-     * @allow (get, list) Any authenticated user can list/get templates.
-     * @allow (update, delete) User 'user_abc' can update/delete a template where resource.data.userId == 'user_abc'.
-     * @deny (update, delete) User 'user_xyz' cannot update/delete template of 'user_abc'.
-     * @principle Enforces document ownership based on the 'userId' field.
+     * @allow (create) User with UID 'user123' creates a template with matching 'userId' field.
+     * @allow (get, list, update, delete) User with UID 'user123' reads/lists/updates/deletes their own templates.
+     * @deny (create) User with UID 'user123' attempts to create a template with a different 'userId' field.
+     * @deny (get, list, update, delete) User with UID 'user456' attempts to access templates of user 'user123'.
+     * @principle Enforces document ownership for templates.
      */
     match /templates/{templateId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
-    }
-
-     /**
-      * @description Allows users to read all tags, but restricts writes (currently open for prototyping).
-      * @path /tags/{tagId}
-      * @allow (get, list) Any authenticated user can read tags.
-      * @allow (create, update, delete) Any authenticated user can write tags. // TODO: Restrict to admins in production.
-      * @principle Allows public read access for tags (prototyping).
-      */
-    match /tags/{tagId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if true; // TODO: Restrict to admins in production.
-      allow update: if true; // TODO: Restrict to admins in production.
-      allow delete: if true; // TODO: Restrict to admins in production.
+      allow get: if isSignedIn() && request.auth.uid == resource.data.userId;
+      allow list: if isSignedIn() && request.auth.uid == resource.data.userId;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.userId) && request.auth.uid == resource.data.userId;
+      allow delete: if isExistingOwner(resource.data.userId) && request.auth.uid == resource.data.userId;
     }
 
     /**
-     * @description Allows users to read and write their own WhatsApp instances based on the userId field.
+     * @description Secures tags.  For now, all authenticated users can read tags. Write access should be restricted to admins.
+     * @path /tags/{tagId}
+     * @allow (get, list) Any authenticated user can read/list tags.
+     * @deny (create, update, delete) Non-admin users attempts to create/update/delete tags.
+     * @principle Publicly readable, but write access should be restricted to admins.
+     */
+    match /tags/{tagId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false; // TODO: Restrict to admins
+    }
+
+    /**
+     * @description Secures WhatsApp instance configurations. Users can only access instances where the 'userId' field matches their UID.
      * @path /whatsappInstances/{instanceId}
-     * @allow (create) User 'user_abc' can create a WhatsappInstance where request.resource.data.userId == 'user_abc'.
-     * @deny (create) User 'user_xyz' cannot create a WhatsappInstance where request.resource.data.userId == 'user_abc'.
-     * @allow (get, list) Any authenticated user can list/get whatsappInstances.
-     * @allow (update, delete) User 'user_abc' can update/delete a WhatsappInstance where resource.data.userId == 'user_abc'.
-     * @deny (update, delete) User 'user_xyz' cannot update/delete WhatsappInstance of 'user_abc'.
-     * @principle Enforces document ownership based on the 'userId' field.
+     * @allow (create) User with UID 'user123' creates an instance with matching 'userId' field.
+     * @allow (get, list, update, delete) User with UID 'user123' reads/lists/updates/deletes their own instances.
+     * @deny (create) User with UID 'user123' attempts to create an instance with a different 'userId' field.
+     * @deny (get, list, update, delete) User with UID 'user456' attempts to access instances of user 'user123'.
+     * @principle Enforces document ownership for WhatsApp instances.
      */
     match /whatsappInstances/{instanceId} {
-      allow get: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow list: if false;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && request.auth.uid == resource.data.userId;
+      allow list: if isSignedIn() && request.auth.uid == resource.data.userId;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.userId) && request.auth.uid == resource.data.userId;
+      allow delete: if isExistingOwner(resource.data.userId) && request.auth.uid == resource.data.userId;
     }
   }
 }
