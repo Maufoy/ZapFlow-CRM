@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { MessageSquare, Phone, MoreHorizontal, Clock, Mail } from 'lucide-react';
 import TagBadge from './tag-badge';
 import { Badge } from '../ui/badge';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, differenceInMinutes, differenceInHours, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 interface KanbanBoardProps {
@@ -25,6 +25,25 @@ const LeadOriginIcon = ({ origin }: { origin: string }) => {
         return <MessageSquare className="h-3 w-3 text-green-500" />;
     }
     return <MessageSquare className="h-3 w-3 text-gray-400" />;
+}
+
+function formatRelativeTime(isoDate: string) {
+    const date = new Date(isoDate);
+    const now = new Date();
+    const minutes = differenceInMinutes(now, date);
+    const hours = differenceInHours(now, date);
+    const days = differenceInDays(now, date);
+
+    if (minutes < 60) {
+        return `${minutes}m`;
+    }
+    if (hours < 24) {
+        return `${hours}h`;
+    }
+    if (days < 7) {
+        return `${days}d`;
+    }
+    return formatDistanceToNow(date, { locale: ptBR, addSuffix: false });
 }
 
 function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: Lead) => void }) {
@@ -82,7 +101,7 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
              </div>
              <div className="flex items-center gap-2">
                 <Clock className="h-3 w-3" />
-                <span>{formatDistanceToNow(new Date(lead.lastContactISO), { locale: ptBR, addSuffix: true })}</span>
+                <span>{formatRelativeTime(lead.lastContactISO)}</span>
              </div>
         </div>
       </CardContent>

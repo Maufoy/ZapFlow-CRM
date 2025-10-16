@@ -14,7 +14,7 @@ import {
 import { Search, Filter, ChevronDown, UserPlus, Tag, ChevronsRight } from 'lucide-react';
 import SlaBadge from '@/components/app/sla-badge';
 import TagBadge from '@/components/app/tag-badge';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, differenceInMinutes, differenceInHours, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
@@ -62,6 +62,25 @@ function LeadsSkeleton() {
             </Table>
         </div>
     )
+}
+
+function formatRelativeTime(isoDate: string) {
+    const date = new Date(isoDate);
+    const now = new Date();
+    const minutes = differenceInMinutes(now, date);
+    const hours = differenceInHours(now, date);
+    const days = differenceInDays(now, date);
+
+    if (minutes < 60) {
+        return `${minutes}m`;
+    }
+    if (hours < 24) {
+        return `${hours}h`;
+    }
+    if (days < 7) {
+        return `${days}d`;
+    }
+    return formatDistanceToNow(date, { locale: ptBR, addSuffix: true });
 }
 
 export default function LeadsPage() {
@@ -217,7 +236,7 @@ export default function LeadsPage() {
                 <TableRow key={lead.id} onDoubleClick={() => handleRowClick(lead)} className="cursor-pointer">
                   <TableCell className="font-medium">{lead.name}</TableCell>
                   <TableCell className="hidden sm:table-cell text-muted-foreground">{lead.phone}</TableCell>
-                  <TableCell className="text-muted-foreground">{formatDistanceToNow(new Date(lead.lastContactISO), { addSuffix: true, locale: ptBR })}</TableCell>
+                  <TableCell className="text-muted-foreground">{formatRelativeTime(lead.lastContactISO)}</TableCell>
                   <TableCell>{lead.stage}</TableCell>
                   <TableCell className="hidden lg:table-cell text-muted-foreground">{lead.owner.name}</TableCell>
                   <TableCell className="hidden lg:table-cell text-muted-foreground">{lead.origin}</TableCell>
