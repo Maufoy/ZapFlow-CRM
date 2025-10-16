@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Paperclip, Smile, Send } from 'lucide-react';
+import { Paperclip, Smile, Send, CircleDollarSign } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import TemplatePicker from './template-picker';
 import { useToast } from '@/hooks/use-toast';
@@ -57,7 +57,10 @@ export default function Composer({ onSendMessage }: ComposerProps) {
           </Button>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="secondary">Venda</Button>
+            <Button variant="secondary" className="hover:bg-green-600 hover:text-white">
+                <CircleDollarSign className="h-4 w-4 mr-2" />
+                Venda
+            </Button>
             <Button onClick={handleSend}><Send className="h-4 w-4 mr-2" />Enviar</Button>
         </div>
       </div>
