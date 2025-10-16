@@ -1,7 +1,7 @@
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
-import { getFirestore, query, collection, where, getDocs, orderBy, doc, addDoc } from 'firebase-admin/firestore'; // Adicionado 'doc' e 'addDoc'
+import { getFirestore, query, collection, where, getDocs, orderBy, doc, addDoc } from 'firebase-admin/firestore'; // Adicionado 'doc'
 import { revalidatePath } from 'next/cache';
 import type { Template } from '@/lib/types';
 
