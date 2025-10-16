@@ -178,7 +178,6 @@ export default function ChatWindow({
         if (!firestore) return;
         const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
         
-        // The source of truth for current tags is the conversation prop
         const isApplied = conversation.tags.some(t => t.id === tag.id);
         const updateOperation = isApplied ? arrayRemove(tag) : arrayUnion(tag);
         
@@ -367,3 +366,5 @@ export default function ChatWindow({
     </div>
   );
 }
+
+    
