@@ -49,17 +49,16 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
     >
       <CardContent className="p-3">
         <div className="flex justify-between items-start mb-3">
-            {/* Left Block: Tags and Name */}
             <div className="flex-1 pr-2">
                 <div className="flex flex-wrap gap-1 mb-1">
                     {lead.tags.slice(0, 2).map((tag: Tag) => (
                         <TagBadge key={tag.id} tag={tag} className="text-xs px-1.5 py-0.5" />
                     ))}
-                     {lead.origin === 'WhatsApp' && <Badge variant="secondary" className="text-xs px-1.5 py-0.5 bg-green-100 text-green-700 border-green-200">WhatsApp</Badge>}
+                     {lead.origin === 'WhatsApp' && <Badge variant="secondary" className="text-xs px-1.5 py-0.5 bg-green-100 text-green-800 border-transparent">WhatsApp</Badge>}
                 </div>
                 <p className="font-semibold text-sm truncate">{lead.name}</p>
             </div>
-            {/* Right Block: Avatar and Value */}
+            
             <div className="flex-shrink-0 text-right">
                 <Avatar className="w-8 h-8 ml-auto rounded-md">
                     <AvatarImage src={lead.owner.avatarUrl} />

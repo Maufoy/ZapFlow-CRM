@@ -19,17 +19,17 @@ const mockDataTenant = {
       { id: 'u4', name: 'Sofia', email: 'sofia@example.com', avatarUrl: 'https://picsum.photos/seed/4/40/40', role: 'vendedor', active: false },
     ],
     tags: [
-      { id: 't1', name: 'Inglês Adulto', color: 'bg-blue-100 text-blue-700 border-blue-200' },
-      { id: 't2', name: 'Inglês Kids', color: 'bg-pink-100 text-pink-700 border-pink-200' },
-      { id: 't3', name: 'Espanhol', color: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
-      { id: 't4', name: 'Promoção', color: 'bg-green-100 text-green-700 border-green-200' },
-      { id: 't5', name: 'Prioridade', color: 'bg-purple-100 text-purple-700 border-purple-200' },
+      { id: 't1', name: 'Inglês Adulto', color: 'bg-blue-100 text-blue-800' },
+      { id: 't2', name: 'Inglês Kids', color: 'bg-pink-100 text-pink-800' },
+      { id: 't3', name: 'Espanhol', color: 'bg-yellow-100 text-yellow-800' },
+      { id: 't4', name: 'Promoção', color: 'bg-green-100 text-green-800' },
+      { id: 't5', name: 'Prioridade', color: 'bg-purple-100 text-purple-800' },
     ],
     conversations: [
        {
         id: 'c1',
         contact: { name: 'Mariana Silva', phone: '+55 96 98765-4321', avatarUrl: 'https://picsum.photos/seed/101/40/40' },
-        tags: [{ id: 't1', name: 'Inglês Adulto', color: 'bg-blue-100 text-blue-700 border-blue-200' }, { id: 't5', name: 'Prioridade', color: 'bg-purple-100 text-purple-700 border-purple-200' }],
+        tags: [{ id: 't1', name: 'Inglês Adulto', color: 'bg-blue-100 text-blue-800' }, { id: 't5', name: 'Prioridade', color: 'bg-purple-100 text-purple-800' }],
         stage: 'Contato',
         owner: { id: 'u1', name: 'Marcos', email: 'marcos@example.com', avatarUrl: 'https://picsum.photos/seed/1/40/40', role: 'vendedor', active: true },
         origin: 'Meta Lead Ads',
@@ -46,7 +46,7 @@ const mockDataTenant = {
        {
         id: 'c2',
         contact: { name: 'João Pereira', phone: '+55 96 91234-5678', avatarUrl: 'https://picsum.photos/seed/102/40/40' },
-        tags: [{ id: 't2', name: 'Inglês Kids', color: 'bg-pink-100 text-pink-700 border-pink-200' }],
+        tags: [{ id: 't2', name: 'Inglês Kids', color: 'bg-pink-100 text-pink-800' }],
         stage: 'Novo Lead',
         owner: { id: 'u1', name: 'Marcos', email: 'marcos@example.com', avatarUrl: 'https://picsum.photos/seed/1/40/40', role: 'vendedor', active: true },
         origin: 'WhatsApp',
