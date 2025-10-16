@@ -157,7 +157,7 @@ export default function LeadsPage() {
                     </div>
                 </div>
                  <div className="flex flex-col sm:flex-row gap-2">
-                    <div className="relative flex-1">
+                    <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Buscar por nome ou telefone..." className="pl-8" />
                     </div>
@@ -179,8 +179,8 @@ export default function LeadsPage() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full max-w-sm">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input placeholder="Buscar por nome ou telefone..." className="pl-8" />
             </div>
