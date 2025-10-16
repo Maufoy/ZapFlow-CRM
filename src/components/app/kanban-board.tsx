@@ -48,8 +48,8 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
       className="mb-3 bg-card hover:bg-card/90 touch-none cursor-grab active:cursor-grabbing shadow-sm border"
     >
       <CardContent className="p-3">
-        <div className="flex justify-between items-start mb-3">
-            <div className="flex-1 pr-2">
+        <div className="flex justify-between items-start gap-2 mb-3">
+            <div className="flex-1">
                 <div className="flex flex-wrap gap-1 mb-1">
                     {lead.tags.slice(0, 2).map((tag: Tag) => (
                         <TagBadge key={tag.id} tag={tag} className="text-xs px-1.5 py-0.5" />
