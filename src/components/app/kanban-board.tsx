@@ -49,7 +49,7 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
     >
       <CardContent className="p-3">
         <div className="flex items-start justify-between mb-2">
-            <div className="flex-1 pr-2">
+            <div className="flex-1 min-w-0 pr-2">
                  <div className="flex flex-wrap gap-1 mb-1">
                     {lead.tags.slice(0, 3).map((tag: Tag) => (
                         <TagBadge key={tag.id} tag={tag} className="text-xs px-1.5 py-0.5" />
@@ -57,10 +57,10 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
                 </div>
                 <p className="font-semibold text-sm truncate">{lead.name}</p>
             </div>
-            <div className="text-right">
-                <Avatar className="w-8 h-8 ml-auto">
+            <div className="text-right flex-shrink-0">
+                <Avatar className="w-8 h-8 ml-auto rounded-md">
                     <AvatarImage src={lead.owner.avatarUrl} />
-                    <AvatarFallback>{lead.name[0]}</AvatarFallback>
+                    <AvatarFallback className="rounded-md">{lead.name[0]}</AvatarFallback>
                 </Avatar>
                 <p className="font-semibold text-xs text-foreground mt-1">R$ {lead.value.toLocaleString('pt-BR')}</p>
             </div>
