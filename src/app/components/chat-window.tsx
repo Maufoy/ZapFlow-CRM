@@ -3,7 +3,7 @@ import {
   ArrowLeft,
   Phone,
   MoreVertical,
-  ChevronsRight,
+  PanelRightOpen,
   MessageSquare,
   Trash2,
   Archive,
@@ -222,7 +222,7 @@ export default function ChatWindow({
         </div>
         <div className="flex items-center gap-1">
            <Button variant="ghost" size="icon" onClick={onOpenLeadDetails} className="hidden md:inline-flex">
-              <ChevronsRight className="h-5 w-5 text-muted-foreground" />
+              <PanelRightOpen className="h-5 w-5 text-muted-foreground" />
            </Button>
            <Button variant="ghost" size="icon">
               <Phone className="h-5 w-5 text-muted-foreground" />
@@ -298,7 +298,6 @@ export default function ChatWindow({
             {conversation.tags.map(tag => (
                 <TagBadge key={tag.id} tag={tag} />
             ))}
-            <Button variant="outline" size="icon" className="h-6 w-6 text-muted-foreground">+</Button>
         </div>
          <Button variant="ghost" size="sm" onClick={onOpenLeadDetails} className="md:hidden ml-auto">
             Ver detalhes
