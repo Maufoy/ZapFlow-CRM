@@ -32,7 +32,7 @@ export async function getTemplates(payload: GetTemplatesPayload): Promise<{ succ
 
     try {
         const templatesRef = db.collection('users').doc(payload.userId).collection('templates');
-        const snapshot = await templatesRef.orderBy('category').orderBy('title').get();
+        const snapshot = await templatesRef.orderBy('title').get();
         if (snapshot.empty) {
             return { success: true, templates: [] };
         }
@@ -61,7 +61,7 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
     const newTemplate: Omit<Template, 'id'> = {
       title: payload.title,
       body: payload.body,
-      category: payload.category || 'Geral',
+      category: payload.category || '', // Save as empty string if not provided
     };
 
     await templatesRef.add(newTemplate);
@@ -95,3 +95,5 @@ export async function deleteTemplate(payload: DeletePayload): Promise<{ success:
         return { success: false, error: error.message || 'An unknown error occurred.' };
     }
 }
+
+    

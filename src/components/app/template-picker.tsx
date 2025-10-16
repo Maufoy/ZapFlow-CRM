@@ -21,6 +21,7 @@ export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps
   const { toast } = useToast();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   const fetchTemplates = useCallback(async () => {
     if (!user) return;
@@ -35,8 +36,11 @@ export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps
   }, [user, toast]);
 
   useEffect(() => {
-    fetchTemplates();
-  }, [fetchTemplates]);
+    // Fetch templates only when the popover is opened to save resources
+    if (isOpen && user) {
+      fetchTemplates();
+    }
+  }, [isOpen, user, fetchTemplates]);
 
   const groupedTemplates = useMemo(() => {
       if (!templates) return {};
@@ -49,7 +53,7 @@ export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps
 
 
   return (
-    <Popover>
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon">
           <BookText className="h-5 w-5 text-muted-foreground" />
@@ -69,14 +73,17 @@ export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps
                 </div>
             ) : templates && templates.length > 0 ? (
                  <div className="grid gap-2 max-h-60 overflow-y-auto">
-                    {Object.entries(groupedTemplates).map(([category, temps]) => (
+                    {Object.entries(groupedTemplates).sort(([a], [b]) => a.localeCompare(b)).map(([category, temps]) => (
                     <div key={category}>
                         <h5 className="text-xs font-semibold text-muted-foreground mb-1 px-2">{category}</h5>
                         <div className="grid gap-1">
                         {temps.map(template => (
                             <button
                                 key={template.id}
-                                onClick={() => onSelectTemplate(template.body)}
+                                onClick={() => {
+                                    onSelectTemplate(template.body);
+                                    setIsOpen(false);
+                                }}
                                 className="text-left text-sm p-2 -mx-2 rounded-md hover:bg-accent"
                             >
                                 {template.title}
@@ -94,3 +101,5 @@ export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps
     </Popover>
   );
 }
+
+    

@@ -188,6 +188,10 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         onSave({ title, body, category });
+        // Reset form fields after submission
+        setTitle('');
+        setBody('');
+        setCategory('');
     };
 
     return (
@@ -208,7 +212,7 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
                 <Label htmlFor="category" className="text-right">
                     Categoria
                 </Label>
-                <Input id="category" value={category} onChange={(e) => setCategory(e.target.value)} className="col-span-3" placeholder="Ex: Boas-vindas" />
+                <Input id="category" value={category} onChange={(e) => setCategory(e.target.value)} className="col-span-3" placeholder="Ex: Boas-vindas (opcional)" />
             </div>
             <DialogFooter>
                 <Button type="submit" disabled={isSaving}>
@@ -241,8 +245,10 @@ function TemplatesTab() {
     }, [user, toast]);
 
     useEffect(() => {
-        fetchTemplates();
-    }, [fetchTemplates]);
+        if(user) {
+            fetchTemplates();
+        }
+    }, [user, fetchTemplates]);
 
 
     const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
@@ -318,7 +324,7 @@ function TemplatesTab() {
                                 <TableRow key={template.id}>
                                     <TableCell className="font-medium">{template.title}</TableCell>
                                     <TableCell className="text-muted-foreground max-w-sm truncate">{template.body}</TableCell>
-                                    <TableCell><Badge variant="outline">{template.category}</Badge></TableCell>
+                                    <TableCell><Badge variant="outline">{template.category || 'Geral'}</Badge></TableCell>
                                     <TableCell className="text-right">
                                        <AlertDialog>
                                           <DropdownMenu>
@@ -1024,7 +1030,7 @@ export default function SettingsPage() {
     <AppLayout>
       <div className="space-y-6">
         <h1 className="text-3xl font-bold tracking-tight">Configurações</h1>
-        <Tabs defaultValue="tags" className="w-full">
+        <Tabs defaultValue="templates" className="w-full">
           <TabsList>
             <TabsTrigger value="general">Geral</TabsTrigger>
             <TabsTrigger value="users">Equipe</TabsTrigger>
@@ -1052,3 +1058,5 @@ export default function SettingsPage() {
     </AppLayout>
   );
 }
+
+    
