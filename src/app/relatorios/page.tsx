@@ -70,9 +70,9 @@ export default function ReportsPage() {
     const { data: conversations, isLoading: isConversationsLoading } = useCollection<Conversation>(conversationsQuery);
     
     const stagesQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
-    }, [firestore]);
+        if (!firestore || !user) return null;
+        return query(collection(firestore, `users/${user.uid}/pipelineStages`), orderBy('order', 'asc'));
+    }, [firestore, user]);
     const { data: pipelineStages, isLoading: isLoadingStages } = useCollection<PipelineStage>(stagesQuery);
 
     const leadsByOrigin = useMemo(() => {

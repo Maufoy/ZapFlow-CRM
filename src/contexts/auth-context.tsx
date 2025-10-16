@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         active: true,
       });
 
-      // Create default pipeline stages
+      // Create default pipeline stages for the new user
       const defaultStages = [
           { name: 'Novo', order: 0 },
           { name: 'Qualificação', order: 1 },
@@ -99,10 +99,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           { name: 'Ganho', order: 3 },
           { name: 'Perdido', order: 4 }
       ];
-
-      const stagesRef = collection(firestore, 'pipelineStages');
+      
+      const stagesRef = collection(firestore, 'users', user.uid, 'pipelineStages');
       defaultStages.forEach(stage => {
-          const stageDoc = doc(stagesRef);
+          const stageDoc = doc(stagesRef); // Auto-generate ID
           batch.set(stageDoc, stage);
       });
 

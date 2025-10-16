@@ -412,6 +412,7 @@ function SortableStageItem({ stage, onDelete }: { stage: PipelineStage, onDelete
 
 function TagsAndStagesTab() {
     const { toast } = useToast();
+    const { user } = useUser();
     const firestore = useFirestore();
     
     // Tags Logic
@@ -459,9 +460,9 @@ function TagsAndStagesTab() {
 
     // Stages Logic
     const stagesQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
-    }, [firestore]);
+        if (!firestore || !user) return null;
+        return query(collection(firestore, `users/${user.uid}/pipelineStages`), orderBy('order', 'asc'));
+    }, [firestore, user]);
     const { data: stagesData, isLoading: isLoadingStages } = useCollection<PipelineStage>(stagesQuery);
     const [stages, setStages] = useState<PipelineStage[]>([]);
     const [newStageName, setNewStageName] = useState('');
@@ -488,10 +489,10 @@ function TagsAndStagesTab() {
             const newOrder = arrayMove(stages, oldIndex, newIndex);
             setStages(newOrder);
 
-            if(!firestore) return;
+            if(!firestore || !user) return;
             const batch = writeBatch(firestore);
             newOrder.forEach((stage, index) => {
-                const stageRef = doc(firestore, 'pipelineStages', stage.id);
+                const stageRef = doc(firestore, `users/${user.uid}/pipelineStages`, stage.id);
                 batch.update(stageRef, { order: index });
             });
             try {
@@ -506,10 +507,10 @@ function TagsAndStagesTab() {
     
     const handleCreateStage = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!newStageName.trim() || !firestore) return;
+        if (!newStageName.trim() || !firestore || !user) return;
         setIsCreatingStage(true);
         try {
-            const stagesRef = collection(firestore, 'pipelineStages');
+            const stagesRef = collection(firestore, `users/${user.uid}/pipelineStages`);
             const newOrder = stages.length;
             await addDoc(stagesRef, { name: newStageName, order: newOrder });
             setNewStageName('');
@@ -522,9 +523,9 @@ function TagsAndStagesTab() {
     };
 
     const handleDeleteStage = async (stageId: string) => {
-        if (!firestore) return;
+        if (!firestore || !user) return;
         try {
-            await deleteDoc(doc(firestore, 'pipelineStages', stageId));
+            await deleteDoc(doc(firestore, `users/${user.uid}/pipelineStages`, stageId));
             toast({ title: 'Etapa removida', description: 'A etapa foi removida do funil.' });
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Erro ao remover etapa', description: error.message });
@@ -532,7 +533,7 @@ function TagsAndStagesTab() {
     };
 
     const handleRestoreDefaultStages = async () => {
-        if (!firestore) return;
+        if (!firestore || !user) return;
 
         const defaultStages = [
             { name: 'Novo', order: 0 },
@@ -544,7 +545,7 @@ function TagsAndStagesTab() {
 
         try {
             const batch = writeBatch(firestore);
-            const stagesRef = collection(firestore, 'pipelineStages');
+            const stagesRef = collection(firestore, `users/${user.uid}/pipelineStages`);
 
             // Opcional: apagar etapas existentes antes de restaurar
             // const snapshot = await getDocs(stagesRef);
@@ -1058,5 +1059,3 @@ export default function SettingsPage() {
     </AppLayout>
   );
 }
-
-    

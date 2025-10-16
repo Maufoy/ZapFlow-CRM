@@ -63,9 +63,9 @@ export default function PipelinePage() {
   }, []);
 
   const stagesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
-  }, [firestore]);
+    if (!firestore || !user) return null;
+    return query(collection(firestore, `users/${user.uid}/pipelineStages`), orderBy('order', 'asc'));
+  }, [firestore, user]);
   const { data: stages, isLoading: isLoadingStages } = useCollection<PipelineStage>(stagesQuery);
 
   const conversationsQuery = useMemoFirebase(() => {

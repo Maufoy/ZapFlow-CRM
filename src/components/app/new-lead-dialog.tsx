@@ -40,9 +40,9 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
   const { data: allTags } = useCollection<Tag>(tagsQuery);
   
   const stagesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
-  }, [firestore]);
+    if (!firestore || !authUser) return null;
+    return query(collection(firestore, `users/${authUser.uid}/pipelineStages`), orderBy('order', 'asc'));
+  }, [firestore, authUser]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
 
 

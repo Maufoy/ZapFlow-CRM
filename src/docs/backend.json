@@ -325,7 +325,7 @@
           "schema": {
             "$ref": "#/entities/Tag"
           },
-          "description": "Stores tags. Global read access is assumed for simplicity, but could be user-specific."
+          "description": "Stores tags. These are global for simplicity."
         }
       },
        {
@@ -339,16 +339,16 @@
         }
       },
       {
-        "path": "/pipelineStages/{stageId}",
+        "path": "/users/{userId}/pipelineStages/{stageId}",
         "definition": {
           "entityName": "PipelineStage",
           "schema": {
             "$ref": "#/entities/PipelineStage"
           },
-          "description": "Stores the customizable stages of the sales pipeline. These are globally managed for simplicity, but could be user-specific."
+          "description": "Stores the customizable stages of the sales pipeline for a specific user."
         }
       }
     ],
-    "reasoning": "The Firestore structure has been updated. 'Template' is now a subcollection of 'users' to enforce ownership and resolve security rule permission errors. 'Contact' and 'Owner' remain embedded objects within 'Conversation' to simplify queries. The 'leads' collection is deprecated as leads are derived from conversations. 'pipelineStages' and 'tags' remain as global collections for now."
+    "reasoning": "The Firestore structure has been updated. 'Template' and 'PipelineStage' are now subcollections of 'users' to enforce ownership and resolve security rule permission errors. 'Contact' and 'Owner' remain embedded objects within 'Conversation'. 'Tags' remains a global collection for simplicity."
   }
 }
