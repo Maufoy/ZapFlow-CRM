@@ -11,7 +11,7 @@ export default function TagBadge({ tag, className }: TagBadgeProps) {
   return (
     <Badge
       variant="secondary"
-      className={cn('text-xs font-normal border-none', tag.color, 'text-white', className)}
+      className={cn('text-xs font-normal', tag.color, className)}
     >
       {tag.name}
     </Badge>
