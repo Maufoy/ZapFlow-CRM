@@ -47,6 +47,10 @@
         "lastMessage": {
           "type": "string",
           "description": "A snippet of the last message in the conversation."
+        },
+        "value": {
+          "type": "number",
+          "description": "The monetary value associated with the lead/conversation."
         }
       },
       "required": [

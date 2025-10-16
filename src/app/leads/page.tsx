@@ -100,7 +100,7 @@ export default function LeadsPage() {
       email: c.contact.email || '',
       stage: c.stage,
       owner: c.owner,
-      value: 500, // TODO: This should come from the conversation/lead data
+      value: c.value || 0,
       origin: c.origin,
       utms: { source: '', medium: '', campaign: '' }, // TODO
       tags: c.tags,
@@ -214,7 +214,7 @@ export default function LeadsPage() {
             </TableHeader>
             <TableBody>
               {leads.map((lead) => (
-                <TableRow key={lead.id} onClick={() => handleRowClick(lead)} className="cursor-pointer">
+                <TableRow key={lead.id} onDoubleClick={() => handleRowClick(lead)} className="cursor-pointer">
                   <TableCell className="font-medium">{lead.name}</TableCell>
                   <TableCell className="hidden sm:table-cell text-muted-foreground">{lead.phone}</TableCell>
                   <TableCell className="text-muted-foreground">{formatDistanceToNow(new Date(lead.lastContactISO), { addSuffix: true, locale: ptBR })}</TableCell>

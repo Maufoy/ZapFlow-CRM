@@ -14,9 +14,10 @@ interface KanbanBoardProps {
   stages: string[];
   leads: Lead[];
   onLeadStageChange: (leadId: string, newStage: string) => void;
+  onLeadDoubleClick: (lead: Lead) => void;
 }
 
-function LeadCard({ lead }: { lead: Lead }) {
+function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: Lead) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition } = useDraggable({
     id: lead.id,
     data: { lead },
@@ -33,6 +34,7 @@ function LeadCard({ lead }: { lead: Lead }) {
       style={style}
       {...listeners}
       {...attributes}
+      onDoubleClick={() => onDoubleClick(lead)}
       className="mb-4 bg-card/80 hover:bg-card touch-none cursor-grab active:cursor-grabbing"
     >
       <CardContent className="p-4">
@@ -58,10 +60,12 @@ function KanbanColumn({
   stage,
   leads,
   totalValue,
+  onLeadDoubleClick,
 }: {
   stage: string;
   leads: Lead[];
   totalValue: number;
+  onLeadDoubleClick: (lead: Lead) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
 
@@ -75,7 +79,7 @@ function KanbanColumn({
       </div>
       <div ref={setNodeRef} className="flex-1 overflow-y-auto pr-2 -mr-2">
         {leads.map((lead) => (
-          <LeadCard key={lead.id} lead={lead} />
+          <LeadCard key={lead.id} lead={lead} onDoubleClick={onLeadDoubleClick} />
         ))}
         {leads.length === 0 && (
           <div className="h-full flex items-center justify-center text-sm text-muted-foreground border-2 border-dashed rounded-lg">
@@ -87,7 +91,7 @@ function KanbanColumn({
   );
 }
 
-export default function KanbanBoard({ stages, leads, onLeadStageChange }: KanbanBoardProps) {
+export default function KanbanBoard({ stages, leads, onLeadStageChange, onLeadDoubleClick }: KanbanBoardProps) {
   const { toast } = useToast();
 
   const leadsByStage = useMemo(() => {
@@ -131,6 +135,7 @@ export default function KanbanBoard({ stages, leads, onLeadStageChange }: Kanban
             stage={stage}
             leads={leadsByStage[stage] || []}
             totalValue={totalValueByStage[stage] || 0}
+            onLeadDoubleClick={onLeadDoubleClick}
           />
         ))}
       </div>

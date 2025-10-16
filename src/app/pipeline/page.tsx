@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
+import LeadDrawer from '@/components/app/lead-drawer';
 
 function PipelineSkeleton() {
     return (
@@ -49,6 +50,8 @@ export default function PipelinePage() {
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   
   useEffect(() => {
     setIsClient(true);
@@ -82,7 +85,7 @@ export default function PipelinePage() {
       email: c.contact.email || '',
       stage: c.stage,
       owner: c.owner,
-      value: 500, // TODO: This should come from the conversation/lead data
+      value: c.value || 0,
       origin: c.origin,
       utms: { source: '', medium: '', campaign: '' }, // TODO
       tags: c.tags,
@@ -137,6 +140,11 @@ export default function PipelinePage() {
     }
   };
 
+  const handleLeadDoubleClick = (lead: Lead) => {
+    setSelectedLead(lead);
+    setIsDrawerOpen(true);
+  }
+
   if (!isClient || isAuthLoading || isConversationsLoading || isLoadingStages || !user) {
      return (
        <AppLayout>
@@ -160,10 +168,22 @@ export default function PipelinePage() {
           <Button onClick={() => setIsNewLeadOpen(true)}>Novo Lead</Button>
         </div>
         <div className="flex-1 overflow-x-auto">
-          <KanbanBoard stages={stages?.map(s => s.name) || []} leads={leads} onLeadStageChange={handleUpdateLeadStage} />
+          <KanbanBoard 
+            stages={stages?.map(s => s.name) || []} 
+            leads={leads} 
+            onLeadStageChange={handleUpdateLeadStage}
+            onLeadDoubleClick={handleLeadDoubleClick}
+          />
         </div>
       </div>
       <NewLeadDialog isOpen={isNewLeadOpen} onOpenChange={setIsNewLeadOpen} onAddLead={handleAddLead} />
+      {selectedLead && (
+          <LeadDrawer
+            lead={selectedLead}
+            isOpen={isDrawerOpen}
+            onOpenChange={setIsDrawerOpen}
+          />
+        )}
     </AppLayout>
   );
 }

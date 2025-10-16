@@ -96,7 +96,7 @@ export default function InboxPage() {
       email: selectedConversation.contact.email || '',
       stage: selectedConversation.stage,
       owner: selectedConversation.owner,
-      value: 500, // TODO: This should come from the conversation/lead data
+      value: selectedConversation.value || 0,
       origin: selectedConversation.origin,
       utms: { source: '', medium: '', campaign: '' }, // TODO
       tags: selectedConversation.tags,

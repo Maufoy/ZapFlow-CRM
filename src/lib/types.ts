@@ -73,6 +73,7 @@ export type Conversation = {
   unreadCount: number;
   status: 'novo' | 'aguardando' | 'respondido' | 'resolvido';
   lastMessage?: string;
+  value?: number;
 };
 
 export type Kpi = {
