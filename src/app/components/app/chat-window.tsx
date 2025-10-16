@@ -27,7 +27,7 @@ import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -174,15 +174,19 @@ export default function ChatWindow({
         }
     };
 
-    const handleTagToggle = async (tag: Tag, isApplied: boolean) => {
+    const handleTagToggle = async (tag: Tag) => {
         if (!firestore) return;
         const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
+        
+        const isApplied = conversation.tags.some(t => t.id === tag.id);
+        const updateOperation = isApplied ? arrayRemove(tag) : arrayUnion(tag);
+        
         try {
-            if (isApplied) {
-                await updateDoc(conversationRef, { tags: arrayRemove(tag) });
-            } else {
-                await updateDoc(conversationRef, { tags: arrayUnion(tag) });
-            }
+            await updateDoc(conversationRef, { tags: updateOperation });
+             toast({
+                title: `Tag ${isApplied ? 'removida' : 'adicionada'}`,
+                description: `A tag "${tag.name}" foi ${isApplied ? 'removida da' : 'adicionada à'} conversa.`
+            });
         } catch (error) {
              toast({ variant: 'destructive', title: "Erro ao atualizar tags", description: "Não foi possível modificar as tags da conversa." });
         }
@@ -225,7 +229,7 @@ export default function ChatWindow({
     );
   }
 
-  const conversationTagIds = new Set(conversation.tags.map(t => t.id));
+  const conversationTagIds = useMemo(() => new Set(conversation.tags.map(t => t.id)), [conversation.tags]);
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -329,13 +333,12 @@ export default function ChatWindow({
                     <DropdownMenuLabel>Aplicar tags</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {allTags?.map(tag => {
-                        const isApplied = conversationTagIds.has(tag.id);
                         return (
                             <DropdownMenuCheckboxItem
                                 key={tag.id}
-                                checked={isApplied}
-                                onSelect={(e) => e.preventDefault()} // Keep menu open on click
-                                onCheckedChange={() => handleTagToggle(tag, isApplied)}
+                                checked={conversationTagIds.has(tag.id)}
+                                onCheckedChange={() => handleTagToggle(tag)}
+                                onSelect={(e) => e.preventDefault()}
                             >
                                 {tag.name}
                             </DropdownMenuCheckboxItem>

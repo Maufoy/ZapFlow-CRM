@@ -13,7 +13,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import type { Lead, User, PipelineStage } from '@/lib/types';
+import type { Lead, User, PipelineStage, Tag } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Separator } from '../ui/separator';
 import { Label } from '../ui/label';
@@ -22,12 +22,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Button } from '../ui/button';
 import TagBadge from './tag-badge';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, orderBy, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, orderBy, doc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { users as mockUsers } from '@/lib/mock-data';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
 import { ScrollArea } from '../ui/scroll-area';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuCheckboxItem } from '../ui/dropdown-menu';
 
 
 interface LeadDrawerProps {
@@ -44,6 +45,7 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
   const [stage, setStage] = useState(lead.stage);
   const [ownerId, setOwnerId] = useState(lead.owner.id);
   const [value, setValue] = useState(lead.value);
+  const [tags, setTags] = useState<Tag[]>(lead.tags);
   const [isSaving, setIsSaving] = useState(false);
 
   // Using mock users to avoid permission errors
@@ -53,6 +55,7 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
     setStage(lead.stage);
     setOwnerId(lead.owner.id);
     setValue(lead.value);
+    setTags(lead.tags);
   }, [lead]);
 
   const stagesQuery = useMemoFirebase(() => {
@@ -60,8 +63,28 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
     return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
   }, [firestore]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
+
+  const allTagsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
+  }, [firestore]);
+  const { data: allTags } = useCollection<Tag>(allTagsQuery);
   
-  const hasChanges = stage !== lead.stage || ownerId !== lead.owner.id || value !== lead.value;
+  const hasChanges = useMemo(() => {
+      const tagsChanged = tags.length !== lead.tags.length || tags.some((t, i) => t.id !== lead.tags[i]?.id);
+      return stage !== lead.stage || ownerId !== lead.owner.id || value !== lead.value || tagsChanged;
+  }, [stage, ownerId, value, tags, lead]);
+
+  const handleTagToggle = (tag: Tag) => {
+    setTags(currentTags => {
+        const isApplied = currentTags.some(t => t.id === tag.id);
+        if (isApplied) {
+            return currentTags.filter(t => t.id !== tag.id);
+        } else {
+            return [...currentTags, tag];
+        }
+    });
+  }
 
   const handleSaveChanges = async () => {
     if (!user || !firestore || !hasChanges) return;
@@ -75,11 +98,13 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
             throw new Error("Responsável selecionado não é válido.");
         }
 
-        const updatedData: Record<string, any> = {};
-        if (stage !== lead.stage) updatedData.stage = stage;
-        if (ownerId !== lead.owner.id) updatedData.owner = newOwner;
-        if (value !== lead.value) updatedData.value = Number(value) || 0;
-
+        const updatedData: Record<string, any> = {
+            stage,
+            owner: newOwner,
+            value: Number(value) || 0,
+            tags,
+        };
+        
         await updateDoc(conversationRef, updatedData);
 
         toast({
@@ -99,6 +124,7 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
     }
   };
 
+  const leadTagIds = useMemo(() => new Set(tags.map(t => t.id)), [tags]);
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
@@ -150,8 +176,29 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
                         </div>
                         <div className="space-y-2">
                             <Label>Tags</Label>
-                            <div className="flex flex-wrap gap-2">
-                                {lead.tags.map(tag => <TagBadge key={tag.id} tag={tag} />)}
+                            <div className="flex flex-wrap items-center gap-2">
+                                {tags.map(tag => <TagBadge key={tag.id} tag={tag} />)}
+                                 <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="outline" size="icon" className="h-6 w-6 text-muted-foreground">
+                                            <Plus className="h-3 w-3" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="start">
+                                        <DropdownMenuLabel>Aplicar tags</DropdownMenuLabel>
+                                        <DropdownMenuSeparator />
+                                        {allTags?.map(tag => (
+                                            <DropdownMenuCheckboxItem
+                                                key={tag.id}
+                                                checked={leadTagIds.has(tag.id)}
+                                                onCheckedChange={() => handleTagToggle(tag)}
+                                                onSelect={(e) => e.preventDefault()}
+                                            >
+                                                {tag.name}
+                                            </DropdownMenuCheckboxItem>
+                                        ))}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             </div>
                         </div>
                     </div>
