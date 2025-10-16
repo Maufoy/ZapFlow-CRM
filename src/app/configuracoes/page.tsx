@@ -20,7 +20,7 @@ import { useState, useCallback, useEffect, useRef, useMemo, Suspense } from 'rea
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit, orderBy, writeBatch } from 'firebase/firestore';
-import type { WhatsappInstance, User, Tag, PipelineStage, Template } from '@/lib/types';
+import type { WhatsappInstance, User, Tag, PipelineStage } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import TagBadge from '@/components/app/tag-badge';
