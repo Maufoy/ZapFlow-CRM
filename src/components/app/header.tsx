@@ -29,14 +29,8 @@ export default function AppHeader({ unreadCount }: AppHeaderProps) {
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-card px-4 sm:px-6">
       <SidebarTrigger className="md:hidden" />
       
-      <div className="relative flex-1">
-        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input
-          type="search"
-          placeholder="Buscar conversas..."
-          className="pl-8 sm:w-[300px] md:w-[200px] lg:w-[300px] bg-secondary border-none"
-        />
-      </div>
+      <div className="flex-1" />
+
       <div className="flex items-center gap-4">
         
         {unreadCount > 0 && (
