@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { AuthProvider } from '@/contexts/auth-context';
-import { AppFooter } from '@/components/app/app-footer';
 import { FirebaseClientProvider } from '@/firebase';
 import { ClientOnly } from '@/components/client-only';
 
@@ -33,7 +32,6 @@ export default function RootLayout({
           <FirebaseClientProvider>
             <AuthProvider>
               {children}
-              <AppFooter />
             </AuthProvider>
           </FirebaseClientProvider>
         </ClientOnly>
