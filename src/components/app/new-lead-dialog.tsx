@@ -12,13 +12,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Conversation, Tag, User, PipelineStage } from '@/lib/types';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { Checkbox } from '../ui/checkbox';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuCheckboxItem } from '@/components/ui/dropdown-menu';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { BrazilFlagIcon } from '../icons';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { users } from '@/lib/mock-data';
+import TagBadge from './tag-badge';
+import { Plus } from 'lucide-react';
 
 interface NewLeadDialogProps {
   isOpen: boolean;
@@ -52,10 +54,15 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
   const [stageName, setStageName] = useState<string | undefined>(pipelineStages?.[0]?.name);
   const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
 
-  const handleTagChange = (checked: boolean, tag: Tag) => {
-    setSelectedTags(prev => 
-      checked ? [...prev, tag] : prev.filter(t => t.id !== tag.id)
-    );
+  const handleTagChange = (tag: Tag) => {
+    setSelectedTags(prev => {
+        const isApplied = prev.some(t => t.id === tag.id);
+        if (isApplied) {
+            return prev.filter(t => t.id !== tag.id);
+        } else {
+            return [...prev, tag];
+        }
+    });
   };
   
   const resetForm = () => {
@@ -119,6 +126,8 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
     onOpenChange(false);
     resetForm();
   };
+  
+  const selectedTagIds = useMemo(() => new Set(selectedTags.map(t => t.id)), [selectedTags]);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => {
@@ -175,24 +184,33 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-4 items-start gap-4">
-              <Label className="text-right pt-2">Tags</Label>
-              <div className="col-span-3 grid grid-cols-2 gap-2">
-                {allTags?.map(tag => (
-                  <div key={tag.id} className="flex items-center space-x-2">
-                    <Checkbox 
-                      id={`tag-${tag.id}`} 
-                      onCheckedChange={(checked) => handleTagChange(checked as boolean, tag)}
-                      checked={selectedTags.some(t => t.id === tag.id)}
-                    />
-                    <label
-                      htmlFor={`tag-${tag.id}`}
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                    >
-                      {tag.name}
-                    </label>
-                  </div>
-                ))}
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label className="text-right">Tags</Label>
+              <div className="col-span-3 flex flex-wrap items-center gap-2">
+                  {selectedTags.map(tag => (
+                      <TagBadge key={tag.id} tag={tag} />
+                  ))}
+                  <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="icon" className="h-6 w-6 text-muted-foreground">
+                              <Plus className="h-3 w-3" />
+                          </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start">
+                          <DropdownMenuLabel>Aplicar tags</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          {allTags?.map(tag => (
+                              <DropdownMenuCheckboxItem
+                                  key={tag.id}
+                                  checked={selectedTagIds.has(tag.id)}
+                                  onCheckedChange={() => handleTagChange(tag)}
+                                  onSelect={(e) => e.preventDefault()}
+                              >
+                                  {tag.name}
+                              </DropdownMenuCheckboxItem>
+                          ))}
+                      </DropdownMenuContent>
+                  </DropdownMenu>
               </div>
             </div>
           </div>
