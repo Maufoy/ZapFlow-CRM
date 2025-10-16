@@ -26,7 +26,6 @@ export async function getTemplates(payload: GetTemplatesPayload): Promise<{ succ
         const adminApp = initializeAdminApp();
         const db = getFirestore(adminApp);
         
-        // Remove orderBy from the query to make it more robust
         const templatesRef = db.collection('users').doc(payload.userId).collection('templates');
         const snapshot = await templatesRef.get();
         
