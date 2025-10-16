@@ -21,48 +21,6 @@ async function TemplatesTab({ userId }: { userId: string }) {
           <CardTitle>Templates de Mensagem</CardTitle>
           <CardDescription>Crie e gerencie suas mensagens rápidas para agilizar o atendimento.</CardDescription>
         </div>
-        {/* A Dialog para criar template precisa ser um Client Component ou estar dentro de um.
-            Por simplicidade, mantemos a lógica de abertura no client-side.
-            O botão para abrir pode ficar aqui. A lógica de criação será refeita no client-side.
-        */}
-         <Dialog>
-            <DialogTrigger asChild>
-                <Button>Novo Template</Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[625px]">
-                <DialogHeader>
-                    <DialogTitle>Novo Template</DialogTitle>
-                    <DialogDescription>
-                        Crie uma nova mensagem rápida para reutilizar nas suas conversas.
-                    </DialogDescription>
-                </DialogHeader>
-                {/* O formulário será controlado no lado do cliente */}
-                 <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="title" className="text-right">
-                            Título
-                        </Label>
-                        <Input id="title" className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-start gap-4">
-                        <Label htmlFor="body" className="text-right mt-2">
-                            Mensagem
-                        </Label>
-                        <Textarea id="body" className="col-span-3" rows={4} />
-                    </div>
-                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="category" className="text-right">
-                            Categoria
-                        </Label>
-                        <Input id="category" className="col-span-3" placeholder="Ex: Boas-vindas (opcional)" />
-                    </div>
-                </div>
-                <DialogFooter>
-                  {/* O botão de salvar terá sua lógica no client-side */}
-                  <Button type="submit">Salvar Template</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
       </CardHeader>
       <CardContent>
         <Suspense

@@ -860,6 +860,61 @@ function IntegrationsTab() {
   )
 }
 
+function TemplatesTabContent({ userId }: { userId: string }) {
+    const { toast } = useToast();
+    const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+    const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
+
+    const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
+        if (!userId) {
+            toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado.' });
+            return;
+        }
+        setIsSavingTemplate(true);
+        try {
+            const result = await createTemplate({ ...payload, userId: userId });
+            if (result.success) {
+                toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
+                setIsTemplateDialogOpen(false);
+            } else {
+                const description = result.error || 'Ocorreu um erro ao criar o template.';
+                toast({ variant: 'destructive', title: "Erro ao criar", description });
+            }
+        } catch(e: any) {
+             toast({ variant: 'destructive', title: "Erro ao criar", description: e.message });
+        } finally {
+            setIsSavingTemplate(false);
+        }
+    };
+
+    return (
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                    <CardTitle>Templates de Mensagem</CardTitle>
+                    <CardDescription>Crie e gerencie suas mensagens rápidas para agilizar o atendimento.</CardDescription>
+                </div>
+                <DialogTrigger asChild>
+                    <Button onClick={() => setIsTemplateDialogOpen(true)}>Novo Template</Button>
+                </DialogTrigger>
+            </CardHeader>
+            <CardContent>
+                <Suspense fallback={<div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>}>
+                    {/* @ts-ignore */}
+                    <TemplatesList userId={userId} />
+                </Suspense>
+            </CardContent>
+            <DialogContent className="sm:max-w-[625px]">
+                <DialogHeader>
+                    <DialogTitle>Novo Template</DialogTitle>
+                    <DialogDescription>Crie uma nova mensagem rápida para reutilizar nas suas conversas.</DialogDescription>
+                </DialogHeader>
+                <TemplateForm onSave={handleCreateTemplate} isSaving={isSavingTemplate} />
+            </DialogContent>
+        </Card>
+    );
+}
+
 export function SettingsClientPage({ templatesTabContent }: { templatesTabContent: React.ReactNode }) {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
@@ -902,7 +957,7 @@ export function SettingsClientPage({ templatesTabContent }: { templatesTabConten
 
 
   if (!isClient || isAuthLoading || !user) {
-    return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
+    return <div className="flex items-center justify-center min-h-[400px]">Carregando...</div>;
   }
 
   return (
@@ -921,8 +976,8 @@ export function SettingsClientPage({ templatesTabContent }: { templatesTabConten
         <UsersTab />
       </TabsContent>
       <TabsContent value="templates" className="mt-6">
-        <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
-            {templatesTabContent}
+         <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
+            <TemplatesTabContent userId={user.uid} />
         </Dialog>
       </TabsContent>
       <TabsContent value="tags" className="mt-6">
