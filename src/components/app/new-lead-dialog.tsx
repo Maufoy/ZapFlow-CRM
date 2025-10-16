@@ -122,6 +122,8 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
       origin: 'Manual',
       // @ts-ignore
       userId: authUser.uid,
+      value: 0,
+      lastMessage: 'Lead criado manualmente',
     };
 
     onAddLead(newConversationData);
