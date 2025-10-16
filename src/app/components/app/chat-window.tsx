@@ -8,8 +8,9 @@ import {
   Trash2,
   Archive,
   MailWarning,
+  Plus,
 } from 'lucide-react';
-import type { Conversation, Message, WhatsappInstance, User, PipelineStage } from '@/lib/types';
+import type { Conversation, Message, WhatsappInstance, User, PipelineStage, Tag } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import TagBadge from './tag-badge';
 import {
@@ -24,7 +25,7 @@ import Composer from './composer';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit } from 'firebase/firestore';
+import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -33,6 +34,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
@@ -77,6 +80,13 @@ export default function ChatWindow({
     return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
   }, [firestore]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
+
+  const tagsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
+  }, [firestore]);
+  const { data: allTags } = useCollection<Tag>(tagsQuery);
+
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -127,10 +137,7 @@ export default function ChatWindow({
       });
 
       if (result.success) {
-        toast({
-            title: "Mensagem enviada",
-            description: "Sua mensagem foi enviada para o WhatsApp.",
-        });
+        // Optimistic UI update handled by Firestore listener
       } else {
          throw new Error(result.error || "Erro desconhecido ao enviar para o WhatsApp");
       }
@@ -166,6 +173,20 @@ export default function ChatWindow({
             toast({ title: "Responsável atualizado", description: `A conversa foi atribuída para ${newOwner.name}.` });
         } catch (error) {
             toast({ variant: 'destructive', title: "Erro ao atualizar", description: "Não foi possível alterar o responsável." });
+        }
+    };
+
+    const handleTagToggle = async (tag: Tag, isApplied: boolean) => {
+        if (!firestore) return;
+        const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
+        try {
+            if (isApplied) {
+                await updateDoc(conversationRef, { tags: arrayRemove(tag) });
+            } else {
+                await updateDoc(conversationRef, { tags: arrayUnion(tag) });
+            }
+        } catch (error) {
+             toast({ variant: 'destructive', title: "Erro ao atualizar tags", description: "Não foi possível modificar as tags da conversa." });
         }
     };
     
@@ -205,6 +226,8 @@ export default function ChatWindow({
       </div>
     );
   }
+
+  const conversationTagIds = new Set(conversation.tags.map(t => t.id));
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -273,7 +296,7 @@ export default function ChatWindow({
       <div className="p-3 border-b flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Etapa:</span>
-            <Select defaultValue={conversation.stage} onValueChange={handleUpdateStage}>
+            <Select value={conversation.stage} onValueChange={handleUpdateStage}>
                 <SelectTrigger className="h-7 text-xs w-[120px] bg-secondary border-none">
                     <SelectValue />
                 </SelectTrigger>
@@ -284,7 +307,7 @@ export default function ChatWindow({
         </div>
         <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Responsável:</span>
-             <Select defaultValue={conversation.owner.id} onValueChange={handleUpdateOwner}>
+             <Select value={conversation.owner.id} onValueChange={handleUpdateOwner}>
                 <SelectTrigger className="h-7 text-xs w-[120px] bg-secondary border-none">
                     <SelectValue />
                 </SelectTrigger>
@@ -298,7 +321,30 @@ export default function ChatWindow({
             {conversation.tags.map(tag => (
                 <TagBadge key={tag.id} tag={tag} />
             ))}
-            <Button variant="outline" size="icon" className="h-6 w-6 text-muted-foreground">+</Button>
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" className="h-6 w-6 text-muted-foreground">
+                        <Plus className="h-3 w-3" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                    <DropdownMenuLabel>Aplicar tags</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {allTags?.map(tag => {
+                        const isApplied = conversationTagIds.has(tag.id);
+                        return (
+                            <DropdownMenuCheckboxItem
+                                key={tag.id}
+                                checked={isApplied}
+                                onSelect={(e) => e.preventDefault()}
+                                onCheckedChange={() => handleTagToggle(tag, isApplied)}
+                            >
+                                {tag.name}
+                            </DropdownMenuCheckboxItem>
+                        );
+                    })}
+                </DropdownMenuContent>
+            </DropdownMenu>
         </div>
          <Button variant="ghost" size="sm" onClick={onOpenLeadDetails} className="md:hidden ml-auto">
             Ver detalhes
