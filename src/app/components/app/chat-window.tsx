@@ -229,7 +229,7 @@ export default function ChatWindow({
     );
   }
 
-  const conversationTagIds = useMemo(() => new Set(conversation.tags.map(t => t.id)), [conversation.tags]);
+  const conversationTagIds = new Set(conversation.tags.map(t => t.id));
 
   return (
     <div className="flex flex-col h-full bg-background">
