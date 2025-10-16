@@ -7,7 +7,7 @@ import { DndContext, useDraggable, useDroppable, type DragEndEvent } from '@dnd-
 import { CSS } from '@dnd-kit/utilities';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { MessageSquare, Phone, MoreHorizontal, Clock, Mail } from 'lucide-react';
+import { MessageSquare, MoreHorizontal, Clock } from 'lucide-react';
 import TagBadge from './tag-badge';
 import { Badge } from '../ui/badge';
 import { formatDistanceToNow, differenceInMinutes, differenceInHours, differenceInDays } from 'date-fns';
@@ -94,7 +94,6 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
                     <AvatarFallback>{lead.name[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 cursor-pointer hover:text-primary" />
                   <MessageSquare className="h-4 w-4 cursor-pointer hover:text-primary" />
                 </div>
              </div>
