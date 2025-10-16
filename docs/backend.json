@@ -47,6 +47,14 @@
         "lastMessage": {
           "type": "string",
           "description": "A snippet of the last message in the conversation."
+        },
+        "value": {
+          "type": "number",
+          "description": "The monetary value associated with the lead/conversation."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this conversation."
         }
       },
       "required": [
@@ -57,7 +65,8 @@
         "lastContactISO",
         "slaStatus",
         "unreadCount",
-        "status"
+        "status",
+        "userId"
       ]
     },
     "Contact": {
@@ -140,9 +149,9 @@
       "type": "object",
       "description": "Represents a message template.",
       "properties": {
-        "categoryId": {
+        "category": {
           "type": "string",
-          "description": "Reference to the Category the template belongs to."
+          "description": "The category of the template."
         },
         "title": {
           "type": "string",
@@ -151,12 +160,16 @@
         "body": {
           "type": "string",
           "description": "The body content of the message template."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this template."
         }
       },
       "required": [
-        "categoryId",
         "title",
-        "body"
+        "body",
+        "userId"
       ]
     },
     "User": {
@@ -221,21 +234,6 @@
         "color"
       ]
     },
-    "Category": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Category",
-      "type": "object",
-      "description": "Represents a category for message templates.",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "The name of the category."
-        }
-      },
-      "required": [
-        "name"
-      ]
-    },
      "WhatsappInstance": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "WhatsappInstance",
@@ -274,11 +272,16 @@
         "order": {
           "type": "number",
           "description": "The numerical order of the stage for sorting."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this stage."
         }
       },
       "required": [
         "name",
-        "order"
+        "order",
+        "userId"
       ]
     }
   },
@@ -289,88 +292,36 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/entities/User"
-          },
-          "description": "Stores user profiles. Path-based ownership ensures only the user can modify their own profile. The 'userId' parameter is the Firebase Authentication UID."
-        }
+    "paths": {
+      "/users/{userId}": {
+        "schema": "User",
+        "description": "Stores user profiles. Path-based ownership ensures only the user can modify their own profile. The 'userId' parameter is the Firebase Authentication UID."
       },
-      {
-        "path": "/users/{userId}/conversations/{phone}",
-        "definition": {
-          "entityName": "Conversation",
-          "schema": {
-            "$ref": "#/entities/Conversation"
-          },
-          "description": "Stores conversations assigned to a specific user, identified by the contact's phone number. Path-based ownership simplifies security rules."
-        }
+      "/users/{userId}/conversations/{conversationId}": {
+        "schema": "Conversation",
+        "description": "Stores conversations. This was previously using the phone number as an ID, but has been changed to a unique ID for robustness. It now includes a 'userId' field for security rules."
       },
-      {
-        "path": "/users/{userId}/conversations/{phone}/messages/{messageId}",
-        "definition": {
-          "entityName": "Message",
-          "schema": {
-            "$ref": "#/entities/Message"
-          },
-          "description": "Stores messages within a specific conversation. Path-based ownership inherited from the conversation."
-        }
+      "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+        "schema": "Message",
+        "description": "Stores messages within a specific conversation. Path-based ownership inherited from the conversation."
       },
-      {
-        "path": "/templates/{templateId}",
-        "definition": {
-          "entityName": "Template",
-          "schema": {
-            "$ref": "#/entities/Template"
-          },
-          "description": "Stores message templates. Global read access is assumed."
-        }
+      "/templates/{templateId}": {
+        "schema": "Template",
+        "description": "Stores message templates. This is a root collection. Security rules will enforce that users can only access templates where the 'userId' field matches their UID."
       },
-      {
-        "path": "/categories/{categoryId}",
-        "definition": {
-          "entityName": "Category",
-          "schema": {
-            "$ref": "#/entities/Category"
-          },
-          "description": "Stores categories for message templates. Global read access is assumed."
-        }
+      "/tags/{tagId}": {
+        "schema": "Tag",
+        "description": "Stores tags. These are global for simplicity. All authenticated users can read, and perhaps only admins should write in a real app."
       },
-      {
-        "path": "/tags/{tagId}",
-        "definition": {
-          "entityName": "Tag",
-          "schema": {
-            "$ref": "#/entities/Tag"
-          },
-          "description": "Stores tags. Global read access is assumed."
-        }
+       "/whatsappInstances/{instanceId}": {
+        "schema": "WhatsappInstance",
+        "description": "Stores WhatsApp instance configurations. This is a root collection. Security rules will enforce that users can only access instances where the 'userId' field matches their UID."
       },
-       {
-        "path": "/users/{userId}/whatsappInstances/{instanceName}",
-        "definition": {
-          "entityName": "WhatsappInstance",
-          "schema": {
-            "$ref": "#/entities/WhatsappInstance"
-          },
-          "description": "Stores WhatsApp instance configurations for a specific user. Path-based ownership ensures users can only access their own instance data. The document ID is the instance name."
-        }
-      },
-      {
-        "path": "/pipelineStages/{stageId}",
-        "definition": {
-          "entityName": "PipelineStage",
-          "schema": {
-            "$ref": "#/entities/PipelineStage"
-          },
-          "description": "Stores the customizable stages of the sales pipeline. These are globally managed."
-        }
+      "/pipelineStages/{stageId}": {
+        "schema": "PipelineStage",
+        "description": "Stores the customizable stages of the sales pipeline. This is a root collection. Security rules will enforce that users can only access stages where the 'userId' field matches their UID."
       }
-    ],
-    "reasoning": "The Firestore structure has been simplified. 'Contact' and 'Owner' are now embedded objects within 'Conversation' documents to simplify queries and better reflect the data's usage pattern. This removes the need for separate top-level collections for these entities when they are always accessed in the context of a conversation. The deprecated 'leads' collection has been removed as leads are now derived directly from conversations. A new collection 'pipelineStages' has been added to allow for dynamic and reorderable pipeline stages. The conversation document ID is now the contact's phone number for easier lookup. This structure maintains path-based ownership for user-specific data (users can only access their own documents) and allows global read/write access for shared resources like templates, categories, tags and pipeline stages for simplicity."
+    },
+    "reasoning": "The Firestore structure has been revised for better security and scalability. 'pipelineStages' and 'templates' are now root collections, with each document containing a 'userId' field. This allows for user-specific data to be queried securely using collection group queries or simple `where('userId', '==', ...)` clauses, which is more flexible than strict path-based ownership for these entities. 'conversations' is now a subcollection of 'users' using a unique ID instead of a phone number for robustness. 'tags' remains a global collection. This hybrid approach (subcollections for tightly coupled data like conversations, and root collections with userId for shared-but-owned data like stages/templates) provides a good balance."
   }
 }

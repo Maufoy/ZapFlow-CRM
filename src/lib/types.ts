@@ -21,6 +21,7 @@ export type PipelineStage = {
   id: string;
   name: string;
   order: number;
+  userId: string;
 };
 
 
@@ -74,6 +75,7 @@ export type Conversation = {
   status: 'novo' | 'aguardando' | 'respondido' | 'resolvido';
   lastMessage?: string;
   value?: number;
+  userId: string;
 };
 
 export type Kpi = {
@@ -95,4 +97,5 @@ export type Template = {
   category: string;
   title: string;
   body: string;
+  userId: string;
 };

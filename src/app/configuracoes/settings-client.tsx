@@ -33,6 +33,8 @@ import { users as mockUsers } from '@/lib/mock-data';
 import { createWhatsappInstance } from './actions';
 import { createTemplate } from './templates/actions';
 import { Textarea } from '@/components/ui/textarea';
+import { TemplatesList } from './templates/templates-list';
+
 
 function GeneralTab() {
   const { toast } = useToast();
@@ -224,7 +226,7 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
     );
 }
 
-function TemplatesTab({ children }: { children: React.ReactNode }) {
+function TemplatesTab({ userId }: { userId: string }) {
     const { toast } = useToast();
     const { user } = useUser();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -276,7 +278,12 @@ function TemplatesTab({ children }: { children: React.ReactNode }) {
                 </Dialog>
             </CardHeader>
             <CardContent>
-                {children}
+                <Suspense fallback={<div className="flex justify-center items-center h-40">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>}>
+                  {/* @ts-ignore */}
+                  <TemplatesList userId={userId} />
+                </Suspense>
             </CardContent>
         </Card>
     );
@@ -371,7 +378,7 @@ function TagsAndStagesTab() {
     // Stages Logic
     const stagesQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        return query(collection(firestore, `users/${user.uid}/pipelineStages`), orderBy('order', 'asc'));
+        return query(collection(firestore, `pipelineStages`), where('userId', '==', user.uid), orderBy('order', 'asc'));
     }, [firestore, user]);
     const { data: stagesData, isLoading: isLoadingStages } = useCollection<PipelineStage>(stagesQuery);
     const [stages, setStages] = useState<PipelineStage[]>([]);
@@ -402,7 +409,7 @@ function TagsAndStagesTab() {
             if(!firestore || !user) return;
             const batch = writeBatch(firestore);
             newOrder.forEach((stage, index) => {
-                const stageRef = doc(firestore, `users/${user.uid}/pipelineStages`, stage.id);
+                const stageRef = doc(firestore, `pipelineStages`, stage.id);
                 batch.update(stageRef, { order: index });
             });
             try {
@@ -420,9 +427,9 @@ function TagsAndStagesTab() {
         if (!newStageName.trim() || !firestore || !user) return;
         setIsCreatingStage(true);
         try {
-            const stagesRef = collection(firestore, `users/${user.uid}/pipelineStages`);
+            const stagesRef = collection(firestore, `pipelineStages`);
             const newOrder = stages.length;
-            await addDoc(stagesRef, { name: newStageName, order: newOrder });
+            await addDoc(stagesRef, { name: newStageName, order: newOrder, userId: user.uid });
             setNewStageName('');
             toast({ title: 'Etapa criada!', description: `A etapa "${newStageName}" foi adicionada ao funil.` });
         } catch (error: any) {
@@ -435,7 +442,7 @@ function TagsAndStagesTab() {
     const handleDeleteStage = async (stageId: string) => {
         if (!firestore || !user) return;
         try {
-            await deleteDoc(doc(firestore, `users/${user.uid}/pipelineStages`, stageId));
+            await deleteDoc(doc(firestore, `pipelineStages`, stageId));
             toast({ title: 'Etapa removida', description: 'A etapa foi removida do funil.' });
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Erro ao remover etapa', description: error.message });
@@ -446,21 +453,21 @@ function TagsAndStagesTab() {
         if (!firestore || !user) return;
 
         const defaultStages = [
-            { name: 'Novo', order: 0 },
-            { name: 'Qualificação', order: 1 },
-            { name: 'Negociação', order: 2 },
-            { name: 'Ganho', order: 3 },
-            { name: 'Perdido', order: 4 }
+            { name: 'Novo', order: 0, userId: user.uid },
+            { name: 'Qualificação', order: 1, userId: user.uid },
+            { name: 'Negociação', order: 2, userId: user.uid },
+            { name: 'Ganho', order: 3, userId: user.uid },
+            { name: 'Perdido', order: 4, userId: user.uid }
         ];
 
         try {
             const batch = writeBatch(firestore);
-            const stagesRef = collection(firestore, `users/${user.uid}/pipelineStages`);
-
-            // Opcional: apagar etapas existentes antes de restaurar
-            const snapshot = await getDocs(stagesRef);
+            const stagesRef = collection(firestore, `pipelineStages`);
+            const q = query(stagesRef, where('userId', '==', user.uid));
+            
+            const snapshot = await getDocs(q);
             snapshot.docs.forEach(doc => batch.delete(doc.ref));
-
+            
             defaultStages.forEach(stage => {
                 const stageDoc = doc(stagesRef);
                 batch.set(stageDoc, stage);
@@ -600,7 +607,8 @@ function IntegrationsTab() {
   
   const instanceCollectionQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return query(collection(firestore, `users/${user.uid}/whatsappInstances`), limit(1));
+    // Querying the root collection and filtering by userId
+    return query(collection(firestore, `whatsappInstances`), where('userId', '==', user.uid), limit(1));
   }, [firestore, user]);
   
   const { data: connectedInstances, isLoading: isLoadingInstances } = useCollection<WhatsappInstance>(instanceCollectionQuery);
@@ -747,7 +755,7 @@ function IntegrationsTab() {
   const handleDisconnectWhatsapp = async () => {
       if (!connectedInstance || !firestore || !user) return;
 
-      const instanceDocRef = doc(firestore, `users/${user.uid}/whatsappInstances`, connectedInstance.id);
+      const instanceDocRef = doc(firestore, `whatsappInstances`, connectedInstance.id);
       try {
         await deleteDoc(instanceDocRef);
         // TODO: Adicionar chamada ao webhook n8n para desconectar a instância na Evolution API
@@ -918,7 +926,7 @@ function IntegrationsTab() {
   )
 }
 
-export function SettingsClientPage({ children }: { children: React.ReactNode }) {
+export function SettingsClientPage() {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
   const [isClient, setIsClient] = useState(false);
@@ -953,9 +961,7 @@ export function SettingsClientPage({ children }: { children: React.ReactNode }) 
         <UsersTab />
       </TabsContent>
       <TabsContent value="templates" className="mt-6">
-        <TemplatesTab>
-          {children}
-        </TemplatesTab>
+        <TemplatesTab userId={user.uid}/>
       </TabsContent>
       <TabsContent value="tags" className="mt-6">
         <TagsAndStagesTab />

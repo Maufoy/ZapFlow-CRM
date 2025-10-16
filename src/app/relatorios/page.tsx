@@ -21,7 +21,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, where } from 'firebase/firestore';
 import type { Conversation, PipelineStage } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart as PieChartIcon, BarChart2, Users, Filter, Tags } from 'lucide-react';
@@ -71,7 +71,7 @@ export default function ReportsPage() {
     
     const stagesQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        return query(collection(firestore, `users/${user.uid}/pipelineStages`), orderBy('order', 'asc'));
+        return query(collection(firestore, 'pipelineStages'), where('userId', '==', user.uid), orderBy('order', 'asc'));
     }, [firestore, user]);
     const { data: pipelineStages, isLoading: isLoadingStages } = useCollection<PipelineStage>(stagesQuery);
 

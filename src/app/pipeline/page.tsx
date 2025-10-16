@@ -6,7 +6,7 @@ import { useState, useMemo, useEffect } from 'react';
 import type { Lead, Conversation, PipelineStage } from '@/lib/types';
 import NewLeadDialog from '@/components/app/new-lead-dialog';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, updateDoc, doc, addDoc, orderBy } from 'firebase/firestore';
+import { collection, query, updateDoc, doc, addDoc, orderBy, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/auth-context';
@@ -64,7 +64,7 @@ export default function PipelinePage() {
 
   const stagesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return query(collection(firestore, `users/${user.uid}/pipelineStages`), orderBy('order', 'asc'));
+    return query(collection(firestore, 'pipelineStages'), where('userId', '==', user.uid), orderBy('order', 'asc'));
   }, [firestore, user]);
   const { data: stages, isLoading: isLoadingStages } = useCollection<PipelineStage>(stagesQuery);
 

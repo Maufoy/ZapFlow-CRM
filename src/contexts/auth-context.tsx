@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import { Auth, onAuthStateChanged, User, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { useFirebase, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { doc, setDoc, writeBatch, collection } from 'firebase/firestore';
+import { doc, setDoc, writeBatch, collection, addDoc } from 'firebase/firestore';
 
 interface AuthContextType {
   user: User | null;
@@ -91,28 +91,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       const defaultStages = [
-          { name: 'Novo', order: 0 },
-          { name: 'Qualificação', order: 1 },
-          { name: 'Negociação', order: 2 },
-          { name: 'Ganho', order: 3 },
-          { name: 'Perdido', order: 4 }
+          { name: 'Novo', order: 0, userId: user.uid },
+          { name: 'Qualificação', order: 1, userId: user.uid },
+          { name: 'Negociação', order: 2, userId: user.uid },
+          { name: 'Ganho', order: 3, userId: user.uid },
+          { name: 'Perdido', order: 4, userId: user.uid }
       ];
       
-      const stagesRef = collection(firestore, 'users', user.uid, 'pipelineStages');
+      const stagesRef = collection(firestore, 'pipelineStages');
       defaultStages.forEach(stage => {
           const stageDoc = doc(stagesRef);
           batch.set(stageDoc, stage);
       });
 
       const defaultTemplates = [
-        { title: 'Saudação Inicial', body: 'Olá! Obrigado por entrar em contato com a nossa empresa. Como posso te ajudar hoje?', category: 'Boas-vindas' },
-        { title: 'Follow-up (Pós-Contato)', body: 'Olá, [Nome do Cliente]! Passando para saber se você teve um momento para pensar sobre a nossa conversa. Há algo mais em que eu possa ajudar?', category: 'Follow-up' },
-        { title: 'Apresentação de Produto/Serviço', body: 'Conforme conversamos, aqui estão mais detalhes sobre nosso [Produto/Serviço]. Ele pode te ajudar a [Benefício Principal]. Gostaria de agendar uma breve demonstração?', category: 'Apresentação' },
-        { title: 'Confirmação de Agendamento', body: 'Olá! Este é um lembrete amigável da sua reunião conosco amanhã, dia [Data], às [Hora]. Estamos ansiosos para falar com você!', category: 'Agendamento' },
-        { title: 'Agradecimento', body: 'Muito obrigado pelo seu tempo e interesse. Se tiver mais alguma dúvida, estou à sua disposição.', category: 'Encerramento' },
+        { title: 'Saudação Inicial', body: 'Olá! Obrigado por entrar em contato com a nossa empresa. Como posso te ajudar hoje?', category: 'Boas-vindas', userId: user.uid },
+        { title: 'Follow-up (Pós-Contato)', body: 'Olá, [Nome do Cliente]! Passando para saber se você teve um momento para pensar sobre a nossa conversa. Há algo mais em que eu possa ajudar?', category: 'Follow-up', userId: user.uid },
+        { title: 'Apresentação de Produto/Serviço', body: 'Conforme conversamos, aqui estão mais detalhes sobre nosso [Produto/Serviço]. Ele pode te ajudar a [Benefício Principal]. Gostaria de agendar uma breve demonstração?', category: 'Apresentação', userId: user.uid },
+        { title: 'Confirmação de Agendamento', body: 'Olá! Este é um lembrete amigável da sua reunião conosco amanhã, dia [Data], às [Hora]. Estamos ansiosos para falar com você!', category: 'Agendamento', userId: user.uid },
+        { title: 'Agradecimento', body: 'Muito obrigado pelo seu tempo e interesse. Se tiver mais alguma dúvida, estou à sua disposição.', category: 'Encerramento', userId: user.uid },
       ];
 
-      const templatesRef = collection(firestore, 'users', user.uid, 'templates');
+      const templatesRef = collection(firestore, 'templates');
       defaultTemplates.forEach(template => {
           const templateDoc = doc(templatesRef);
           batch.set(templateDoc, template);

@@ -7,10 +7,11 @@ import {
 } from '@/components/ui/popover';
 import { BookText, Loader2 } from 'lucide-react';
 import type { Template } from '@/lib/types';
-import { useUser } from '@/firebase';
-import { useMemo, useState, useEffect, useCallback } from 'react';
-import { getTemplates } from '@/app/configuracoes/templates/actions';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useMemo, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { collection, query, where, orderBy } from 'firebase/firestore';
+
 
 interface TemplatePickerProps {
     onSelectTemplate: (body: string) => void;
@@ -18,29 +19,23 @@ interface TemplatePickerProps {
 
 export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps) {
   const { user } = useUser();
+  const firestore = useFirestore();
   const { toast } = useToast();
-  const [templates, setTemplates] = useState<Template[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
+  
+  const templatesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title'));
+  }, [firestore, user]);
 
-  const fetchTemplates = useCallback(async () => {
-    if (!user) return;
-    setIsLoading(true);
-    const result = await getTemplates({ userId: user.uid });
-    if (result.success && result.templates) {
-        setTemplates(result.templates);
-    } else {
-        toast({ variant: 'destructive', title: 'Erro ao carregar templates', description: result.error });
-    }
-    setIsLoading(false);
-  }, [user, toast]);
+  const { data: templates, isLoading, error } = useCollection<Template>(templatesQuery);
 
   useEffect(() => {
-    // Fetch templates only when the popover is opened to save resources
-    if (isOpen && user) {
-      fetchTemplates();
+    if (error) {
+        toast({ variant: 'destructive', title: 'Erro ao carregar templates', description: error.message });
     }
-  }, [isOpen, user, fetchTemplates]);
+  }, [error, toast]);
+
 
   const groupedTemplates = useMemo(() => {
       if (!templates) return {};
@@ -101,5 +96,3 @@ export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps
     </Popover>
   );
 }
-
-    

@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuCheckboxItem } from '@/components/ui/dropdown-menu';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { BrazilFlagIcon } from '../icons';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, where } from 'firebase/firestore';
 import { users } from '@/lib/mock-data';
 import TagBadge from './tag-badge';
 import { Plus } from 'lucide-react';
@@ -41,7 +41,7 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
   
   const stagesQuery = useMemoFirebase(() => {
     if (!firestore || !authUser) return null;
-    return query(collection(firestore, `users/${authUser.uid}/pipelineStages`), orderBy('order', 'asc'));
+    return query(collection(firestore, 'pipelineStages'), where('userId', '==', authUser.uid), orderBy('order', 'asc'));
   }, [firestore, authUser]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
 
@@ -120,6 +120,8 @@ export default function NewLeadDialog({ isOpen, onOpenChange, onAddLead }: NewLe
       stage: stageName,
       owner,
       origin: 'Manual',
+      // @ts-ignore
+      userId: authUser.uid,
     };
 
     onAddLead(newConversationData);

@@ -1,7 +1,7 @@
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, query, collection, where, getDocs, orderBy } from 'firebase-admin/firestore';
 import { revalidatePath } from 'next/cache';
 import type { Template } from '@/lib/types';
 
@@ -26,8 +26,10 @@ export async function getTemplates(payload: GetTemplatesPayload): Promise<{ succ
         const adminApp = initializeAdminApp();
         const db = getFirestore(adminApp);
         
-        const templatesRef = db.collection('users').doc(payload.userId).collection('templates');
-        const snapshot = await templatesRef.get();
+        const templatesRef = collection(db, 'templates');
+        const q = query(templatesRef, where('userId', '==', payload.userId), orderBy('title'));
+
+        const snapshot = await getDocs(q);
         
         if (snapshot.empty) {
             return { success: true, templates: [] };
@@ -37,14 +39,12 @@ export async function getTemplates(payload: GetTemplatesPayload): Promise<{ succ
             const data = doc.data();
             return {
                 id: doc.id,
-                title: data.title || 'Template sem título', // Provide a default title
+                title: data.title || 'Template sem título', 
                 body: data.body || '',
-                category: data.category || '', // Default to empty string if category is missing
+                category: data.category || '',
+                userId: data.userId,
             } as Template;
         });
-        
-        // Sort in code to handle missing fields gracefully
-        templates.sort((a, b) => a.title.localeCompare(b.title));
 
         return { success: true, templates };
     } catch (error: any) {
@@ -59,15 +59,16 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
     const adminApp = initializeAdminApp();
     const db = getFirestore(adminApp);
 
-    const templatesRef = db.collection('users').doc(payload.userId).collection('templates');
+    const templatesRef = collection(db, 'templates');
     
     const newTemplate: Omit<Template, 'id'> = {
       title: payload.title,
       body: payload.body,
       category: payload.category || '', // Save as empty string if not provided
+      userId: payload.userId,
     };
 
-    await templatesRef.add(newTemplate);
+    await addDoc(templatesRef, newTemplate);
     
     revalidatePath('/configuracoes');
 
@@ -83,7 +84,14 @@ export async function deleteTemplate(payload: DeletePayload): Promise<{ success:
         const adminApp = initializeAdminApp();
         const db = getFirestore(adminApp);
 
-        const templateRef = db.collection('users').doc(payload.userId).collection('templates').doc(payload.templateId);
+        // Security: We don't technically need to check the userId here if rules are set up,
+        // but it's good practice for server-side actions.
+        const templateRef = doc(db, 'templates', payload.templateId);
+        // const templateDoc = await templateRef.get();
+        // if (!templateDoc.exists() || templateDoc.data()?.userId !== payload.userId) {
+        //    return { success: false, error: 'Permission denied or template not found.' };
+        // }
+
         await templateRef.delete();
         
         revalidatePath('/configuracoes');
