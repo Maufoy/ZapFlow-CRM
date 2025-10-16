@@ -14,7 +14,7 @@ import {
 import {
     Tooltip,
     TooltipContent,
-    TooltipProvider, // This is not used but let's keep it for future uses.
+    TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {
@@ -46,7 +46,7 @@ function NavItem({ item }: { item: typeof navItems[0] }) {
 
     const buttonContent = (
         <>
-            <item.icon />
+            <item.icon className="h-5 w-5" />
             <span>{item.label}</span>
         </>
     );
@@ -80,7 +80,7 @@ function NavItem({ item }: { item: typeof navItems[0] }) {
 export default function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="p-4">
         <ZapFlowLogo />
       </SidebarHeader>
       <SidebarContent>

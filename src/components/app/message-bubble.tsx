@@ -30,11 +30,11 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
     <div className={cn('flex items-end gap-2', isOut ? 'justify-end' : 'justify-start')}>
       <div
         className={cn(
-          'max-w-md rounded-lg px-3 py-2',
-          isOut ? 'bg-primary/90 text-primary-foreground rounded-br-none' : 'bg-card rounded-bl-none border'
+          'max-w-xl rounded-lg px-4 py-2 shadow-md',
+          isOut ? 'bg-primary text-primary-foreground' : 'bg-card'
         )}
       >
-        <p className="text-sm">{message.text}</p>
+        <p className="text-sm whitespace-pre-wrap">{message.text}</p>
         <div className="flex items-center justify-end gap-1 mt-1">
           <span className={cn('text-xs', isOut ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
             {format(messageDate, 'HH:mm')}

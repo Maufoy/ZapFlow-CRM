@@ -3,14 +3,13 @@ import {
   ArrowLeft,
   Phone,
   MoreVertical,
-  ChevronsRight,
+  PanelRightOpen,
   MessageSquare,
   Trash2,
   Archive,
   MailWarning,
-  PanelRightOpen,
 } from 'lucide-react';
-import type { Conversation, Message, WhatsappInstance, User, PipelineStage } from '@/lib/types';
+import type { Conversation, Message, WhatsappInstance, User, PipelineStage, Tag } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import TagBadge from './tag-badge';
 import {
@@ -25,15 +24,17 @@ import Composer from './composer';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit } from 'firebase/firestore';
+import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
@@ -78,6 +79,13 @@ export default function ChatWindow({
     return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
   }, [firestore]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
+  
+  const allTagsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
+  }, [firestore]);
+  const { data: allTags } = useCollection<Tag>(allTagsQuery);
+
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -127,12 +135,7 @@ export default function ChatWindow({
         text: text,
       });
 
-      if (result.success) {
-        toast({
-            title: "Mensagem enviada",
-            description: "Sua mensagem foi enviada para o WhatsApp.",
-        });
-      } else {
+      if (!result.success) {
          throw new Error(result.error || "Erro desconhecido ao enviar para o WhatsApp");
       }
 
@@ -195,10 +198,9 @@ export default function ChatWindow({
         setIsDeleteDialogOpen(false);
     }
 
-
   if (!conversation) {
     return (
-      <div className="hidden md:flex flex-1 flex-col items-center justify-center text-center text-muted-foreground">
+      <div className="hidden md:flex flex-1 flex-col items-center justify-center text-center text-muted-foreground bg-background">
         <MessageSquare className="h-12 w-12 mb-4" />
         <h2 className="text-xl font-semibold">Selecione uma conversa</h2>
         <p className="max-w-xs mt-1">Escolha uma conversa da lista à esquerda para começar a conversar.</p>
@@ -208,7 +210,7 @@ export default function ChatWindow({
 
   return (
     <div className="flex flex-col h-full bg-background">
-      <div className="flex items-center p-3 border-b">
+      <div className="flex items-center p-3 border-b bg-card">
         <Button variant="ghost" size="icon" className="md:hidden mr-2" onClick={onBack}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -270,10 +272,10 @@ export default function ChatWindow({
         </div>
       </div>
       
-      <div className="p-3 border-b flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+      <div className="p-3 border-b flex flex-wrap items-center gap-x-4 gap-y-2 text-sm bg-card">
         <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Etapa:</span>
-            <Select defaultValue={conversation.stage} onValueChange={handleUpdateStage}>
+            <Select value={conversation.stage} onValueChange={handleUpdateStage}>
                 <SelectTrigger className="h-7 text-xs w-[120px] bg-secondary border-none">
                     <SelectValue />
                 </SelectTrigger>
@@ -284,7 +286,7 @@ export default function ChatWindow({
         </div>
         <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Responsável:</span>
-             <Select defaultValue={conversation.owner.id} onValueChange={handleUpdateOwner}>
+             <Select value={conversation.owner.id} onValueChange={handleUpdateOwner}>
                 <SelectTrigger className="h-7 text-xs w-[120px] bg-secondary border-none">
                     <SelectValue />
                 </SelectTrigger>

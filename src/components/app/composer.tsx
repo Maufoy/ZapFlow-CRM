@@ -37,7 +37,7 @@ export default function Composer({ onSendMessage }: ComposerProps) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Digite sua mensagem..."
-          className="pr-24 min-h-[60px]"
+          className="pr-24 min-h-[60px] bg-secondary border-none"
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();

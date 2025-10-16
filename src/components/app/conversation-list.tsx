@@ -42,7 +42,7 @@ function ConversationListItem({ conversation, onSelectConversation, isSelected }
         <button
             onClick={() => onSelectConversation(conversation)}
             className={cn(
-                'flex p-4 border-b text-left hover:bg-accent/50 focus:outline-none focus:bg-accent',
+                'flex p-4 text-left hover:bg-accent focus:outline-none focus:bg-accent rounded-lg',
                 isSelected && 'bg-accent'
             )}
         >
@@ -70,13 +70,6 @@ function ConversationListItem({ conversation, onSelectConversation, isSelected }
                         <SlaBadge status={conversation.slaStatus} />
                     </div>
                 </div>
-                {conversation.tags && conversation.tags.length > 0 && (
-                    <div className="flex gap-1 mt-1 flex-wrap">
-                        {conversation.tags.slice(0, 2).map(tag => (
-                            <TagBadge key={tag.id} tag={tag} />
-                        ))}
-                    </div>
-                )}
             </div>
         </button>
     );
@@ -89,28 +82,17 @@ export default function ConversationList({
   onSelectConversation,
 }: ConversationListProps) {
   return (
-    <div className="flex flex-col h-full bg-card">
-      <div className="p-4 space-y-4 border-b">
+    <div className="flex flex-col h-full bg-card p-4">
+      <div className="pb-4 space-y-4">
+        <h2 className="text-xl font-bold">Todos os contatos</h2>
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Buscar..." className="pl-8" />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {filters.map((filter) => (
-            <Button
-              key={filter.value}
-              variant={filter.value === 'all' ? 'secondary' : 'ghost'}
-              size="sm"
-              className="text-xs h-7"
-            >
-              {filter.label}
-            </Button>
-          ))}
+          <Input placeholder="Buscar..." className="pl-8 bg-secondary border-none" />
         </div>
       </div>
-      <ScrollArea className="flex-1">
+      <ScrollArea className="flex-1 -mx-4">
         {conversations.length > 0 ? (
-            <div className="flex flex-col">
+            <div className="flex flex-col gap-1 px-4">
             {conversations.map((conv) => (
                 <ConversationListItem
                   key={conv.id}

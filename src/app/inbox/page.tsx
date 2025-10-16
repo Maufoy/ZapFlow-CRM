@@ -18,12 +18,12 @@ import { useRouter } from 'next/navigation';
 function InboxSkeleton() {
   return (
     <div className="h-[calc(100vh-theme(spacing.24))] md:h-[calc(100vh-theme(spacing.28))] flex -m-4 md:-m-6 lg:-m-8">
-      <div className="w-full md:w-1/3 lg:w-1/4 border-r border-border flex flex-col p-4 gap-2">
+      <div className="w-full md:w-1/3 lg:w-1/4 border-r border-border flex flex-col p-4 gap-2 bg-card">
+        <Skeleton className="h-8 w-1/2" />
         <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-7 w-20" />
         <div className="mt-2 space-y-2">
           {[...Array(8)].map((_, i) => (
-            <div key={i} className="flex items-center gap-4">
+            <div key={i} className="flex items-center gap-4 p-2">
               <Skeleton className="h-10 w-10 rounded-full" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-4 w-3/4" />
@@ -33,9 +33,8 @@ function InboxSkeleton() {
           ))}
         </div>
       </div>
-      <div className="hidden md:flex w-2/3 lg:w-3/4 flex-col items-center justify-center">
-        <Skeleton className="h-24 w-24 rounded-full" />
-        <Skeleton className="h-6 w-48 mt-4" />
+      <div className="hidden md:flex w-2/3 lg:w-3/4 flex-col items-center justify-center bg-background">
+        <MessageSquare className="h-16 w-16 text-muted-foreground/20" />
       </div>
     </div>
   );
@@ -117,8 +116,9 @@ export default function InboxPage() {
   return (
     <AppLayout>
       <div className="h-[calc(100vh-theme(spacing.24))] md:h-[calc(100vh-theme(spacing.28))] flex -m-4 md:-m-6 lg:-m-8">
-        <div className={cn("w-full md:w-1/3 lg:w-1/4 border-r border-border flex flex-col", {
+        <div className={cn("w-full md:w-[380px] border-r border-border flex-col", {
           "hidden md:flex": selectedConversation,
+          "flex": !selectedConversation
         })}>
           <ConversationList
             conversations={conversations || []}
@@ -126,7 +126,7 @@ export default function InboxPage() {
             onSelectConversation={handleSelectConversation}
           />
         </div>
-        <div className={cn("w-full md:w-2/3 lg:w-3/4 flex flex-col", {
+        <div className={cn("w-full flex-1 flex-col", {
           "flex": selectedConversation,
           "hidden md:flex": !selectedConversation,
         })}>
@@ -139,7 +139,7 @@ export default function InboxPage() {
               onOpenLeadDetails={() => setIsDrawerOpen(true)}
             />
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground p-4">
+            <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground p-4 bg-background">
               {conversationsError && (
                   <div className="text-destructive">
                       <p>Ocorreu um erro ao carregar as conversas.</p>
