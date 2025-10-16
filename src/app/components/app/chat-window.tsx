@@ -333,18 +333,16 @@ export default function ChatWindow({
                 <DropdownMenuContent align="start">
                     <DropdownMenuLabel>Aplicar tags</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    {allTags?.map(tag => {
-                        return (
-                            <DropdownMenuCheckboxItem
-                                key={tag.id}
-                                checked={conversationTagIds.has(tag.id)}
-                                onCheckedChange={() => handleTagToggle(tag)}
-                                onSelect={(e) => e.preventDefault()}
-                            >
-                                {tag.name}
-                            </DropdownMenuCheckboxItem>
-                        );
-                    })}
+                    {allTags?.map(tag => (
+                        <DropdownMenuCheckboxItem
+                            key={tag.id}
+                            checked={conversationTagIds.has(tag.id)}
+                            onCheckedChange={() => handleTagToggle(tag)}
+                            onSelect={(e) => e.preventDefault()}
+                        >
+                            {tag.name}
+                        </DropdownMenuCheckboxItem>
+                    ))}
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
