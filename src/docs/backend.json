@@ -352,5 +352,3 @@
     "reasoning": "The Firestore structure has been updated. 'Template' is now a subcollection of 'users' to enforce ownership and resolve security rule permission errors. 'Contact' and 'Owner' remain embedded objects within 'Conversation' to simplify queries. The 'leads' collection is deprecated as leads are derived from conversations. 'pipelineStages' and 'tags' remain as global collections for now."
   }
 }
-
-    
