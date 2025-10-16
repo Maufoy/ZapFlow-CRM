@@ -37,7 +37,7 @@ export default function Composer({ onSendMessage }: ComposerProps) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Digite sua mensagem..."
-          className="pr-24 min-h-[60px] bg-secondary border-none"
+          className="pr-4 min-h-[60px] bg-secondary border-none"
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
@@ -45,11 +45,6 @@ export default function Composer({ onSendMessage }: ComposerProps) {
             }
           }}
         />
-        <div className="absolute bottom-2 right-2 flex items-center gap-1">
-          <Button variant="ghost" size="icon" onClick={handleSend}>
-            <Send className="h-5 w-5 text-primary" />
-          </Button>
-        </div>
       </div>
       <div className="flex items-center justify-between mt-2">
         <div className="flex items-center gap-1">
@@ -63,6 +58,7 @@ export default function Composer({ onSendMessage }: ComposerProps) {
         </div>
         <div className="flex items-center gap-2">
             <Button variant="secondary">Marcar como resolvido</Button>
+            <Button onClick={handleSend}><Send className="h-4 w-4 mr-2" />Enviar</Button>
         </div>
       </div>
     </div>
