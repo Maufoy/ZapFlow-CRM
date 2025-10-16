@@ -8,9 +8,8 @@ import {
   Trash2,
   Archive,
   MailWarning,
-  Plus,
 } from 'lucide-react';
-import type { Conversation, Message, WhatsappInstance, User, PipelineStage, Tag } from '@/lib/types';
+import type { Conversation, Message, WhatsappInstance, User, PipelineStage } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import TagBadge from './tag-badge';
 import {
@@ -27,7 +26,7 @@ import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -127,7 +126,12 @@ export default function ChatWindow({
         text: text,
       });
 
-      if (!result.success) {
+      if (result.success) {
+        // toast({
+        //     title: "Mensagem enviada",
+        //     description: "Sua mensagem foi enviada para o WhatsApp.",
+        // });
+      } else {
          throw new Error(result.error || "Erro desconhecido ao enviar para o WhatsApp");
       }
 
@@ -164,7 +168,7 @@ export default function ChatWindow({
             toast({ variant: 'destructive', title: "Erro ao atualizar", description: "Não foi possível alterar o responsável." });
         }
     };
-
+    
     const handleDeleteConversation = async () => {
         if (!firestore) return;
         const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
@@ -186,7 +190,6 @@ export default function ChatWindow({
             // onBack(); // This is implicitly handled by the collection update
         } catch (error) {
             toast({ variant: 'destructive', title: "Erro ao apagar", description: "Não foi possível remover a conversa." });
-            console.error("Error deleting conversation: ", error);
         }
         setIsDeleteDialogOpen(false);
     }
