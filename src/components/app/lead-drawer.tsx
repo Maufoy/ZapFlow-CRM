@@ -27,6 +27,7 @@ import { users as mockUsers } from '@/lib/mock-data';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { ScrollArea } from '../ui/scroll-area';
 
 
 interface LeadDrawerProps {
@@ -42,6 +43,7 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
   
   const [stage, setStage] = useState(lead.stage);
   const [ownerId, setOwnerId] = useState(lead.owner.id);
+  const [value, setValue] = useState(lead.value);
   const [isSaving, setIsSaving] = useState(false);
 
   // Using mock users to avoid permission errors
@@ -50,6 +52,7 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
   useEffect(() => {
     setStage(lead.stage);
     setOwnerId(lead.owner.id);
+    setValue(lead.value);
   }, [lead]);
 
   const stagesQuery = useMemoFirebase(() => {
@@ -58,7 +61,7 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
   }, [firestore]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
   
-  const hasChanges = stage !== lead.stage || ownerId !== lead.owner.id;
+  const hasChanges = stage !== lead.stage || ownerId !== lead.owner.id || value !== lead.value;
 
   const handleSaveChanges = async () => {
     if (!user || !firestore || !hasChanges) return;
@@ -73,12 +76,9 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
         }
 
         const updatedData: Record<string, any> = {};
-        if (stage !== lead.stage) {
-            updatedData.stage = stage;
-        }
-        if (ownerId !== lead.owner.id) {
-            updatedData.owner = newOwner;
-        }
+        if (stage !== lead.stage) updatedData.stage = stage;
+        if (ownerId !== lead.owner.id) updatedData.owner = newOwner;
+        if (value !== lead.value) updatedData.value = Number(value) || 0;
 
         await updateDoc(conversationRef, updatedData);
 
@@ -116,48 +116,54 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
           </div>
         </SheetHeader>
         <Separator />
-        <Tabs defaultValue="resumo" className="flex-1 flex flex-col">
+        <Tabs defaultValue="resumo" className="flex-1 flex flex-col overflow-hidden">
           <TabsList className="mx-6 mt-4">
             <TabsTrigger value="resumo">Resumo</TabsTrigger>
             <TabsTrigger value="atividades">Atividades</TabsTrigger>
             <TabsTrigger value="timeline">Linha do Tempo</TabsTrigger>
           </TabsList>
-          <TabsContent value="resumo" className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-             <div className="space-y-2">
-                <Label htmlFor="value">Valor Estimado (R$)</Label>
-                <Input id="value" defaultValue={lead.value.toFixed(2)} readOnly />
-            </div>
-             <div className="space-y-2">
-                <Label htmlFor="owner">Responsável</Label>
-                <Select value={ownerId} onValueChange={setOwnerId}>
-                    <SelectTrigger id="owner"><SelectValue /></SelectTrigger>
-                    <SelectContent>{users?.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
-                </Select>
-            </div>
-             <div className="space-y-2">
-                <Label htmlFor="stage">Etapa</Label>
-                 <Select value={stage} onValueChange={setStage}>
-                    <SelectTrigger id="stage"><SelectValue /></SelectTrigger>
-                    <SelectContent>{pipelineStages?.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
-                </Select>
-            </div>
-            <div className="space-y-2">
-                <Label>Origem</Label>
-                <p className="text-sm text-muted-foreground p-2 bg-secondary rounded-md">{lead.origin} ({lead.utms.source}/{lead.utms.medium})</p>
-            </div>
-            <div className="space-y-2">
-                <Label>Tags</Label>
-                <div className="flex flex-wrap gap-2">
-                    {lead.tags.map(tag => <TagBadge key={tag.id} tag={tag} />)}
-                </div>
-            </div>
-          </TabsContent>
-          <TabsContent value="atividades" className="flex-1 flex items-center justify-center">
-            <p className="text-muted-foreground">Nenhuma atividade registrada.</p>
-          </TabsContent>
-          <TabsContent value="timeline" className="flex-1 flex items-center justify-center">
-             <p className="text-muted-foreground">Histórico de status em breve.</p>
-          </TabsContent>
+          <div className="flex-1 overflow-y-auto">
+            <TabsContent value="resumo" asChild>
+                <ScrollArea className="h-full">
+                    <div className="px-6 py-4 space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="value">Valor Estimado (R$)</Label>
+                            <Input id="value" type="number" value={value} onChange={(e) => setValue(Number(e.target.value))} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="owner">Responsável</Label>
+                            <Select value={ownerId} onValueChange={setOwnerId}>
+                                <SelectTrigger id="owner"><SelectValue /></SelectTrigger>
+                                <SelectContent>{users?.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="stage">Etapa</Label>
+                            <Select value={stage} onValueChange={setStage}>
+                                <SelectTrigger id="stage"><SelectValue /></SelectTrigger>
+                                <SelectContent>{pipelineStages?.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Origem</Label>
+                            <p className="text-sm text-muted-foreground p-2 bg-secondary rounded-md">{lead.origin} ({lead.utms.source}/{lead.utms.medium})</p>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Tags</Label>
+                            <div className="flex flex-wrap gap-2">
+                                {lead.tags.map(tag => <TagBadge key={tag.id} tag={tag} />)}
+                            </div>
+                        </div>
+                    </div>
+                </ScrollArea>
+            </TabsContent>
+            <TabsContent value="atividades" className="h-full flex items-center justify-center">
+                <p className="text-muted-foreground">Nenhuma atividade registrada.</p>
+            </TabsContent>
+            <TabsContent value="timeline" className="h-full flex items-center justify-center">
+                <p className="text-muted-foreground">Histórico de status em breve.</p>
+            </TabsContent>
+          </div>
         </Tabs>
         <SheetFooter className="p-6 border-t bg-background">
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
