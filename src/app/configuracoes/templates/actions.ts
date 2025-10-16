@@ -33,7 +33,17 @@ export async function getTemplates(payload: GetTemplatesPayload): Promise<{ succ
             return { success: true, templates: [] };
         }
         
-        const templates = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Template));
+        // Ensure every template has a category property, even if it's an empty string
+        const templates = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                title: data.title,
+                body: data.body,
+                category: data.category || '', // Default to empty string if category is missing
+            } as Template;
+        });
+
         return { success: true, templates };
     } catch (error: any) {
         console.error('Error getting templates:', error);
