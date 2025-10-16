@@ -48,24 +48,24 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
       className="mb-3 bg-card hover:bg-card/90 touch-none cursor-grab active:cursor-grabbing shadow-sm border"
     >
       <CardContent className="p-3">
-        <div className="flex justify-between items-start gap-2 mb-3">
-            <div className="flex-1">
-                <div className="flex flex-wrap gap-1 mb-1">
-                    {lead.tags.slice(0, 2).map((tag: Tag) => (
-                        <TagBadge key={tag.id} tag={tag} className="text-xs px-1.5 py-0.5" />
-                    ))}
-                     {lead.origin === 'WhatsApp' && <Badge variant="secondary" className="text-xs px-1.5 py-0.5 bg-green-100 text-green-800 border-transparent">WhatsApp</Badge>}
-                </div>
-                <p className="font-semibold text-sm truncate">{lead.name}</p>
-            </div>
-            
-            <div className="flex-shrink-0 text-right">
-                <Avatar className="w-8 h-8 ml-auto rounded-md">
-                    <AvatarImage src={lead.owner.avatarUrl} />
-                    <AvatarFallback className="rounded-md">{lead.owner.name[0]}</AvatarFallback>
-                </Avatar>
-                <p className="font-semibold text-xs text-foreground mt-1">R$ {lead.value.toLocaleString('pt-BR')}</p>
-            </div>
+        <div className="grid grid-cols-4 gap-2 mb-3">
+          <div className="col-span-3">
+              <div className="flex flex-wrap gap-1 mb-1">
+                  {lead.tags.slice(0, 2).map((tag: Tag) => (
+                      <TagBadge key={tag.id} tag={tag} className="text-xs px-1.5 py-0.5" />
+                  ))}
+                   {lead.origin === 'WhatsApp' && <Badge variant="secondary" className="text-xs px-1.5 py-0.5 bg-green-100 text-green-800 border-transparent">WhatsApp</Badge>}
+              </div>
+              <p className="font-semibold text-sm truncate">{lead.name}</p>
+          </div>
+          
+          <div className="col-span-1 text-right">
+              <Avatar className="w-8 h-8 ml-auto rounded-md">
+                  <AvatarImage src={lead.owner.avatarUrl} />
+                  <AvatarFallback className="rounded-md">{lead.owner.name[0]}</AvatarFallback>
+              </Avatar>
+              <p className="font-semibold text-xs text-foreground mt-1">R$ {lead.value.toLocaleString('pt-BR')}</p>
+          </div>
         </div>
         
         <div className="flex items-center justify-between text-xs text-muted-foreground">
