@@ -3,13 +3,13 @@ import {
   ArrowLeft,
   Phone,
   MoreVertical,
-  ChevronsRight,
+  PanelRightOpen,
   MessageSquare,
   Trash2,
   Archive,
   MailWarning,
 } from 'lucide-react';
-import type { Conversation, Message, WhatsappInstance, User, PipelineStage } from '@/lib/types';
+import type { Conversation, Message, WhatsappInstance, User, PipelineStage, Tag } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import TagBadge from './tag-badge';
 import {
@@ -24,15 +24,17 @@ import Composer from './composer';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit } from 'firebase/firestore';
+import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
@@ -47,6 +49,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { sendMessage as sendApiMessage } from '@/app/api/sendMessage/actions';
 import { users as mockUsers } from '@/lib/mock-data';
+import { Plus } from 'lucide-react';
 
 
 interface ChatWindowProps {
@@ -77,6 +80,13 @@ export default function ChatWindow({
     return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
   }, [firestore]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
+  
+  const allTagsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
+  }, [firestore]);
+  const { data: allTags } = useCollection<Tag>(allTagsQuery);
+
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -189,7 +199,6 @@ export default function ChatWindow({
         setIsDeleteDialogOpen(false);
     }
 
-
   if (!conversation) {
     return (
       <div className="hidden md:flex flex-1 flex-col items-center justify-center text-center text-muted-foreground">
@@ -216,7 +225,7 @@ export default function ChatWindow({
         </div>
         <div className="flex items-center gap-1">
            <Button variant="ghost" size="icon" onClick={onOpenLeadDetails} className="hidden md:inline-flex">
-              <ChevronsRight className="h-5 w-5 text-muted-foreground" />
+              <PanelRightOpen className="h-5 w-5 text-muted-foreground" />
            </Button>
            <Button variant="ghost" size="icon">
               <Phone className="h-5 w-5 text-muted-foreground" />
