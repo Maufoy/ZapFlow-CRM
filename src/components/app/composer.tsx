@@ -32,11 +32,6 @@ export default function Composer({ onSendMessage }: ComposerProps) {
 
   return (
     <div className="border-t p-4 bg-card">
-      <div className="mb-2 flex flex-wrap gap-2">
-        <Chip>Responder em 5 min</Chip>
-        <Chip>Agendar lembrete</Chip>
-        <Chip>Marcar pendente</Chip>
-      </div>
       <div className="relative">
         <Textarea
           value={text}
