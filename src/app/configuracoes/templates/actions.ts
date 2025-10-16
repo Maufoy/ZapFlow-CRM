@@ -26,28 +26,31 @@ export async function getTemplates(payload: GetTemplatesPayload): Promise<{ succ
         const adminApp = initializeAdminApp();
         const db = getFirestore(adminApp);
         
+        // Remove orderBy from the query to make it more robust
         const templatesRef = db.collection('users').doc(payload.userId).collection('templates');
-        const snapshot = await templatesRef.orderBy('title').get();
+        const snapshot = await templatesRef.get();
         
         if (snapshot.empty) {
             return { success: true, templates: [] };
         }
         
-        // Ensure every template has a category property, even if it's an empty string
         const templates = snapshot.docs.map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
-                title: data.title,
-                body: data.body,
+                title: data.title || 'Template sem título', // Provide a default title
+                body: data.body || '',
                 category: data.category || '', // Default to empty string if category is missing
             } as Template;
         });
+        
+        // Sort in code to handle missing fields gracefully
+        templates.sort((a, b) => a.title.localeCompare(b.title));
 
         return { success: true, templates };
     } catch (error: any) {
         console.error('Error getting templates:', error);
-        return { success: false, error: error.message || 'An unknown error occurred.' };
+        return { success: false, error: 'Failed to fetch' };
     }
 }
 
