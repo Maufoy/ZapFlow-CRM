@@ -1,6 +1,6 @@
 'use server';
 
-import { createNextApiHandler } from '@genkit-ai/next';
-import '@/ai/dev'; // Import your flows for their side effects
+import { defineFlow } from '@genkit-ai/next/server';
+import '@/ai/dev'; // Importa os fluxos para que sejam registados
 
-export const POST = createNextApiHandler();
+export const POST = defineFlow();
