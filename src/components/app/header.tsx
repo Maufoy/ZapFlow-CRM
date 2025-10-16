@@ -1,3 +1,4 @@
+'use client';
 import {
   Avatar,
   AvatarFallback,
@@ -12,39 +13,87 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import { SidebarTrigger } from '@/components/ui/sidebar';
-import { Moon, Search, Bell } from 'lucide-react';
 import { COMPANY } from '@/lib/company';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { ZapFlowLogo } from '../icons';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import {
+  LayoutDashboard,
+  Inbox,
+  Users,
+  Trello,
+  BarChart2,
+  Settings,
+  MoreHorizontal
+} from 'lucide-react';
+
 
 interface AppHeaderProps {
   unreadCount: number;
 }
 
+const navItems = [
+  { href: '/', label: 'Dashboard' },
+  { href: '/inbox', label: 'Inbox' },
+  { href: '/leads', label: 'Leads' },
+  { href: '/pipeline', label: 'Pipeline' },
+  { href: '/relatorios', label: 'Relatórios' },
+  { href: '/configuracoes', label: 'Configurações' },
+];
+
+
+function NavItem({ item, unreadCount }: { item: typeof navItems[0], unreadCount: number }) {
+    const pathname = usePathname();
+    const isActive = pathname === item.href;
+
+    return (
+        <Link href={item.href} passHref>
+            <Button variant="ghost" className={cn(
+              "text-sm font-medium h-auto py-2 px-3",
+              isActive ? "text-primary" : "text-muted-foreground",
+              "hover:bg-accent hover:text-accent-foreground"
+            )}>
+                {item.label}
+                {item.href === '/inbox' && unreadCount > 0 && (
+                    <Badge variant="destructive" className="ml-2 h-5 w-5 flex items-center justify-center p-0 rounded-full">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                    </Badge>
+                )}
+            </Button>
+        </Link>
+    );
+}
+
 export default function AppHeader({ unreadCount }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-card px-4 sm:px-6">
-      <SidebarTrigger className="md:hidden" />
+    <header className="sticky top-0 z-10 flex h-16 items-center gap-6 border-b bg-card px-4 sm:px-6">
+      <Link href="/">
+        <ZapFlowLogo />
+      </Link>
       
+      <nav className="hidden md:flex items-center gap-1">
+        {navItems.map((item) => (
+            <NavItem key={item.href} item={item} unreadCount={unreadCount} />
+        ))}
+         <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="text-sm font-medium h-auto py-2 px-3 text-muted-foreground hover:bg-accent hover:text-accent-foreground">
+                <MoreHorizontal className="h-5 w-5" />
+                <span className="sr-only">Mais</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem>Ajuda</DropdownMenuItem>
+            <DropdownMenuItem>Documentação</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </nav>
+
       <div className="flex-1" />
 
       <div className="flex items-center gap-4">
-        
-        {unreadCount > 0 && (
-          <Link href="/inbox" passHref>
-             <Button variant="ghost" size="icon" className="h-8 w-8 relative">
-              <Bell className="h-5 w-5" />
-              <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-              <span className="sr-only">Ver notificações</span>
-            </Button>
-          </Link>
-        )}
-
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">

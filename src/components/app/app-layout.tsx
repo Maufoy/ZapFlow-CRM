@@ -1,8 +1,6 @@
 'use client';
 import { type ReactNode, useMemo } from 'react';
-import AppSidebar from './sidebar';
 import AppHeader from './header';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query } from 'firebase/firestore';
 import type { Conversation } from '@/lib/types';
@@ -24,16 +22,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }, [conversations]);
 
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <div className="flex flex-col h-screen">
-          <AppHeader unreadCount={totalUnreadCount} />
-          <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 bg-background">
-            {children}
-          </main>
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+      <div className="flex flex-col h-screen">
+        <AppHeader unreadCount={totalUnreadCount} />
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 bg-background">
+          {children}
+        </main>
+      </div>
   );
 }
