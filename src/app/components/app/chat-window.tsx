@@ -174,22 +174,21 @@ export default function ChatWindow({
         }
     };
 
-    const handleTagToggle = async (tag: Tag) => {
-        if (!firestore) return;
-        const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
-        
-        const isApplied = conversation.tags.some(t => t.id === tag.id);
-        const updateOperation = isApplied ? arrayRemove(tag) : arrayUnion(tag);
-        
-        try {
-            await updateDoc(conversationRef, { tags: updateOperation });
-             toast({
-                title: `Tag ${isApplied ? 'removida' : 'adicionada'}`,
-                description: `A tag "${tag.name}" foi ${isApplied ? 'removida da' : 'adicionada à'} conversa.`
-            });
-        } catch (error) {
-             toast({ variant: 'destructive', title: "Erro ao atualizar tags", description: "Não foi possível modificar as tags da conversa." });
-        }
+    const handleTagToggle = async (tag: Tag, checked: boolean) => {
+      if (!firestore) return;
+      const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
+      
+      const updateOperation = checked ? arrayUnion(tag) : arrayRemove(tag);
+      
+      try {
+          await updateDoc(conversationRef, { tags: updateOperation });
+           toast({
+              title: `Tag ${checked ? 'adicionada' : 'removida'}`,
+              description: `A tag "${tag.name}" foi ${checked ? 'adicionada à' : 'removida da'} conversa.`
+          });
+      } catch (error) {
+           toast({ variant: 'destructive', title: "Erro ao atualizar tags", description: "Não foi possível modificar as tags da conversa." });
+      }
     };
     
     const handleDeleteConversation = async () => {
@@ -336,7 +335,7 @@ export default function ChatWindow({
                         <DropdownMenuCheckboxItem
                             key={tag.id}
                             checked={conversationTagIds.has(tag.id)}
-                            onCheckedChange={() => handleTagToggle(tag)}
+                            onCheckedChange={(checked) => handleTagToggle(tag, checked)}
                             onSelect={(e) => e.preventDefault()}
                         >
                             {tag.name}
@@ -366,5 +365,3 @@ export default function ChatWindow({
     </div>
   );
 }
-
-    
