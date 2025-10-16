@@ -9,6 +9,9 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { MessageSquare, Phone, MoreHorizontal, Clock } from 'lucide-react';
 import TagBadge from './tag-badge';
+import { Badge } from '../ui/badge';
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 interface KanbanBoardProps {
   stages: string[];
@@ -47,25 +50,34 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
       <CardContent className="p-3">
         <div className="flex items-start justify-between mb-2">
             <div className="flex-1 pr-2">
-                <p className="font-semibold text-sm truncate">{lead.name}</p>
-                <div className="flex flex-wrap gap-1 mt-1">
-                    {lead.tags.slice(0, 2).map((tag: Tag) => (
+                 <div className="flex flex-wrap gap-1 mb-1">
+                    {lead.tags.slice(0, 3).map((tag: Tag) => (
                         <TagBadge key={tag.id} tag={tag} className="text-xs px-1.5 py-0.5" />
                     ))}
                 </div>
+                <p className="font-semibold text-sm truncate">{lead.name}</p>
             </div>
-            <Avatar className="w-8 h-8">
-                <AvatarImage src={lead.owner.avatarUrl} />
-                <AvatarFallback>{lead.name[0]}</AvatarFallback>
-            </Avatar>
+            <div className="text-right">
+                <Avatar className="w-8 h-8 ml-auto">
+                    <AvatarImage src={lead.owner.avatarUrl} />
+                    <AvatarFallback>{lead.name[0]}</AvatarFallback>
+                </Avatar>
+                <p className="font-semibold text-xs text-foreground mt-1">R$ {lead.value.toLocaleString('pt-BR')}</p>
+            </div>
         </div>
         
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <p className="font-semibold text-sm text-foreground">R$ {lead.value.toLocaleString('pt-BR')}</p>
-             <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between text-xs text-muted-foreground mt-3">
+             <div className="flex items-center gap-3">
+                 <Avatar className="w-6 h-6">
+                    <AvatarImage src={`https://picsum.photos/seed/${lead.id}/24/24`} />
+                    <AvatarFallback>{lead.name[0]}</AvatarFallback>
+                </Avatar>
+                <Phone className="h-4 w-4" />
                 <LeadOriginIcon origin={lead.origin} />
-                <Phone className="h-3 w-3" />
-                <MoreHorizontal className="h-4 w-4" />
+             </div>
+             <div className="flex items-center gap-2">
+                <Clock className="h-3 w-3" />
+                <span>{formatDistanceToNow(new Date(lead.lastContactISO), { locale: ptBR, addSuffix: true })}</span>
              </div>
         </div>
       </CardContent>
@@ -87,18 +99,19 @@ function KanbanColumn({
   const { setNodeRef, isOver } = useDroppable({ id: stage });
 
   return (
-    <div className={cn("w-72 flex-shrink-0")}>
-      <div className="flex items-center justify-between px-2 pb-3">
+    <div className={cn("w-72 flex-shrink-0 bg-primary/5 rounded-lg")}>
+      <div className="flex items-start justify-between p-4">
         <div>
-            <h2 className="font-semibold text-sm inline-flex items-center">{stage} <span className="text-muted-foreground font-normal ml-2">{leads.length}</span></h2>
-            <p className="text-xs text-muted-foreground">R$ {totalValue.toLocaleString('pt-BR')}</p>
+            <h2 className="font-semibold text-base">{stage}</h2>
+            <p className="text-sm font-medium text-muted-foreground">R$ {totalValue.toLocaleString('pt-BR')}</p>
         </div>
+        <Badge variant="secondary" className="font-semibold">{leads.length}</Badge>
       </div>
       <div 
         ref={setNodeRef} 
         className={cn(
-          "flex-1 rounded-lg p-1 transition-colors min-h-[300px]", 
-          isOver ? 'bg-primary/10' : 'bg-muted/50'
+          "flex-1 rounded-b-lg p-2 transition-colors h-full", 
+          isOver ? 'bg-primary/10' : ''
         )}
        >
         {leads.map((lead) => (
