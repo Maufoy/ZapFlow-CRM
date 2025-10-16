@@ -33,7 +33,6 @@ import { users as mockUsers } from '@/lib/mock-data';
 import { createWhatsappInstance } from './actions';
 import { createTemplate } from './templates/actions';
 import { Textarea } from '@/components/ui/textarea';
-import { TemplatesList } from './templates/templates-list';
 
 
 function GeneralTab() {
@@ -185,7 +184,6 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
     const [category, setCategory] = useState('');
-    const router = useRouter();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -225,70 +223,6 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
         </form>
     );
 }
-
-function TemplatesTab({ userId }: { userId: string }) {
-    const { toast } = useToast();
-    const { user } = useUser();
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [isSaving, setIsSaving] = useState(false);
-    
-    const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
-        if (!user) {
-            toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado.' });
-            return;
-        }
-        setIsSaving(true);
-        try {
-            const result = await createTemplate({ ...payload, userId: user.uid });
-            if (result.success) {
-                toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
-                setIsDialogOpen(false);
-            } else {
-                // Use a more specific error message if available
-                const description = result.error || 'Ocorreu um erro ao criar o template. Verifique os dados e tente novamente.';
-                toast({ variant: 'destructive', title: "Erro ao criar", description });
-            }
-        } catch(e: any) {
-             toast({ variant: 'destructive', title: "Erro ao criar", description: e.message });
-        } finally {
-            setIsSaving(false);
-        }
-    };
-    
-    return (
-        <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                    <CardTitle>Templates de Mensagem</CardTitle>
-                    <CardDescription>Crie e gerencie suas mensagens rápidas para agilizar o atendimento.</CardDescription>
-                </div>
-                 <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                    <DialogTrigger asChild>
-                        <Button>Novo Template</Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[625px]">
-                        <DialogHeader>
-                            <DialogTitle>Novo Template</DialogTitle>
-                            <DialogDescription>
-                                Crie uma nova mensagem rápida para reutilizar nas suas conversas.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <TemplateForm onSave={handleCreateTemplate} isSaving={isSaving} />
-                    </DialogContent>
-                </Dialog>
-            </CardHeader>
-            <CardContent>
-                <Suspense fallback={<div className="flex justify-center items-center h-40">
-                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>}>
-                  {/* @ts-ignore */}
-                  <TemplatesList userId={userId} />
-                </Suspense>
-            </CardContent>
-        </Card>
-    );
-}
-
 
 function SortableStageItem({ stage, onDelete }: { stage: PipelineStage, onDelete: (id: string) => void }) {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: stage.id });
@@ -926,10 +860,13 @@ function IntegrationsTab() {
   )
 }
 
-export function SettingsClientPage() {
+export function SettingsClientPage({ templatesTabContent }: { templatesTabContent: React.ReactNode }) {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
   const [isClient, setIsClient] = useState(false);
+  const { toast } = useToast();
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+  const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
@@ -941,12 +878,35 @@ export function SettingsClientPage() {
     }
   }, [user, isAuthLoading, isClient, router]);
 
+  const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
+    if (!user) {
+        toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado.' });
+        return;
+    }
+    setIsSavingTemplate(true);
+    try {
+        const result = await createTemplate({ ...payload, userId: user.uid });
+        if (result.success) {
+            toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
+            setIsTemplateDialogOpen(false);
+        } else {
+            const description = result.error || 'Ocorreu um erro ao criar o template.';
+            toast({ variant: 'destructive', title: "Erro ao criar", description });
+        }
+    } catch(e: any) {
+         toast({ variant: 'destructive', title: "Erro ao criar", description: e.message });
+    } finally {
+        setIsSavingTemplate(false);
+    }
+  };
+
+
   if (!isClient || isAuthLoading || !user) {
     return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
   }
 
   return (
-    <Tabs defaultValue="templates" className="w-full">
+    <Tabs defaultValue="general" className="w-full">
       <TabsList>
         <TabsTrigger value="general">Geral</TabsTrigger>
         <TabsTrigger value="users">Equipe</TabsTrigger>
@@ -961,7 +921,9 @@ export function SettingsClientPage() {
         <UsersTab />
       </TabsContent>
       <TabsContent value="templates" className="mt-6">
-        <TemplatesTab userId={user.uid}/>
+        <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
+            {templatesTabContent}
+        </Dialog>
       </TabsContent>
       <TabsContent value="tags" className="mt-6">
         <TagsAndStagesTab />
