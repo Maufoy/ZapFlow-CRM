@@ -47,8 +47,8 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
       onDoubleClick={() => onDoubleClick(lead)}
       className="mb-3 bg-card hover:bg-card/90 touch-none cursor-grab active:cursor-grabbing shadow-sm border"
     >
-      <CardContent className="p-3 space-y-3">
-        <div className="flex justify-between items-start">
+      <CardContent className="p-3">
+        <div className="flex justify-between items-start mb-3">
             {/* Left Block: Tags and Name */}
             <div className="flex-1 pr-2">
                 <div className="flex flex-wrap gap-1 mb-1">
