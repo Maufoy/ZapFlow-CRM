@@ -175,8 +175,8 @@ export default function ChatWindow({
     };
 
     const handleTagToggle = async (tag: Tag, checked: boolean) => {
-      if (!firestore) return;
-      const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
+      if (!firestore || !user) return;
+      const conversationRef = doc(firestore, `users/${user.uid}/conversations/${conversation.id}`);
       
       const updateOperation = checked ? arrayUnion(tag) : arrayRemove(tag);
       
@@ -188,6 +188,7 @@ export default function ChatWindow({
           });
       } catch (error) {
            toast({ variant: 'destructive', title: "Erro ao atualizar tags", description: "Não foi possível modificar as tags da conversa." });
+           console.error("Error toggling tag:", error);
       }
     };
     
