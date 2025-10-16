@@ -80,18 +80,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const batch = writeBatch(firestore);
 
-      // Create a user profile document in Firestore
       const userDocRef = doc(firestore, 'users', user.uid);
       batch.set(userDocRef, {
         id: user.uid,
         name: name,
         email: user.email,
         avatarUrl: `https://picsum.photos/seed/${user.uid}/40/40`,
-        role: 'vendedor', // Default role
+        role: 'vendedor',
         active: true,
       });
 
-      // Create default pipeline stages for the new user
       const defaultStages = [
           { name: 'Novo', order: 0 },
           { name: 'Qualificação', order: 1 },
@@ -102,15 +100,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       const stagesRef = collection(firestore, 'users', user.uid, 'pipelineStages');
       defaultStages.forEach(stage => {
-          const stageDoc = doc(stagesRef); // Auto-generate ID
+          const stageDoc = doc(stagesRef);
           batch.set(stageDoc, stage);
       });
+
+      const defaultTemplates = [
+        { title: 'Saudação Inicial', body: 'Olá! Obrigado por entrar em contato com a nossa empresa. Como posso te ajudar hoje?', category: 'Boas-vindas' },
+        { title: 'Follow-up (Pós-Contato)', body: 'Olá, [Nome do Cliente]! Passando para saber se você teve um momento para pensar sobre a nossa conversa. Há algo mais em que eu possa ajudar?', category: 'Follow-up' },
+        { title: 'Apresentação de Produto/Serviço', body: 'Conforme conversamos, aqui estão mais detalhes sobre nosso [Produto/Serviço]. Ele pode te ajudar a [Benefício Principal]. Gostaria de agendar uma breve demonstração?', category: 'Apresentação' },
+        { title: 'Confirmação de Agendamento', body: 'Olá! Este é um lembrete amigável da sua reunião conosco amanhã, dia [Data], às [Hora]. Estamos ansiosos para falar com você!', category: 'Agendamento' },
+        { title: 'Agradecimento', body: 'Muito obrigado pelo seu tempo e interesse. Se tiver mais alguma dúvida, estou à sua disposição.', category: 'Encerramento' },
+      ];
+
+      const templatesRef = collection(firestore, 'users', user.uid, 'templates');
+      defaultTemplates.forEach(template => {
+          const templateDoc = doc(templatesRef);
+          batch.set(templateDoc, template);
+      });
+
 
       await batch.commit();
 
        toast({
         title: "Conta criada com sucesso!",
-        description: "Seu novo usuário e as etapas padrão do funil foram criados.",
+        description: "Seu novo usuário, etapas do funil e templates iniciais foram criados.",
       });
 
     } catch (error: any) {
