@@ -334,7 +334,7 @@ export default function ChatWindow({
                             <DropdownMenuCheckboxItem
                                 key={tag.id}
                                 checked={isApplied}
-                                onSelect={(e) => e.preventDefault()} // Evita que o menu feche ao clicar
+                                onSelect={(e) => e.preventDefault()} // Keep menu open on click
                                 onCheckedChange={() => handleTagToggle(tag, isApplied)}
                             >
                                 {tag.name}
