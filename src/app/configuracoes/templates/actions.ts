@@ -22,20 +22,17 @@ interface DeletePayload {
 }
 
 export async function getTemplates(payload: GetTemplatesPayload): Promise<{ success: boolean; templates?: Template[]; error?: string }> {
-    let db: FirebaseFirestore.Firestore;
     try {
         const adminApp = initializeAdminApp();
-        db = getFirestore(adminApp);
-    } catch (e: any) {
-        return { success: false, error: `Server initialization failed: ${e.message}` };
-    }
-
-    try {
+        const db = getFirestore(adminApp);
+        
         const templatesRef = db.collection('users').doc(payload.userId).collection('templates');
         const snapshot = await templatesRef.orderBy('title').get();
+        
         if (snapshot.empty) {
             return { success: true, templates: [] };
         }
+        
         const templates = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Template));
         return { success: true, templates };
     } catch (error: any) {
@@ -46,16 +43,10 @@ export async function getTemplates(payload: GetTemplatesPayload): Promise<{ succ
 
 
 export async function createTemplate(payload: TemplatePayload): Promise<{ success: boolean; error?: string }> {
-  let db: FirebaseFirestore.Firestore;
   try {
     const adminApp = initializeAdminApp();
-    db = getFirestore(adminApp);
-  } catch (e: any) {
-    console.error('Failed to initialize Firebase Admin in createTemplate.', e);
-    return { success: false, error: `Server initialization failed: ${e.message}` };
-  }
+    const db = getFirestore(adminApp);
 
-  try {
     const templatesRef = db.collection('users').doc(payload.userId).collection('templates');
     
     const newTemplate: Omit<Template, 'id'> = {
@@ -76,15 +67,10 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
 }
 
 export async function deleteTemplate(payload: DeletePayload): Promise<{ success: boolean; error?: string }> {
-     let db: FirebaseFirestore.Firestore;
      try {
         const adminApp = initializeAdminApp();
-        db = getFirestore(adminApp);
-     } catch (e: any) {
-        return { success: false, error: `Server initialization failed: ${e.message}` };
-     }
+        const db = getFirestore(adminApp);
 
-    try {
         const templateRef = db.collection('users').doc(payload.userId).collection('templates').doc(payload.templateId);
         await templateRef.delete();
         
@@ -95,5 +81,3 @@ export async function deleteTemplate(payload: DeletePayload): Promise<{ success:
         return { success: false, error: error.message || 'An unknown error occurred.' };
     }
 }
-
-    

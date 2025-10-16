@@ -13,18 +13,11 @@ interface SendMessagePayload {
 
 export async function sendMessage(payload: SendMessagePayload) {
     const { instanceName, number, text } = payload;
-    let db: FirebaseFirestore.Firestore;
     
     try {
-        // Initialize admin and get firestore instance within the request handler
         const adminApp = initializeAdminApp();
-        db = getFirestore(adminApp);
-    } catch(e: any) {
-        console.error("Failed to initialize Firebase Admin in sendMessage.", e);
-        return { success: false, error: `Server initialization failed: ${e.message}` };
-    }
-    
-    try {
+        const db = getFirestore(adminApp);
+
         const instancesQuery = db.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName);
         const querySnapshot = await instancesQuery.get();
 

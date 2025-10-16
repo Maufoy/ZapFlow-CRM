@@ -11,17 +11,11 @@ interface CreateInstancePayload {
 
 export async function createWhatsappInstance(payload: CreateInstancePayload): Promise<{ success: boolean; error?: string }> {
   const { userId, instanceName } = payload;
-  let db: FirebaseFirestore.Firestore;
-
+  
   try {
     const adminApp = initializeAdminApp();
-    db = getFirestore(adminApp);
-  } catch (e: any) {
-    console.error('Failed to initialize Firebase Admin in createWhatsappInstance.', e);
-    return { success: false, error: `Server initialization failed: ${e.message}` };
-  }
-
-  try {
+    const db = getFirestore(adminApp);
+    
     const instanceRef = db.collection('users').doc(userId).collection('whatsappInstances').doc(instanceName);
 
     const newInstance: Omit<WhatsappInstance, 'id'> = {
