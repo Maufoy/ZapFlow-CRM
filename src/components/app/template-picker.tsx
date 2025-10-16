@@ -5,18 +5,35 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { templates } from '@/lib/mock-data';
-import { BookText } from 'lucide-react';
+import { BookText, Loader2 } from 'lucide-react';
+import type { Template } from '@/lib/types';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { useMemo } from 'react';
 
 interface TemplatePickerProps {
     onSelectTemplate: (body: string) => void;
 }
 
 export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps) {
-  const groupedTemplates = templates.reduce((acc, t) => {
-    (acc[t.category] = acc[t.category] || []).push(t);
-    return acc;
-  }, {} as Record<string, typeof templates>);
+  const firestore = useFirestore();
+
+  const templatesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'templates'), orderBy('category'), orderBy('title'));
+  }, [firestore]);
+
+  const { data: templates, isLoading } = useCollection<Template>(templatesQuery);
+
+  const groupedTemplates = useMemo(() => {
+      if (!templates) return {};
+      return templates.reduce((acc, t) => {
+        const category = t.category || 'Geral';
+        (acc[category] = acc[category] || []).push(t);
+        return acc;
+    }, {} as Record<string, Template[]>);
+  }, [templates]);
+
 
   return (
     <Popover>
@@ -33,24 +50,32 @@ export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps
               Selecione uma mensagem pronta para usar.
             </p>
           </div>
-          <div className="grid gap-2">
-            {Object.entries(groupedTemplates).map(([category, temps]) => (
-              <div key={category}>
-                <h5 className="text-xs font-semibold text-muted-foreground mb-1">{category}</h5>
-                <div className="grid gap-1">
-                  {temps.map(template => (
-                     <button
-                        key={template.id}
-                        onClick={() => onSelectTemplate(template.body)}
-                        className="text-left text-sm p-2 -mx-2 rounded-md hover:bg-accent"
-                    >
-                        {template.title}
-                    </button>
-                  ))}
+           {isLoading ? (
+                <div className="flex justify-center items-center p-4">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </div>
-              </div>
-            ))}
-          </div>
+            ) : templates && templates.length > 0 ? (
+                 <div className="grid gap-2 max-h-60 overflow-y-auto">
+                    {Object.entries(groupedTemplates).map(([category, temps]) => (
+                    <div key={category}>
+                        <h5 className="text-xs font-semibold text-muted-foreground mb-1 px-2">{category}</h5>
+                        <div className="grid gap-1">
+                        {temps.map(template => (
+                            <button
+                                key={template.id}
+                                onClick={() => onSelectTemplate(template.body)}
+                                className="text-left text-sm p-2 -mx-2 rounded-md hover:bg-accent"
+                            >
+                                {template.title}
+                            </button>
+                        ))}
+                        </div>
+                    </div>
+                    ))}
+                </div>
+            ) : (
+                <p className="text-sm text-center text-muted-foreground py-4">Nenhum template encontrado.</p>
+            )}
         </div>
       </PopoverContent>
     </Popover>

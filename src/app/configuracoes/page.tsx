@@ -11,15 +11,16 @@ import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, QrCode, Loader2, AlertCircle, KeyRound, CheckCircle, Trash2, GripVertical, RefreshCw } from 'lucide-react';
+import { MoreHorizontal, QrCode, Loader2, AlertCircle, KeyRound, CheckCircle, Trash2, GripVertical, RefreshCw, BookText } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import Image from 'next/image';
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit, orderBy, writeBatch } from 'firebase/firestore';
-import type { WhatsappInstance, User, Tag, PipelineStage } from '@/lib/types';
+import type { WhatsappInstance, User, Tag, PipelineStage, Template } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import TagBadge from '@/components/app/tag-badge';
@@ -30,6 +31,8 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
 import { createWhatsappInstance } from './actions';
+import { createTemplate, deleteTemplate } from './templates/actions';
+import { Textarea } from '@/components/ui/textarea';
 
 
 function GeneralTab() {
@@ -177,20 +180,170 @@ function UsersTab() {
   )
 }
 
-function TemplatesTab() {
+function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string, body: string, category: string }) => void, isSaving: boolean }) {
+    const [title, setTitle] = useState('');
+    const [body, setBody] = useState('');
+    const [category, setCategory] = useState('');
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        onSave({ title, body, category });
+    };
+
     return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Templates de Mensagem</CardTitle>
-        <CardDescription>Crie e gerencie suas mensagens rápidas.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p>Em breve: Editor e lista de templates.</p>
-        <Button>Novo Template</Button>
-      </CardContent>
-    </Card>
-  )
+        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="title" className="text-right">
+                    Título
+                </Label>
+                <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} className="col-span-3" required />
+            </div>
+            <div className="grid grid-cols-4 items-start gap-4">
+                <Label htmlFor="body" className="text-right mt-2">
+                    Mensagem
+                </Label>
+                <Textarea id="body" value={body} onChange={(e) => setBody(e.target.value)} className="col-span-3" rows={4} required />
+            </div>
+             <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="category" className="text-right">
+                    Categoria
+                </Label>
+                <Input id="category" value={category} onChange={(e) => setCategory(e.target.value)} className="col-span-3" placeholder="Ex: Boas-vindas" />
+            </div>
+            <DialogFooter>
+                <Button type="submit" disabled={isSaving}>
+                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Salvar Template
+                </Button>
+            </DialogFooter>
+        </form>
+    );
 }
+
+function TemplatesTab() {
+    const { toast } = useToast();
+    const firestore = useFirestore();
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    
+    const templatesQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'templates'), orderBy('category'), orderBy('title'));
+    }, [firestore]);
+    
+    const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
+
+    const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
+        setIsSaving(true);
+        const result = await createTemplate(payload);
+        if (result.success) {
+            toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
+            setIsDialogOpen(false);
+        } else {
+            toast({ variant: 'destructive', title: "Erro ao criar", description: result.error });
+        }
+        setIsSaving(false);
+    };
+
+    const handleDeleteTemplate = async (templateId: string) => {
+        const result = await deleteTemplate(templateId);
+        if (result.success) {
+            toast({ title: "Template apagado", description: "A mensagem rápida foi removida.", variant: "destructive" });
+        } else {
+            toast({ variant: 'destructive', title: "Erro ao apagar", description: result.error });
+        }
+    };
+    
+    return (
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                    <CardTitle>Templates de Mensagem</CardTitle>
+                    <CardDescription>Crie e gerencie suas mensagens rápidas para agilizar o atendimento.</CardDescription>
+                </div>
+                 <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                    <DialogTrigger asChild>
+                        <Button>Novo Template</Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[625px]">
+                        <DialogHeader>
+                            <DialogTitle>Novo Template</DialogTitle>
+                            <DialogDescription>
+                                Crie uma nova mensagem rápida para reutilizar nas suas conversas.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <TemplateForm onSave={handleCreateTemplate} isSaving={isSaving} />
+                    </DialogContent>
+                </Dialog>
+            </CardHeader>
+            <CardContent>
+                {isLoadingTemplates ? (
+                    <div className="flex justify-center items-center h-40">
+                        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                    </div>
+                ) : templates && templates.length > 0 ? (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Título</TableHead>
+                                <TableHead>Mensagem</TableHead>
+                                <TableHead>Categoria</TableHead>
+                                <TableHead className="text-right">Ações</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {templates.map(template => (
+                                <TableRow key={template.id}>
+                                    <TableCell className="font-medium">{template.title}</TableCell>
+                                    <TableCell className="text-muted-foreground max-w-sm truncate">{template.body}</TableCell>
+                                    <TableCell><Badge variant="outline">{template.category}</Badge></TableCell>
+                                    <TableCell className="text-right">
+                                       <AlertDialog>
+                                          <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                              <Button variant="ghost" size="icon">
+                                                <MoreHorizontal className="h-4 w-4" />
+                                              </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                              <DropdownMenuItem disabled>Editar</DropdownMenuItem>
+                                              <AlertDialogTrigger asChild>
+                                                <DropdownMenuItem className="text-destructive">Apagar</DropdownMenuItem>
+                                              </AlertDialogTrigger>
+                                            </DropdownMenuContent>
+                                          </DropdownMenu>
+                                          <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                              <AlertDialogTitle>Apagar "{template.title}"?</AlertDialogTitle>
+                                              <AlertDialogDescription>
+                                                Esta ação não pode ser desfeita. O template será removido permanentemente.
+                                              </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                              <AlertDialogAction onClick={() => handleDeleteTemplate(template.id)} className="bg-destructive hover:bg-destructive/90">
+                                                Sim, apagar
+                                              </AlertDialogAction>
+                                            </AlertDialogFooter>
+                                          </AlertDialogContent>
+                                        </AlertDialog>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                ) : (
+                     <div className="flex flex-col items-center justify-center h-40 text-center text-muted-foreground border-2 border-dashed rounded-lg">
+                        <BookText className="h-8 w-8 mb-2" />
+                        <h3 className="font-semibold">Nenhum template encontrado</h3>
+                        <p className="text-sm">Clique em "Novo Template" para criar sua primeira mensagem rápida.</p>
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
 
 function SortableStageItem({ stage, onDelete }: { stage: PipelineStage, onDelete: (id: string) => void }) {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: stage.id });
