@@ -76,9 +76,9 @@ export default function ChatWindow({
   const users = mockUsers;
 
   const stagesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
-  }, [firestore]);
+    if (!firestore || !user) return null;
+    return query(collection(firestore, `users/${user.uid}/pipelineStages`), orderBy('order', 'asc'));
+  }, [firestore, user]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
   
   const allTagsQuery = useMemoFirebase(() => {
@@ -129,14 +129,13 @@ export default function ChatWindow({
     }
     
     try {
-      // We call our new server action to handle the logic
       const result = await sendApiMessage({
         instanceName: connectedInstance.instanceName,
         number: conversation.contact.phone,
         text: text,
       });
 
-      if (!result.success) {
+      if (result && !result.success) {
          throw new Error(result.error || "Erro desconhecido ao enviar para o WhatsApp");
       }
 

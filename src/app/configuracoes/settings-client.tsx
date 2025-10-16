@@ -235,15 +235,21 @@ function TemplatesTab({ children }: { children: React.ReactNode }) {
             return;
         }
         setIsSaving(true);
-        const result = await createTemplate({ ...payload, userId: user.uid });
-        if (result.success) {
-            toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
-            setIsDialogOpen(false);
-            // Revalidation is handled by the server action
-        } else {
-            toast({ variant: 'destructive', title: "Erro ao criar", description: result.error });
+        try {
+            const result = await createTemplate({ ...payload, userId: user.uid });
+            if (result.success) {
+                toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
+                setIsDialogOpen(false);
+            } else {
+                // Use a more specific error message if available
+                const description = result.error || 'Ocorreu um erro ao criar o template. Verifique os dados e tente novamente.';
+                toast({ variant: 'destructive', title: "Erro ao criar", description });
+            }
+        } catch(e: any) {
+             toast({ variant: 'destructive', title: "Erro ao criar", description: e.message });
+        } finally {
+            setIsSaving(false);
         }
-        setIsSaving(false);
     };
     
     return (
