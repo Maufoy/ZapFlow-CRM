@@ -31,8 +31,9 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
 import { createWhatsappInstance } from './actions';
-import { createTemplate, deleteTemplate, getTemplates } from './templates/actions';
+import { createTemplate } from './templates/actions';
 import { Textarea } from '@/components/ui/textarea';
+import { TemplatesList } from './templates/templates-list';
 
 
 function GeneralTab() {
@@ -223,94 +224,6 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
             </DialogFooter>
         </form>
     );
-}
-
-// Separated component to fetch data on the server with Suspense
-async function TemplatesList({ userId }: { userId: string }) {
-    const { templates, error } = await getTemplates({ userId });
-    const { toast } = useToast();
-    
-    if (error) {
-       // This will likely be caught by an error boundary
-       // For now, we can show a message.
-       return <p className="text-destructive text-center p-4">Erro ao carregar templates: {error}</p>
-    }
-
-    const handleDelete = async (templateId: string) => {
-         if (!userId) {
-            toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado.' });
-            return;
-        }
-        const result = await deleteTemplate({ templateId, userId });
-        if (result.success) {
-            toast({ title: "Template apagado", description: "A mensagem rápida foi removida.", variant: "destructive" });
-        } else {
-            toast({ variant: 'destructive', title: "Erro ao apagar", description: result.error });
-        }
-    };
-
-    return (
-        <>
-            {templates && templates.length > 0 ? (
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Título</TableHead>
-                            <TableHead>Mensagem</TableHead>
-                            <TableHead>Categoria</TableHead>
-                            <TableHead className="text-right">Ações</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {templates.map(template => (
-                            <TableRow key={template.id}>
-                                <TableCell className="font-medium">{template.title}</TableCell>
-                                <TableCell className="text-muted-foreground max-w-sm truncate">{template.body}</TableCell>
-                                <TableCell><Badge variant="outline">{template.category || 'Geral'}</Badge></TableCell>
-                                <TableCell className="text-right">
-                                   <AlertDialog>
-                                      <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                          <Button variant="ghost" size="icon">
-                                            <MoreHorizontal className="h-4 w-4" />
-                                          </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                          <DropdownMenuItem disabled>Editar</DropdownMenuItem>
-                                          <AlertDialogTrigger asChild>
-                                            <DropdownMenuItem className="text-destructive">Apagar</DropdownMenuItem>
-                                          </AlertDialogTrigger>
-                                        </DropdownMenuContent>
-                                      </DropdownMenu>
-                                      <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                          <AlertDialogTitle>Apagar "{template.title}"?</AlertDialogTitle>
-                                          <AlertDialogDescription>
-                                            Esta ação não pode ser desfeita. O template será removido permanentemente.
-                                          </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                          <AlertDialogAction onClick={() => handleDelete(template.id)} className="bg-destructive hover:bg-destructive/90">
-                                            Sim, apagar
-                                          </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                      </AlertDialogContent>
-                                    </AlertDialog>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            ) : (
-                 <div className="flex flex-col items-center justify-center h-40 text-center text-muted-foreground border-2 border-dashed rounded-lg">
-                    <BookText className="h-8 w-8 mb-2" />
-                    <h3 className="font-semibold">Nenhum template encontrado</h3>
-                    <p className="text-sm">Clique em "Novo Template" para criar sua primeira mensagem rápida.</p>
-                </div>
-            )}
-        </>
-    )
 }
 
 function TemplatesTab() {
@@ -1058,5 +971,3 @@ export default function SettingsPage() {
     </AppLayout>
   );
 }
-
-    
