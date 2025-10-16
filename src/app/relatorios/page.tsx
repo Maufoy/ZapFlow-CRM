@@ -86,14 +86,20 @@ export default function ReportsPage() {
     }, [conversations]);
     
     const leadsByStage = useMemo(() => {
-        if (!conversations) return [];
-        const counts = conversations.reduce((acc, conv) => {
-            const stage = conv.stage || 'Sem etapa';
-            acc[stage] = (acc[stage] || 0) + 1;
+        if (!conversations || !pipelineStages) return [];
+        const counts = pipelineStages.reduce((acc, stage) => {
+            acc[stage.name] = 0; // Initialize all stages from master list
             return acc;
         }, {} as Record<string, number>);
+
+        conversations.forEach(conv => {
+            const stage = conv.stage || 'Sem etapa';
+            if (stage in counts) {
+                counts[stage]++;
+            }
+        });
         return Object.entries(counts).map(([name, value]) => ({ name, value }));
-    }, [conversations]);
+    }, [conversations, pipelineStages]);
 
     const leadsByOwner = useMemo(() => {
         if (!conversations) return [];
@@ -108,9 +114,14 @@ export default function ReportsPage() {
     const leadsByTag = useMemo(() => {
         if (!conversations) return [];
         const counts = conversations.reduce((acc, conv) => {
-            conv.tags.forEach(tag => {
-                acc[tag.name] = (acc[tag.name] || 0) + 1;
-            });
+            if (conv.tags.length === 0) {
+                const noTagKey = 'Sem Tag';
+                acc[noTagKey] = (acc[noTagKey] || 0) + 1;
+            } else {
+                conv.tags.forEach(tag => {
+                    acc[tag.name] = (acc[tag.name] || 0) + 1;
+                });
+            }
             return acc;
         }, {} as Record<string, number>);
         return Object.entries(counts).map(([name, value]) => ({ name, value }));
@@ -130,7 +141,7 @@ export default function ReportsPage() {
                 name: stage.name,
                 fill: COLORS[index % COLORS.length]
             };
-        }).filter(d => d.value > 0);
+        }).filter(d => !['Ganho', 'Perdido'].includes(d.name)); // Filter out won/lost for funnel viz
 
     }, [pipelineStages, conversations]);
 
@@ -156,7 +167,8 @@ export default function ReportsPage() {
         {
             title: 'Leads por Canal de Origem',
             icon: PieChartIcon,
-            component: (
+            data: leadsByOrigin,
+            component: (data: any[]) => (
                  <PieChart>
                     <Tooltip
                         contentStyle={{
@@ -164,8 +176,8 @@ export default function ReportsPage() {
                         borderColor: 'hsl(var(--border))',
                         }}
                     />
-                    <Pie data={leadsByOrigin} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
-                        {leadsByOrigin.map((entry, index) => (
+                    <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
+                        {data.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                         ))}
                     </Pie>
@@ -176,10 +188,11 @@ export default function ReportsPage() {
         {
             title: 'Leads por Etapa do Funil',
             icon: BarChart2,
-            component: (
-                <BarChart data={leadsByStage}>
+            data: leadsByStage,
+            component: (data: any[]) => (
+                <BarChart data={data}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" />
+                    <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" angle={-45} textAnchor="end" height={60} />
                     <YAxis stroke="hsl(var(--muted-foreground))" />
                     <Tooltip
                         cursor={{ fill: 'hsl(var(--accent))', opacity: 0.1 }}
@@ -189,7 +202,7 @@ export default function ReportsPage() {
                         }}
                     />
                     <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} isAnimationActive={true}>
-                         {leadsByStage.map((entry, index) => (
+                         {data.map((entry, index) => (
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                         ))}
                     </Bar>
@@ -199,8 +212,9 @@ export default function ReportsPage() {
         {
             title: 'Leads por Responsável',
             icon: Users,
-            component: (
-                <BarChart data={leadsByOwner} layout="vertical" margin={{ left: 10, right: 10 }}>
+            data: leadsByOwner,
+            component: (data: any[]) => (
+                <BarChart data={data} layout="vertical" margin={{ left: 10, right: 10 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis type="number" stroke="hsl(var(--muted-foreground))" />
                     <YAxis type="category" dataKey="name" stroke="hsl(var(--muted-foreground))" width={80} />
@@ -212,7 +226,7 @@ export default function ReportsPage() {
                         }}
                     />
                     <Bar dataKey="value" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} isAnimationActive={true}>
-                         {leadsByOwner.map((entry, index) => (
+                         {data.map((entry, index) => (
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                         ))}
                     </Bar>
@@ -222,7 +236,8 @@ export default function ReportsPage() {
         {
             title: 'Distribuição de Tags',
             icon: Tags,
-            component: (
+            data: leadsByTag,
+            component: (data: any[]) => (
                  <PieChart>
                     <Tooltip
                         contentStyle={{
@@ -230,8 +245,8 @@ export default function ReportsPage() {
                         borderColor: 'hsl(var(--border))',
                         }}
                     />
-                    <Pie data={leadsByTag} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} label>
-                        {leadsByTag.map((entry, index) => (
+                    <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} label>
+                        {data.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                         ))}
                     </Pie>
@@ -242,7 +257,8 @@ export default function ReportsPage() {
          {
             title: 'Conversões por Etapa',
             icon: Filter,
-            component: (
+            data: funnelData,
+            component: (data: any[]) => (
                 <FunnelChart width={350} height={250}>
                     <Tooltip
                          contentStyle={{
@@ -250,7 +266,7 @@ export default function ReportsPage() {
                         borderColor: 'hsl(var(--border))',
                         }}
                     />
-                    <Funnel dataKey="value" data={funnelData} isAnimationActive>
+                    <Funnel dataKey="value" data={data} isAnimationActive>
                         <LabelList position="right" fill="hsl(var(--foreground))" stroke="none" dataKey="name" />
                     </Funnel>
                 </FunnelChart>
@@ -274,9 +290,13 @@ export default function ReportsPage() {
                         </CardHeader>
                         <CardContent>
                         <div className="h-[300px] flex items-center justify-center">
-                            <ResponsiveContainer width="100%" height="100%">
-                                {report.component}
-                            </ResponsiveContainer>
+                            {report.data && report.data.length > 0 ? (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    {report.component(report.data)}
+                                </ResponsiveContainer>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">Sem dados para este relatório.</p>
+                            )}
                         </div>
                         </CardContent>
                     </Card>
