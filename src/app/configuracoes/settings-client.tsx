@@ -1,3 +1,4 @@
+
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,7 +33,6 @@ import { users as mockUsers } from '@/lib/mock-data';
 import { createWhatsappInstance } from './actions';
 import { createTemplate } from './templates/actions';
 import { Textarea } from '@/components/ui/textarea';
-import { TemplatesList } from './templates/templates-list';
 
 function GeneralTab() {
   const { toast } = useToast();
@@ -918,7 +918,7 @@ function IntegrationsTab() {
   )
 }
 
-export function SettingsClientPage() {
+export function SettingsClientPage({ children }: { children: React.ReactNode }) {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
   const [isClient, setIsClient] = useState(false);
@@ -954,20 +954,7 @@ export function SettingsClientPage() {
       </TabsContent>
       <TabsContent value="templates" className="mt-6">
         <TemplatesTab>
-          <Suspense
-              fallback={
-                <div className="flex justify-center items-center h-40">
-                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              }
-            >
-              {user.uid ? (
-                // @ts-ignore: Next.js can handle Server Components as props
-                <TemplatesList userId={user.uid} />
-              ) : (
-                <p>Usuário não encontrado.</p>
-              )}
-            </Suspense>
+          {children}
         </TemplatesTab>
       </TabsContent>
       <TabsContent value="tags" className="mt-6">
