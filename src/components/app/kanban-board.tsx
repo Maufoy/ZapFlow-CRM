@@ -7,7 +7,7 @@ import { DndContext, useDraggable, useDroppable, type DragEndEvent } from '@dnd-
 import { CSS } from '@dnd-kit/utilities';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { MessageSquare, Phone, MoreHorizontal, Clock } from 'lucide-react';
+import { MessageSquare, Phone, MoreHorizontal, Clock, Mail } from 'lucide-react';
 import TagBadge from './tag-badge';
 import { Badge } from '../ui/badge';
 import { formatDistanceToNow } from 'date-fns';
@@ -47,17 +47,20 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
       onDoubleClick={() => onDoubleClick(lead)}
       className="mb-3 bg-card hover:bg-card/90 touch-none cursor-grab active:cursor-grabbing shadow-sm border"
     >
-      <CardContent className="p-3">
-        <div className="flex items-start justify-between">
+      <CardContent className="p-3 space-y-3">
+        <div className="flex justify-between items-start">
+            {/* Left Block: Tags and Name */}
             <div className="flex-1 pr-2">
-                <div className="flex flex-wrap gap-1 mb-2">
-                    {lead.tags.slice(0, 3).map((tag: Tag) => (
+                <div className="flex flex-wrap gap-1 mb-1">
+                    {lead.tags.slice(0, 2).map((tag: Tag) => (
                         <TagBadge key={tag.id} tag={tag} className="text-xs px-1.5 py-0.5" />
                     ))}
+                     {lead.origin === 'WhatsApp' && <Badge variant="secondary" className="text-xs px-1.5 py-0.5 bg-green-100 text-green-700 border-green-200">WhatsApp</Badge>}
                 </div>
                 <p className="font-semibold text-sm truncate">{lead.name}</p>
             </div>
-            <div className="text-right flex-shrink-0">
+            {/* Right Block: Avatar and Value */}
+            <div className="flex-shrink-0 text-right">
                 <Avatar className="w-8 h-8 ml-auto rounded-md">
                     <AvatarImage src={lead.owner.avatarUrl} />
                     <AvatarFallback className="rounded-md">{lead.owner.name[0]}</AvatarFallback>
@@ -66,14 +69,17 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
             </div>
         </div>
         
-        <div className="flex items-center justify-between text-xs text-muted-foreground mt-3">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
              <div className="flex items-center gap-3">
                  <Avatar className="w-6 h-6">
                     <AvatarImage src={`https://picsum.photos/seed/${lead.id}/24/24`} />
                     <AvatarFallback>{lead.name[0]}</AvatarFallback>
                 </Avatar>
-                <Phone className="h-4 w-4" />
-                <LeadOriginIcon origin={lead.origin} />
+                <div className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 cursor-pointer hover:text-primary" />
+                  <MessageSquare className="h-4 w-4 cursor-pointer hover:text-primary" />
+                  <Mail className="h-4 w-4 cursor-pointer hover:text-primary" />
+                </div>
              </div>
              <div className="flex items-center gap-2">
                 <Clock className="h-3 w-3" />
