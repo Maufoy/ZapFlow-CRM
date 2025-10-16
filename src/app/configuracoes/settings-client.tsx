@@ -1,4 +1,3 @@
-
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,7 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import Image from 'next/image';
-import { useState, useCallback, useEffect, useRef, useMemo, Suspense } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit, orderBy, writeBatch } from 'firebase/firestore';
@@ -860,61 +859,6 @@ function IntegrationsTab() {
   )
 }
 
-function TemplatesTabContent({ userId }: { userId: string }) {
-    const { toast } = useToast();
-    const [isSavingTemplate, setIsSavingTemplate] = useState(false);
-    const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
-
-    const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
-        if (!userId) {
-            toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado.' });
-            return;
-        }
-        setIsSavingTemplate(true);
-        try {
-            const result = await createTemplate({ ...payload, userId: userId });
-            if (result.success) {
-                toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
-                setIsTemplateDialogOpen(false);
-            } else {
-                const description = result.error || 'Ocorreu um erro ao criar o template.';
-                toast({ variant: 'destructive', title: "Erro ao criar", description });
-            }
-        } catch(e: any) {
-             toast({ variant: 'destructive', title: "Erro ao criar", description: e.message });
-        } finally {
-            setIsSavingTemplate(false);
-        }
-    };
-
-    return (
-        <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                    <CardTitle>Templates de Mensagem</CardTitle>
-                    <CardDescription>Crie e gerencie suas mensagens rápidas para agilizar o atendimento.</CardDescription>
-                </div>
-                <DialogTrigger asChild>
-                    <Button onClick={() => setIsTemplateDialogOpen(true)}>Novo Template</Button>
-                </DialogTrigger>
-            </CardHeader>
-            <CardContent>
-                <Suspense fallback={<div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>}>
-                    {/* @ts-ignore */}
-                    <TemplatesList userId={userId} />
-                </Suspense>
-            </CardContent>
-            <DialogContent className="sm:max-w-[625px]">
-                <DialogHeader>
-                    <DialogTitle>Novo Template</DialogTitle>
-                    <DialogDescription>Crie uma nova mensagem rápida para reutilizar nas suas conversas.</DialogDescription>
-                </DialogHeader>
-                <TemplateForm onSave={handleCreateTemplate} isSaving={isSavingTemplate} />
-            </DialogContent>
-        </Card>
-    );
-}
-
 export function SettingsClientPage({ templatesTabContent }: { templatesTabContent: React.ReactNode }) {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
@@ -961,31 +905,51 @@ export function SettingsClientPage({ templatesTabContent }: { templatesTabConten
   }
 
   return (
-    <Tabs defaultValue="general" className="w-full">
-      <TabsList>
-        <TabsTrigger value="general">Geral</TabsTrigger>
-        <TabsTrigger value="users">Equipe</TabsTrigger>
-        <TabsTrigger value="templates">Templates</TabsTrigger>
-        <TabsTrigger value="tags">Tags e Etapas</TabsTrigger>
-        <TabsTrigger value="integrations">Integrações</TabsTrigger>
-      </TabsList>
-      <TabsContent value="general" className="mt-6">
-        <GeneralTab />
-      </TabsContent>
-      <TabsContent value="users" className="mt-6">
-        <UsersTab />
-      </TabsContent>
-      <TabsContent value="templates" className="mt-6">
-         <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
-            <TemplatesTabContent userId={user.uid} />
-        </Dialog>
-      </TabsContent>
-      <TabsContent value="tags" className="mt-6">
-        <TagsAndStagesTab />
-      </TabsContent>
-      <TabsContent value="integrations" className="mt-6">
-        <IntegrationsTab />
-      </TabsContent>
-    </Tabs>
+    <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
+        <Tabs defaultValue="general" className="w-full">
+        <TabsList>
+            <TabsTrigger value="general">Geral</TabsTrigger>
+            <TabsTrigger value="users">Equipe</TabsTrigger>
+            <TabsTrigger value="templates">Templates</TabsTrigger>
+            <TabsTrigger value="tags">Tags e Etapas</TabsTrigger>
+            <TabsTrigger value="integrations">Integrações</TabsTrigger>
+        </TabsList>
+        <TabsContent value="general" className="mt-6">
+            <GeneralTab />
+        </TabsContent>
+        <TabsContent value="users" className="mt-6">
+            <UsersTab />
+        </TabsContent>
+        <TabsContent value="templates" className="mt-6">
+             <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                        <CardTitle>Templates de Mensagem</CardTitle>
+                        <CardDescription>Crie e gerencie suas mensagens rápidas para agilizar o atendimento.</CardDescription>
+                    </div>
+                    <DialogTrigger asChild>
+                        <Button>Novo Template</Button>
+                    </DialogTrigger>
+                </CardHeader>
+                <CardContent>
+                    {templatesTabContent}
+                </CardContent>
+            </Card>
+        </TabsContent>
+        <TabsContent value="tags" className="mt-6">
+            <TagsAndStagesTab />
+        </TabsContent>
+        <TabsContent value="integrations" className="mt-6">
+            <IntegrationsTab />
+        </TabsContent>
+        </Tabs>
+         <DialogContent className="sm:max-w-[625px]">
+            <DialogHeader>
+                <DialogTitle>Novo Template</DialogTitle>
+                <DialogDescription>Crie uma nova mensagem rápida para reutilizar nas suas conversas.</DialogDescription>
+            </DialogHeader>
+            <TemplateForm onSave={handleCreateTemplate} isSaving={isSavingTemplate} />
+        </DialogContent>
+    </Dialog>
   );
 }
