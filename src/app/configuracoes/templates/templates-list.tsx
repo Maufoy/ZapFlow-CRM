@@ -2,13 +2,11 @@ import { getTemplates } from './actions';
 import {
     Table,
     TableBody,
-    TableCell,
     TableHead,
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
 import { BookText } from 'lucide-react';
-import { Template } from '@/lib/types';
 import { TemplateRow } from './template-row';
 
 
@@ -41,8 +39,6 @@ export async function TemplatesList({ userId }: { userId: string }) {
             </TableHeader>
             <TableBody>
                 {templates.map(template => (
-                    // We need a client component to handle the user interaction
-                    // but the parent is a server component.
                     <TemplateRow key={template.id} template={template} userId={userId} />
                 ))}
             </TableBody>

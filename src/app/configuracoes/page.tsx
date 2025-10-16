@@ -226,7 +226,7 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
     );
 }
 
-function TemplatesTab() {
+function TemplatesTab({ children }: { children: React.ReactNode }) {
     const { toast } = useToast();
     const { user } = useUser();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -272,13 +272,7 @@ function TemplatesTab() {
                 </Dialog>
             </CardHeader>
             <CardContent>
-                <Suspense fallback={
-                    <div className="flex justify-center items-center h-40">
-                        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                    </div>
-                }>
-                    {user && <TemplatesList userId={user.uid} />}
-                </Suspense>
+                {children}
             </CardContent>
         </Card>
     );
@@ -460,8 +454,8 @@ function TagsAndStagesTab() {
             const stagesRef = collection(firestore, `users/${user.uid}/pipelineStages`);
 
             // Opcional: apagar etapas existentes antes de restaurar
-            // const snapshot = await getDocs(stagesRef);
-            // snapshot.docs.forEach(doc => batch.delete(doc.ref));
+            const snapshot = await getDocs(stagesRef);
+            snapshot.docs.forEach(doc => batch.delete(doc.ref));
 
             defaultStages.forEach(stage => {
                 const stageDoc = doc(stagesRef);
@@ -555,7 +549,7 @@ function TagsAndStagesTab() {
                       <AlertDialogHeader>
                           <AlertDialogTitle>Restaurar etapas padrão?</AlertDialogTitle>
                           <AlertDialogDescription>
-                              Isso irá ADICIONAR as 5 etapas padrão do sistema ao seu funil. As etapas existentes não serão apagadas. Deseja continuar?
+                              Isso irá apagar todas as etapas atuais e substituí-las pelas 5 etapas padrão do sistema. Deseja continuar?
                           </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
@@ -958,7 +952,16 @@ export default function SettingsPage() {
             <UsersTab />
           </TabsContent>
           <TabsContent value="templates" className="mt-6">
-            <TemplatesTab />
+            <TemplatesTab>
+                <Suspense fallback={
+                    <div className="flex justify-center items-center h-40">
+                        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                    </div>
+                }>
+                    {/* @ts-ignore: Async Server Component */}
+                    <TemplatesList userId={user.uid} />
+                </Suspense>
+            </TemplatesTab>
           </TabsContent>
           <TabsContent value="tags" className="mt-6">
             <TagsAndStagesTab />
