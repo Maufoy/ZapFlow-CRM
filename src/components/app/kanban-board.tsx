@@ -96,7 +96,6 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
                 <div className="flex items-center gap-2">
                   <Phone className="h-4 w-4 cursor-pointer hover:text-primary" />
                   <MessageSquare className="h-4 w-4 cursor-pointer hover:text-primary" />
-                  <Mail className="h-4 w-4 cursor-pointer hover:text-primary" />
                 </div>
              </div>
              <div className="flex items-center gap-2">
