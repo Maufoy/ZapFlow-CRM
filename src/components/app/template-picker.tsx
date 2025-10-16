@@ -7,35 +7,16 @@ import {
 } from '@/components/ui/popover';
 import { BookText, Loader2 } from 'lucide-react';
 import type { Template } from '@/lib/types';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { useMemo, useState, useEffect } from 'react';
-import { useToast } from '@/hooks/use-toast';
-import { collection, query, where, orderBy } from 'firebase/firestore';
-
+import { useMemo, useState } from 'react';
 
 interface TemplatePickerProps {
+    templates: Template[] | null;
+    isLoading: boolean;
     onSelectTemplate: (body: string) => void;
 }
 
-export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps) {
-  const { user } = useUser();
-  const firestore = useFirestore();
-  const { toast } = useToast();
+export default function TemplatePicker({ templates, isLoading, onSelectTemplate }: TemplatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  
-  const templatesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title'));
-  }, [firestore, user]);
-
-  const { data: templates, isLoading, error } = useCollection<Template>(templatesQuery);
-
-  useEffect(() => {
-    if (error) {
-        toast({ variant: 'destructive', title: 'Erro ao carregar templates', description: error.message });
-    }
-  }, [error, toast]);
-
 
   const groupedTemplates = useMemo(() => {
       if (!templates) return {};
@@ -45,7 +26,6 @@ export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps
         return acc;
     }, {} as Record<string, Template[]>);
   }, [templates]);
-
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>

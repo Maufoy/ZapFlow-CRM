@@ -5,13 +5,15 @@ import { Paperclip, Smile, Send, CircleDollarSign } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import TemplatePicker from './template-picker';
 import { useToast } from '@/hooks/use-toast';
-import { Chip } from '../ui/chip';
+import type { Template } from '@/lib/types';
 
 interface ComposerProps {
   onSendMessage: (text: string) => Promise<void>;
+  templates: Template[] | null;
+  isLoadingTemplates: boolean;
 }
 
-export default function Composer({ onSendMessage }: ComposerProps) {
+export default function Composer({ onSendMessage, templates, isLoadingTemplates }: ComposerProps) {
   const [text, setText] = useState('');
   const { toast } = useToast();
 
@@ -48,7 +50,11 @@ export default function Composer({ onSendMessage }: ComposerProps) {
       </div>
       <div className="flex items-center justify-between mt-2">
         <div className="flex items-center gap-1">
-          <TemplatePicker onSelectTemplate={handleTemplateSelect} />
+          <TemplatePicker 
+            onSelectTemplate={handleTemplateSelect} 
+            templates={templates}
+            isLoading={isLoadingTemplates}
+          />
           <Button variant="ghost" size="icon">
             <Paperclip className="h-5 w-5 text-muted-foreground" />
           </Button>

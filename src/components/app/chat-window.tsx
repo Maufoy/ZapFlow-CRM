@@ -9,7 +9,7 @@ import {
   Archive,
   MailWarning,
 } from 'lucide-react';
-import type { Conversation, Message, WhatsappInstance, User, PipelineStage, Tag } from '@/lib/types';
+import type { Conversation, Message, WhatsappInstance, User, PipelineStage, Tag, Template } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import TagBadge from './tag-badge';
 import {
@@ -86,6 +86,12 @@ export default function ChatWindow({
     return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
   }, [firestore]);
   const { data: allTags } = useCollection<Tag>(allTagsQuery);
+
+  const templatesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title', 'asc'));
+  }, [firestore, user]);
+  const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
 
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
@@ -318,7 +324,11 @@ export default function ChatWindow({
         </div>
       </ScrollArea>
 
-      <Composer onSendMessage={handleSendMessage} />
+      <Composer 
+        onSendMessage={handleSendMessage} 
+        templates={templates} 
+        isLoadingTemplates={isLoadingTemplates}
+      />
     </div>
   );
 }
