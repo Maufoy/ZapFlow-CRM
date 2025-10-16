@@ -57,7 +57,7 @@ export default function Composer({ onSendMessage }: ComposerProps) {
           </Button>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="secondary">Marcar como resolvido</Button>
+            <Button variant="secondary">Venda</Button>
             <Button onClick={handleSend}><Send className="h-4 w-4 mr-2" />Enviar</Button>
         </div>
       </div>
