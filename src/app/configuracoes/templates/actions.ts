@@ -12,10 +12,38 @@ interface TemplatePayload {
   category: string;
 }
 
+interface GetTemplatesPayload {
+    userId: string;
+}
+
 interface DeletePayload {
     userId: string;
     templateId: string;
 }
+
+export async function getTemplates(payload: GetTemplatesPayload): Promise<{ success: boolean; templates?: Template[]; error?: string }> {
+    let db: FirebaseFirestore.Firestore;
+    try {
+        const adminApp = initializeAdminApp();
+        db = getFirestore(adminApp);
+    } catch (e: any) {
+        return { success: false, error: `Server initialization failed: ${e.message}` };
+    }
+
+    try {
+        const templatesRef = db.collection('users').doc(payload.userId).collection('templates');
+        const snapshot = await templatesRef.orderBy('category').orderBy('title').get();
+        if (snapshot.empty) {
+            return { success: true, templates: [] };
+        }
+        const templates = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Template));
+        return { success: true, templates };
+    } catch (error: any) {
+        console.error('Error getting templates:', error);
+        return { success: false, error: error.message || 'An unknown error occurred.' };
+    }
+}
+
 
 export async function createTemplate(payload: TemplatePayload): Promise<{ success: boolean; error?: string }> {
   let db: FirebaseFirestore.Firestore;

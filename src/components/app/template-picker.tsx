@@ -7,24 +7,36 @@ import {
 } from '@/components/ui/popover';
 import { BookText, Loader2 } from 'lucide-react';
 import type { Template } from '@/lib/types';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
-import { useMemo } from 'react';
+import { useUser } from '@/firebase';
+import { useMemo, useState, useEffect, useCallback } from 'react';
+import { getTemplates } from '@/app/configuracoes/templates/actions';
+import { useToast } from '@/hooks/use-toast';
 
 interface TemplatePickerProps {
     onSelectTemplate: (body: string) => void;
 }
 
 export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps) {
-  const firestore = useFirestore();
   const { user } = useUser();
+  const { toast } = useToast();
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const templatesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, `users/${user.uid}/templates`), orderBy('category'), orderBy('title'));
-  }, [firestore, user]);
+  const fetchTemplates = useCallback(async () => {
+    if (!user) return;
+    setIsLoading(true);
+    const result = await getTemplates({ userId: user.uid });
+    if (result.success && result.templates) {
+        setTemplates(result.templates);
+    } else {
+        toast({ variant: 'destructive', title: 'Erro ao carregar templates', description: result.error });
+    }
+    setIsLoading(false);
+  }, [user, toast]);
 
-  const { data: templates, isLoading } = useCollection<Template>(templatesQuery);
+  useEffect(() => {
+    fetchTemplates();
+  }, [fetchTemplates]);
 
   const groupedTemplates = useMemo(() => {
       if (!templates) return {};

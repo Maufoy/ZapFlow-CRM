@@ -31,7 +31,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
 import { createWhatsappInstance } from './actions';
-import { createTemplate, deleteTemplate } from './templates/actions';
+import { createTemplate, deleteTemplate, getTemplates } from './templates/actions';
 import { Textarea } from '@/components/ui/textarea';
 
 
@@ -223,16 +223,27 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
 function TemplatesTab() {
     const { toast } = useToast();
     const { user } = useUser();
-    const firestore = useFirestore();
+    const [templates, setTemplates] = useState<Template[]>([]);
+    const [isLoadingTemplates, setIsLoadingTemplates] = useState(true);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     
-    const templatesQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
-        return query(collection(firestore, `users/${user.uid}/templates`), orderBy('category'), orderBy('title'));
-    }, [firestore, user]);
-    
-    const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
+    const fetchTemplates = useCallback(async () => {
+        if (!user) return;
+        setIsLoadingTemplates(true);
+        const result = await getTemplates({ userId: user.uid });
+        if (result.success && result.templates) {
+            setTemplates(result.templates);
+        } else {
+            toast({ variant: 'destructive', title: 'Erro ao carregar templates', description: result.error });
+        }
+        setIsLoadingTemplates(false);
+    }, [user, toast]);
+
+    useEffect(() => {
+        fetchTemplates();
+    }, [fetchTemplates]);
+
 
     const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
         if (!user) {
@@ -244,6 +255,7 @@ function TemplatesTab() {
         if (result.success) {
             toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
             setIsDialogOpen(false);
+            fetchTemplates(); // Re-fetch templates
         } else {
             toast({ variant: 'destructive', title: "Erro ao criar", description: result.error });
         }
@@ -258,6 +270,7 @@ function TemplatesTab() {
         const result = await deleteTemplate({ templateId, userId: user.uid });
         if (result.success) {
             toast({ title: "Template apagado", description: "A mensagem rápida foi removida.", variant: "destructive" });
+            fetchTemplates(); // Re-fetch templates
         } else {
             toast({ variant: 'destructive', title: "Erro ao apagar", description: result.error });
         }
