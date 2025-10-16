@@ -11,7 +11,7 @@ interface SendMessagePayload {
     text: string;
 }
 
-export async function sendMessage(payload: SendMessagePayload) {
+export async function sendMessage(payload: SendMessagePayload): Promise<{ success: boolean; error?: string }> {
     const { instanceName, number, text } = payload;
     
     try {
