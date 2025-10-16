@@ -9,7 +9,7 @@ import {
 import { BookText } from 'lucide-react';
 import { TemplateRow } from './template-row';
 
-
+// This is an async Server Component
 export async function TemplatesList({ userId }: { userId: string }) {
     const { templates, error } = await getTemplates({ userId });
     
@@ -45,3 +45,5 @@ export async function TemplatesList({ userId }: { userId: string }) {
         </Table>
     )
 }
+
+    
