@@ -181,12 +181,12 @@ export default function PipelinePage() {
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input placeholder="Buscar..." className="pl-8" />
             </div>
-            <Button variant="outline">Data de criação <ChevronDown className="ml-2 h-4 w-4" /></Button>
-            <Button variant="outline">Campos <ChevronDown className="ml-2 h-4 w-4" /></Button>
-            <Button variant="outline">Tags <ChevronDown className="ml-2 h-4 w-4" /></Button>
-            <Button variant="outline">Dono <ChevronDown className="ml-2 h-4 w-4" /></Button>
-            <Button variant="outline">Status <ChevronDown className="ml-2 h-4 w-4" /></Button>
-            <Button variant="outline"><Filter className="mr-2 h-4 w-4" /> Mais filtros</Button>
+            <Button variant="ghost" className="font-semibold">Data de criação <ChevronDown className="ml-2 h-4 w-4" /></Button>
+            <Button variant="ghost" className="font-semibold">Campos <ChevronDown className="ml-2 h-4 w-4" /></Button>
+            <Button variant="ghost" className="font-semibold">Tags <ChevronDown className="ml-2 h-4 w-4" /></Button>
+            <Button variant="ghost" className="font-semibold">Dono <ChevronDown className="ml-2 h-4 w-4" /></Button>
+            <Button variant="ghost" className="font-semibold">Status <ChevronDown className="ml-2 h-4 w-4" /></Button>
+            <Button variant="ghost" className="font-semibold"><Filter className="mr-2 h-4 w-4" /> Mais filtros</Button>
         </div>
 
         <div className="flex-1 overflow-x-auto -mx-8 px-8">
