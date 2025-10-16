@@ -60,7 +60,7 @@ function LeadCard({ lead, onDoubleClick }: { lead: Lead, onDoubleClick: (lead: L
             <div className="text-right flex-shrink-0">
                 <Avatar className="w-8 h-8 ml-auto rounded-md">
                     <AvatarImage src={lead.owner.avatarUrl} />
-                    <AvatarFallback className="rounded-md">{lead.name[0]}</AvatarFallback>
+                    <AvatarFallback className="rounded-md">{lead.owner.name[0]}</AvatarFallback>
                 </Avatar>
                 <p className="font-semibold text-xs text-foreground mt-1">R$ {lead.value.toLocaleString('pt-BR')}</p>
             </div>
