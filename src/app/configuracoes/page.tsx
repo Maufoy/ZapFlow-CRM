@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { TagsAndStagesTab } from './tags-and-stages-tab';
 
 // Este é um Server Component que pode ser async
 async function TemplatesTab({ userId }: { userId: string }) {
@@ -51,6 +52,7 @@ export default async function SettingsPage() {
         {userId ? (
             <SettingsClientPage
                 templatesTabContent={<TemplatesTab userId={userId}/>}
+                tagsAndStagesTabContent={<TagsAndStagesTab userId={userId}/>}
             />
         ) : (
             <div className="flex items-center justify-center min-h-[400px]">

@@ -1,3 +1,4 @@
+
 'use client';
 import type { LucideIcon } from 'lucide-react';
 import type { Timestamp } from 'firebase/firestore';
@@ -21,6 +22,7 @@ export type PipelineStage = {
   id: string;
   name: string;
   order: number;
+  userId: string;
 };
 
 
@@ -98,5 +100,3 @@ export type Template = {
   body: string;
   userId: string;
 };
-
-    

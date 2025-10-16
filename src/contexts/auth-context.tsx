@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
@@ -100,8 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       const stagesRef = collection(firestore, 'users', user.uid, 'pipelineStages');
       defaultStages.forEach(stage => {
-          const stageDoc = doc(stagesRef);
-          batch.set(stageDoc, stage);
+          const newStageRef = doc(stagesRef);
+          batch.set(newStageRef, { ...stage, userId: user.uid });
       });
 
       const defaultTemplates = [
@@ -170,5 +171,3 @@ export function useAuth() {
   }
   return context;
 }
-
-    
