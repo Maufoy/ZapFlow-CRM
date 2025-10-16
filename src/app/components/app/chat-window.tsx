@@ -136,9 +136,7 @@ export default function ChatWindow({
         text: text,
       });
 
-      if (result.success) {
-        // Optimistic UI update handled by Firestore listener
-      } else {
+      if (!result.success) {
          throw new Error(result.error || "Erro desconhecido ao enviar para o WhatsApp");
       }
 
@@ -336,7 +334,7 @@ export default function ChatWindow({
                             <DropdownMenuCheckboxItem
                                 key={tag.id}
                                 checked={isApplied}
-                                onSelect={(e) => e.preventDefault()}
+                                onSelect={(e) => e.preventDefault()} // Evita que o menu feche ao clicar
                                 onCheckedChange={() => handleTagToggle(tag, isApplied)}
                             >
                                 {tag.name}
@@ -367,5 +365,3 @@ export default function ChatWindow({
     </div>
   );
 }
-
-    
