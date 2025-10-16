@@ -24,7 +24,7 @@ import Composer from './composer';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, addDoc, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit, serverTimestamp, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -73,9 +73,9 @@ export default function ChatWindow({
   const users = mockUsers;
 
   const stagesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
-  }, [firestore]);
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'pipelineStages'), where('userId', '==', user.uid), orderBy('order', 'asc'));
+  }, [firestore, user]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
@@ -127,10 +127,7 @@ export default function ChatWindow({
       });
 
       if (result.success) {
-        toast({
-            title: "Mensagem enviada",
-            description: "Sua mensagem foi enviada para o WhatsApp.",
-        });
+        // The toast is now handled by the server action
       } else {
          throw new Error(result.error || "Erro desconhecido ao enviar para o WhatsApp");
       }
@@ -273,7 +270,7 @@ export default function ChatWindow({
       <div className="p-3 border-b flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Etapa:</span>
-            <Select defaultValue={conversation.stage} onValueChange={handleUpdateStage}>
+            <Select value={conversation.stage} onValueChange={handleUpdateStage}>
                 <SelectTrigger className="h-7 text-xs w-[120px] bg-secondary border-none">
                     <SelectValue />
                 </SelectTrigger>
@@ -284,7 +281,7 @@ export default function ChatWindow({
         </div>
         <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Responsável:</span>
-             <Select defaultValue={conversation.owner.id} onValueChange={handleUpdateOwner}>
+             <Select value={conversation.owner.id} onValueChange={handleUpdateOwner}>
                 <SelectTrigger className="h-7 text-xs w-[120px] bg-secondary border-none">
                     <SelectValue />
                 </SelectTrigger>
