@@ -222,20 +222,25 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
 
 function TemplatesTab() {
     const { toast } = useToast();
+    const { user } = useUser();
     const firestore = useFirestore();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     
     const templatesQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'templates'), orderBy('category'), orderBy('title'));
-    }, [firestore]);
+        if (!firestore || !user) return null;
+        return query(collection(firestore, `users/${user.uid}/templates`), orderBy('category'), orderBy('title'));
+    }, [firestore, user]);
     
     const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
 
     const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
+        if (!user) {
+            toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado.' });
+            return;
+        }
         setIsSaving(true);
-        const result = await createTemplate(payload);
+        const result = await createTemplate({ ...payload, userId: user.uid });
         if (result.success) {
             toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
             setIsDialogOpen(false);
@@ -246,7 +251,11 @@ function TemplatesTab() {
     };
 
     const handleDeleteTemplate = async (templateId: string) => {
-        const result = await deleteTemplate(templateId);
+         if (!user) {
+            toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado.' });
+            return;
+        }
+        const result = await deleteTemplate({ templateId, userId: user.uid });
         if (result.success) {
             toast({ title: "Template apagado", description: "A mensagem rápida foi removida.", variant: "destructive" });
         } else {

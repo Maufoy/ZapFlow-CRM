@@ -144,9 +144,9 @@
       "type": "object",
       "description": "Represents a message template.",
       "properties": {
-        "categoryId": {
+        "category": {
           "type": "string",
-          "description": "Reference to the Category the template belongs to."
+          "description": "The category of the template."
         },
         "title": {
           "type": "string",
@@ -158,9 +158,9 @@
         }
       },
       "required": [
-        "categoryId",
         "title",
-        "body"
+        "body",
+        "category"
       ]
     },
     "User": {
@@ -223,21 +223,6 @@
       "required": [
         "name",
         "color"
-      ]
-    },
-    "Category": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Category",
-      "type": "object",
-      "description": "Represents a category for message templates.",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "The name of the category."
-        }
-      },
-      "required": [
-        "name"
       ]
     },
      "WhatsappInstance": {
@@ -325,23 +310,13 @@
         }
       },
       {
-        "path": "/templates/{templateId}",
+        "path": "/users/{userId}/templates/{templateId}",
         "definition": {
           "entityName": "Template",
           "schema": {
             "$ref": "#/entities/Template"
           },
-          "description": "Stores message templates. Global read access is assumed."
-        }
-      },
-      {
-        "path": "/categories/{categoryId}",
-        "definition": {
-          "entityName": "Category",
-          "schema": {
-            "$ref": "#/entities/Category"
-          },
-          "description": "Stores categories for message templates. Global read access is assumed."
+          "description": "Stores message templates for a specific user. Path-based ownership ensures users can only access their own templates."
         }
       },
       {
@@ -351,7 +326,7 @@
           "schema": {
             "$ref": "#/entities/Tag"
           },
-          "description": "Stores tags. Global read access is assumed."
+          "description": "Stores tags. Global read access is assumed for simplicity, but could be user-specific."
         }
       },
        {
@@ -371,10 +346,10 @@
           "schema": {
             "$ref": "#/entities/PipelineStage"
           },
-          "description": "Stores the customizable stages of the sales pipeline. These are globally managed."
+          "description": "Stores the customizable stages of the sales pipeline. These are globally managed for simplicity, but could be user-specific."
         }
       }
     ],
-    "reasoning": "The Firestore structure has been simplified. 'Contact' and 'Owner' are now embedded objects within 'Conversation' documents to simplify queries and better reflect the data's usage pattern. This removes the need for separate top-level collections for these entities when they are always accessed in the context of a conversation. The deprecated 'leads' collection has been removed as leads are now derived directly from conversations. A new collection 'pipelineStages' has been added to allow for dynamic and reorderable pipeline stages. The conversation document ID is now the contact's phone number for easier lookup. This structure maintains path-based ownership for user-specific data (users can only access their own documents) and allows global read/write access for shared resources like templates, categories, tags and pipeline stages for simplicity."
+    "reasoning": "The Firestore structure has been updated. 'Template' is now a subcollection of 'users' to enforce ownership and resolve security rule permission errors. 'Contact' and 'Owner' remain embedded objects within 'Conversation' to simplify queries. The 'leads' collection is deprecated as leads are derived from conversations. 'pipelineStages' and 'tags' remain as global collections for now."
   }
 }

@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/popover';
 import { BookText, Loader2 } from 'lucide-react';
 import type { Template } from '@/lib/types';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { useMemo } from 'react';
 
@@ -17,11 +17,12 @@ interface TemplatePickerProps {
 
 export default function TemplatePicker({ onSelectTemplate }: TemplatePickerProps) {
   const firestore = useFirestore();
+  const { user } = useUser();
 
   const templatesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'templates'), orderBy('category'), orderBy('title'));
-  }, [firestore]);
+    if (!firestore || !user) return null;
+    return query(collection(firestore, `users/${user.uid}/templates`), orderBy('category'), orderBy('title'));
+  }, [firestore, user]);
 
   const { data: templates, isLoading } = useCollection<Template>(templatesQuery);
 

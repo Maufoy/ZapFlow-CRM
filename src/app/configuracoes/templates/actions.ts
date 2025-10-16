@@ -6,9 +6,15 @@ import { revalidatePath } from 'next/cache';
 import type { Template } from '@/lib/types';
 
 interface TemplatePayload {
+  userId: string;
   title: string;
   body: string;
-  category: string; // For now, we'll use category name directly
+  category: string;
+}
+
+interface DeletePayload {
+    userId: string;
+    templateId: string;
 }
 
 export async function createTemplate(payload: TemplatePayload): Promise<{ success: boolean; error?: string }> {
@@ -22,10 +28,8 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
   }
 
   try {
-    const templatesRef = db.collection('templates');
+    const templatesRef = db.collection('users').doc(payload.userId).collection('templates');
     
-    // In a real app, you might want to find or create a category doc and get its ID.
-    // For now, we'll store the category name directly.
     const newTemplate: Omit<Template, 'id'> = {
       title: payload.title,
       body: payload.body,
@@ -34,7 +38,6 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
 
     await templatesRef.add(newTemplate);
     
-    // Revalidate the path to show the new template in the list
     revalidatePath('/configuracoes');
 
     return { success: true };
@@ -44,7 +47,7 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
   }
 }
 
-export async function deleteTemplate(id: string): Promise<{ success: boolean; error?: string }> {
+export async function deleteTemplate(payload: DeletePayload): Promise<{ success: boolean; error?: string }> {
      let db: FirebaseFirestore.Firestore;
      try {
         const adminApp = initializeAdminApp();
@@ -54,7 +57,7 @@ export async function deleteTemplate(id: string): Promise<{ success: boolean; er
      }
 
     try {
-        const templateRef = db.collection('templates').doc(id);
+        const templateRef = db.collection('users').doc(payload.userId).collection('templates').doc(payload.templateId);
         await templateRef.delete();
         
         revalidatePath('/configuracoes');
