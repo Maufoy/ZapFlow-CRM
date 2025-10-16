@@ -25,7 +25,7 @@ import Composer from './composer';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import {
@@ -34,8 +34,6 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuCheckboxItem,
-  DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
@@ -80,13 +78,6 @@ export default function ChatWindow({
     return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
   }, [firestore]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
-
-  const tagsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
-  }, [firestore]);
-  const { data: allTags } = useCollection<Tag>(tagsQuery);
-
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -174,24 +165,6 @@ export default function ChatWindow({
         }
     };
 
-    const handleTagToggle = async (tag: Tag, checked: boolean) => {
-      if (!firestore || !user) return;
-      const conversationRef = doc(firestore, `users/${user.uid}/conversations/${conversation.id}`);
-      
-      const updateOperation = checked ? arrayUnion(tag) : arrayRemove(tag);
-      
-      try {
-          await updateDoc(conversationRef, { tags: updateOperation });
-           toast({
-              title: `Tag ${checked ? 'adicionada' : 'removida'}`,
-              description: `A tag "${tag.name}" foi ${checked ? 'adicionada à' : 'removida da'} conversa.`
-          });
-      } catch (error) {
-           toast({ variant: 'destructive', title: "Erro ao atualizar tags", description: "Não foi possível modificar as tags da conversa." });
-           console.error("Error toggling tag:", error);
-      }
-    };
-    
     const handleDeleteConversation = async () => {
         if (!firestore) return;
         const conversationRef = doc(firestore, `users/${userId}/conversations/${conversation.id}`);
@@ -228,8 +201,6 @@ export default function ChatWindow({
       </div>
     );
   }
-
-  const conversationTagIds = new Set(conversation.tags.map(t => t.id));
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -323,27 +294,6 @@ export default function ChatWindow({
             {conversation.tags.map(tag => (
                 <TagBadge key={tag.id} tag={tag} />
             ))}
-             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" className="h-6 w-6 text-muted-foreground">
-                        <Plus className="h-3 w-3" />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                    <DropdownMenuLabel>Aplicar tags</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {allTags?.map(tag => (
-                        <DropdownMenuCheckboxItem
-                            key={tag.id}
-                            checked={conversationTagIds.has(tag.id)}
-                            onCheckedChange={(checked) => handleTagToggle(tag, checked)}
-                            onSelect={(e) => e.preventDefault()}
-                        >
-                            {tag.name}
-                        </DropdownMenuCheckboxItem>
-                    ))}
-                </DropdownMenuContent>
-            </DropdownMenu>
         </div>
          <Button variant="ghost" size="sm" onClick={onOpenLeadDetails} className="md:hidden ml-auto">
             Ver detalhes
