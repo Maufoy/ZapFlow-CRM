@@ -49,6 +49,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { sendMessage as sendApiMessage } from '@/app/api/sendMessage/actions';
 import { users as mockUsers } from '@/lib/mock-data';
+import { Plus } from 'lucide-react';
 
 
 interface ChatWindowProps {
@@ -128,14 +129,13 @@ export default function ChatWindow({
     }
     
     try {
-      // We call our new server action to handle the logic
       const result = await sendApiMessage({
         instanceName: connectedInstance.instanceName,
         number: conversation.contact.phone,
         text: text,
       });
 
-      if (!result.success) {
+      if (result && !result.success) {
          throw new Error(result.error || "Erro desconhecido ao enviar para o WhatsApp");
       }
 
@@ -200,7 +200,7 @@ export default function ChatWindow({
 
   if (!conversation) {
     return (
-      <div className="hidden md:flex flex-1 flex-col items-center justify-center text-center text-muted-foreground bg-background">
+      <div className="hidden md:flex flex-1 flex-col items-center justify-center text-center text-muted-foreground">
         <MessageSquare className="h-12 w-12 mb-4" />
         <h2 className="text-xl font-semibold">Selecione uma conversa</h2>
         <p className="max-w-xs mt-1">Escolha uma conversa da lista à esquerda para começar a conversar.</p>
@@ -210,7 +210,7 @@ export default function ChatWindow({
 
   return (
     <div className="flex flex-col h-full bg-background">
-      <div className="flex items-center p-3 border-b bg-card">
+      <div className="flex items-center p-3 border-b">
         <Button variant="ghost" size="icon" className="md:hidden mr-2" onClick={onBack}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -272,7 +272,7 @@ export default function ChatWindow({
         </div>
       </div>
       
-      <div className="p-3 border-b flex flex-wrap items-center gap-x-4 gap-y-2 text-sm bg-card">
+      <div className="p-3 border-b flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Etapa:</span>
             <Select value={conversation.stage} onValueChange={handleUpdateStage}>
