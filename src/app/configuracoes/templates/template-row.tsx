@@ -24,20 +24,24 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, Loader2 } from 'lucide-react';
 import { Template } from '@/lib/types';
+import { useState } from 'react';
 
 
 export function TemplateRow({ template, userId }: { template: Template, userId: string }) {
     const { toast } = useToast();
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const handleDelete = async (templateId: string) => {
+        setIsDeleting(true);
         const result = await deleteTemplate({ templateId, userId });
         if (result.success) {
             toast({ title: "Template apagado", description: "A mensagem rápida foi removida.", variant: "destructive" });
         } else {
             toast({ variant: 'destructive', title: "Erro ao apagar", description: result.error });
         }
+        setIsDeleting(false);
     };
     
     return (
@@ -49,8 +53,8 @@ export function TemplateRow({ template, userId }: { template: Template, userId: 
                <AlertDialog>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
+                      <Button variant="ghost" size="icon" disabled={isDeleting}>
+                        {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">

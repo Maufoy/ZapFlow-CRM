@@ -1,7 +1,7 @@
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
-import { getFirestore, query, collection, where, getDocs, orderBy } from 'firebase-admin/firestore';
+import { getFirestore, query, collection, where, getDocs, orderBy, doc, addDoc } from 'firebase-admin/firestore'; // Adicionado 'doc' e 'addDoc'
 import { revalidatePath } from 'next/cache';
 import type { Template } from '@/lib/types';
 
@@ -87,10 +87,10 @@ export async function deleteTemplate(payload: DeletePayload): Promise<{ success:
         // Security: We don't technically need to check the userId here if rules are set up,
         // but it's good practice for server-side actions.
         const templateRef = doc(db, 'templates', payload.templateId);
-        // const templateDoc = await templateRef.get();
-        // if (!templateDoc.exists() || templateDoc.data()?.userId !== payload.userId) {
-        //    return { success: false, error: 'Permission denied or template not found.' };
-        // }
+        const templateDoc = await templateRef.get();
+        if (!templateDoc.exists() || templateDoc.data()?.userId !== payload.userId) {
+           return { success: false, error: 'Permission denied or template not found.' };
+        }
 
         await templateRef.delete();
         
