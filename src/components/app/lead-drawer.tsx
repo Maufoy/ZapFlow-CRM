@@ -5,6 +5,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetDescription,
+  SheetFooter,
 } from '@/components/ui/sheet';
 import {
   Tabs,
@@ -20,9 +21,12 @@ import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Button } from '../ui/button';
 import TagBadge from './tag-badge';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
-import { users } from '@/lib/mock-data';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { collection, query, orderBy, doc, updateDoc } from 'firebase/firestore';
+import { users as mockUsers } from '@/lib/mock-data';
+import { useState, useEffect } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2 } from 'lucide-react';
 
 
 interface LeadDrawerProps {
@@ -32,13 +36,69 @@ interface LeadDrawerProps {
 }
 
 export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerProps) {
+  const { user } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
   
+  const [stage, setStage] = useState(lead.stage);
+  const [ownerId, setOwnerId] = useState(lead.owner.id);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Using mock users to avoid permission errors
+  const users = mockUsers;
+
+  useEffect(() => {
+    setStage(lead.stage);
+    setOwnerId(lead.owner.id);
+  }, [lead]);
+
   const stagesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'pipelineStages'), orderBy('order', 'asc'));
   }, [firestore]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
+  
+  const hasChanges = stage !== lead.stage || ownerId !== lead.owner.id;
+
+  const handleSaveChanges = async () => {
+    if (!user || !firestore || !hasChanges) return;
+
+    setIsSaving(true);
+    const conversationRef = doc(firestore, `users/${user.uid}/conversations/${lead.id}`);
+    
+    try {
+        const newOwner = users?.find(u => u.id === ownerId);
+        if (!newOwner) {
+            throw new Error("Responsável selecionado não é válido.");
+        }
+
+        const updatedData: Record<string, any> = {};
+        if (stage !== lead.stage) {
+            updatedData.stage = stage;
+        }
+        if (ownerId !== lead.owner.id) {
+            updatedData.owner = newOwner;
+        }
+
+        await updateDoc(conversationRef, updatedData);
+
+        toast({
+            title: "Lead atualizado!",
+            description: "As informações do lead foram salvas com sucesso.",
+        });
+        onOpenChange(false); // Close drawer on success
+    } catch (error) {
+        console.error("Error updating lead:", error);
+        toast({
+            variant: 'destructive',
+            title: "Erro ao salvar",
+            description: "Não foi possível atualizar as informações do lead."
+        });
+    } finally {
+        setIsSaving(false);
+    }
+  };
+
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
@@ -65,18 +125,18 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
           <TabsContent value="resumo" className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
              <div className="space-y-2">
                 <Label htmlFor="value">Valor Estimado (R$)</Label>
-                <Input id="value" defaultValue={lead.value.toFixed(2)} />
+                <Input id="value" defaultValue={lead.value.toFixed(2)} readOnly />
             </div>
              <div className="space-y-2">
                 <Label htmlFor="owner">Responsável</Label>
-                <Select defaultValue={lead.owner.id}>
+                <Select value={ownerId} onValueChange={setOwnerId}>
                     <SelectTrigger id="owner"><SelectValue /></SelectTrigger>
                     <SelectContent>{users?.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
                 </Select>
             </div>
              <div className="space-y-2">
                 <Label htmlFor="stage">Etapa</Label>
-                 <Select defaultValue={lead.stage}>
+                 <Select value={stage} onValueChange={setStage}>
                     <SelectTrigger id="stage"><SelectValue /></SelectTrigger>
                     <SelectContent>{pipelineStages?.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
                 </Select>
@@ -91,10 +151,6 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
                     {lead.tags.map(tag => <TagBadge key={tag.id} tag={tag} />)}
                 </div>
             </div>
-             <div className="flex gap-2 pt-4">
-                <Button className="flex-1">Adicionar atividade</Button>
-                <Button variant="secondary" className="flex-1">Agendar lembrete</Button>
-             </div>
           </TabsContent>
           <TabsContent value="atividades" className="flex-1 flex items-center justify-center">
             <p className="text-muted-foreground">Nenhuma atividade registrada.</p>
@@ -103,6 +159,15 @@ export default function LeadDrawer({ lead, isOpen, onOpenChange }: LeadDrawerPro
              <p className="text-muted-foreground">Histórico de status em breve.</p>
           </TabsContent>
         </Tabs>
+        <SheetFooter className="p-6 border-t bg-background">
+            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
+                Cancelar
+            </Button>
+            <Button onClick={handleSaveChanges} disabled={!hasChanges || isSaving}>
+                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Salvar Alterações
+            </Button>
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   );
