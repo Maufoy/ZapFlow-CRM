@@ -5,7 +5,7 @@ import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
 import { collection, doc, query, orderBy, updateDoc, where, limit } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import type { Conversation, Lead, Template } from '@/lib/types';
+import type { Conversation, Lead } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import LeadDrawer from '@/components/app/lead-drawer';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -48,6 +48,14 @@ function InboxPageContent() {
   useEffect(() => {
     setIsClient(true);
   }, []);
+  
+  const handleSelectConversation = useCallback((conversation: Conversation) => {
+    setSelectedConversation(conversation);
+    if (conversation.unreadCount > 0 && firestore && user) {
+        const convRef = doc(firestore, `users/${user.uid}/conversations/${conversation.id}`);
+        updateDoc(convRef, { unreadCount: 0, status: 'respondido' }).catch(console.error);
+    }
+  }, [firestore, user]);
 
   const conversationsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -58,14 +66,6 @@ function InboxPageContent() {
   
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-
-  const handleSelectConversation = useCallback((conversation: Conversation) => {
-    setSelectedConversation(conversation);
-    if (conversation.unreadCount > 0 && firestore && user) {
-        const convRef = doc(firestore, `users/${user.uid}/conversations/${conversation.id}`);
-        updateDoc(convRef, { unreadCount: 0, status: 'respondido' }).catch(console.error);
-    }
-  }, [firestore, user]);
   
    useEffect(() => {
     if (isClient && !isAuthLoading && !user) {
