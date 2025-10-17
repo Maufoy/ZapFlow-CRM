@@ -1,26 +1,16 @@
 
 import { SettingsClientPage } from './settings-client';
 import AppLayout from '@/components/app/app-layout';
-import { getServerSession } from '@/lib/get-server-session';
 
-// A página principal continua a ser um Server Component
-export default async function SettingsPage() {
-  const session = await getServerSession();
-  const userId = session?.user.uid;
+// A página agora renderiza o client component diretamente,
+// que cuidará da lógica de autenticação.
+export default function SettingsPage() {
 
   return (
     <AppLayout>
       <div className="space-y-6">
         <h1 className="text-3xl font-bold tracking-tight">Configurações</h1>
-        {userId ? (
-            <SettingsClientPage
-                userId={userId}
-            />
-        ) : (
-            <div className="flex items-center justify-center min-h-[400px]">
-                <p>Usuário não autenticado. Por favor, faça login.</p>
-            </div>
-        )}
+        <SettingsClientPage />
       </div>
     </AppLayout>
   );

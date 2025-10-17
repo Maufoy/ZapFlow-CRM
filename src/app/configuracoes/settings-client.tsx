@@ -544,7 +544,7 @@ function IntegrationsTab() {
   )
 }
 
-export function SettingsClientPage({ userId }: { userId: string }) {
+export function SettingsClientPage() {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
   const [isClient, setIsClient] = useState(false);
@@ -587,7 +587,11 @@ export function SettingsClientPage({ userId }: { userId: string }) {
 
 
   if (!isClient || isAuthLoading || !user) {
-    return <div className="flex items-center justify-center min-h-[400px]">Carregando...</div>;
+    return (
+        <div className="flex items-center justify-center min-h-[400px]">
+            <p>Usuário não autenticado. Por favor, faça login.</p>
+        </div>
+    );
   }
 
   return (
@@ -618,12 +622,12 @@ export function SettingsClientPage({ userId }: { userId: string }) {
                     </DialogTrigger>
                 </CardHeader>
                 <CardContent>
-                   {activeTab === 'templates' && <TemplatesList userId={userId} />}
+                   {activeTab === 'templates' && <TemplatesList userId={user.uid} />}
                 </CardContent>
             </Card>
         </TabsContent>
         <TabsContent value="tags" className="mt-6">
-             {activeTab === 'tags' && <TagsAndStagesTab userId={userId} />}
+             {activeTab === 'tags' && <TagsAndStagesTab userId={user.uid} />}
         </TabsContent>
         <TabsContent value="integrations" className="mt-6">
             <IntegrationsTab />
