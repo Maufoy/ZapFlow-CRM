@@ -90,6 +90,7 @@ export default function ChatWindow({
 
   const templatesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
+    // Security Fix: Added where clause to filter templates by the current user's ID
     return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title', 'asc'));
   }, [firestore, user]);
   const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
@@ -333,5 +334,3 @@ export default function ChatWindow({
     </div>
   );
 }
-
-    
