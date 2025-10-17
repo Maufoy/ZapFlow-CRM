@@ -96,7 +96,6 @@ export default function ChatWindow({
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    // Updated query to look inside the user's subcollection
     return query(collection(firestore, 'whatsappInstances'), where('userId', '==', user.uid), limit(1));
   }, [firestore, user]);
   
