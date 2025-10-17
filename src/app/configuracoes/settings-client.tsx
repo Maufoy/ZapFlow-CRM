@@ -54,7 +54,7 @@ function GeneralTab() {
           <Label htmlFor="domainLabel">Domínio</Label>
           <Input id="domainLabel" defaultValue={COMPANY.domainLabel} readOnly />
         </div>
-        <Button onClick={handleSave}>Salvar Alterações</Button>
+        <Button onClick={handleSave}>ATUALIZAR DADOS DA EMPRESA</Button>
       </CardContent>
     </Card>
   )
