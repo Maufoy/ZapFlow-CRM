@@ -9,7 +9,7 @@ import {
   Archive,
   MailWarning,
 } from 'lucide-react';
-import type { Conversation, Message, WhatsappInstance, User, PipelineStage, Tag } from '@/lib/types';
+import type { Conversation, Message, WhatsappInstance, User, PipelineStage, Tag, Template } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import TagBadge from './tag-badge';
 import {
@@ -77,7 +77,7 @@ export default function ChatWindow({
 
   const stagesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return query(collection(firestore, 'pipelineStages'), where('userId', '==', user.uid), orderBy('order', 'asc'));
+    return query(collection(firestore, `users/${user.uid}/pipelineStages`), orderBy('order', 'asc'));
   }, [firestore, user]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
   
@@ -87,10 +87,16 @@ export default function ChatWindow({
   }, [firestore]);
   const { data: allTags } = useCollection<Tag>(allTagsQuery);
 
+  const templatesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title', 'asc'));
+  }, [firestore, user]);
+  const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
+
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return query(collection(firestore, `users/${user.uid}/whatsappInstances`), limit(1));
+    return query(collection(firestore, 'whatsappInstances'), where('userId', '==', user.uid), limit(1));
   }, [firestore, user]);
   
   const { data: whatsappInstances } = useCollection<WhatsappInstance>(whatsappInstancesQuery);
@@ -318,7 +324,11 @@ export default function ChatWindow({
         </div>
       </ScrollArea>
 
-      <Composer onSendMessage={handleSendMessage} />
+      <Composer 
+        onSendMessage={handleSendMessage} 
+        templates={templates}
+        isLoadingTemplates={isLoadingTemplates}
+      />
     </div>
   );
 }
