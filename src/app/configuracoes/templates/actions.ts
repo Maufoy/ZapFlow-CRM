@@ -12,47 +12,10 @@ interface TemplatePayload {
   category: string;
 }
 
-interface GetTemplatesPayload {
-    userId: string;
-}
-
 interface DeletePayload {
     userId: string;
     templateId: string;
 }
-
-export async function getTemplates(payload: GetTemplatesPayload): Promise<{ success: boolean; templates?: Template[]; error?: string }> {
-    try {
-        const adminApp = initializeAdminApp();
-        const db = getFirestore(adminApp);
-        
-        const templatesRef = collection(db, 'templates');
-        const q = query(templatesRef, where('userId', '==', payload.userId), orderBy('title'));
-
-        const snapshot = await getDocs(q);
-        
-        if (snapshot.empty) {
-            return { success: true, templates: [] };
-        }
-        
-        const templates = snapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                title: data.title || 'Template sem título', 
-                body: data.body || '',
-                category: data.category || '',
-                userId: data.userId,
-            } as Template;
-        });
-
-        return { success: true, templates };
-    } catch (error: any) {
-        console.error('Error getting templates:', error);
-        return { success: false, error: 'Failed to fetch' };
-    }
-}
-
 
 export async function createTemplate(payload: TemplatePayload): Promise<{ success: boolean; error?: string }> {
   try {
