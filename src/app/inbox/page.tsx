@@ -3,9 +3,9 @@ import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
-import { collection, doc, query, orderBy, updateDoc, where, limit } from 'firebase/firestore';
+import { collection, doc, query, orderBy, updateDoc } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import type { Conversation, Lead, Template } from '@/lib/types';
+import type { Conversation, Lead } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import LeadDrawer from '@/components/app/lead-drawer';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -44,6 +44,8 @@ function InboxPageContent() {
   const searchParams = useSearchParams();
   const firestore = useFirestore();
   const [isClient, setIsClient] = useState(false);
+  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
@@ -56,22 +58,13 @@ function InboxPageContent() {
         updateDoc(convRef, { unreadCount: 0, status: 'respondido' }).catch(console.error);
     }
   }, [firestore, user]);
-
+  
   const conversationsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, `users/${user.uid}/conversations`), orderBy('lastContactISO', 'desc'));
   }, [firestore, user]);
 
   const { data: conversations, isLoading: isConversationsLoading, error: conversationsError } = useCollection<Conversation>(conversationsQuery);
-  
-  const templatesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title', 'asc'));
-  }, [firestore, user]);
-  const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
-
-  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   
    useEffect(() => {
     if (isClient && !isAuthLoading && !user) {
@@ -88,14 +81,11 @@ function InboxPageContent() {
       const conversationToSelect = conversations.find(c => c.id === conversationIdFromUrl);
       if (conversationToSelect) {
         handleSelectConversation(conversationToSelect);
-        // Clean the URL param after selection
         router.replace('/inbox', { scroll: false });
       }
     } else if (!selectedConversation) {
-      // Auto-select the first conversation if none is selected from URL
       handleSelectConversation(conversations[0]);
     }
-     // If a conversation is selected, make sure it's up-to-date with the latest data from the collection
      if (conversations && selectedConversation) {
       const updatedSelected = conversations.find(c => c.id === selectedConversation.id) || null;
       setSelectedConversation(updatedSelected);
@@ -153,8 +143,6 @@ function InboxPageContent() {
               userId={user.uid}
               onBack={() => setSelectedConversation(null)}
               onOpenLeadDetails={() => setIsDrawerOpen(true)}
-              templates={templates}
-              isLoadingTemplates={isLoadingTemplates}
             />
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground p-4 bg-background">
@@ -200,5 +188,3 @@ export default function InboxPage() {
         </Suspense>
     )
 }
-
-    

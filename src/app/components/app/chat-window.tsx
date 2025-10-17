@@ -24,17 +24,15 @@ import Composer from './composer';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit, arrayUnion, arrayRemove, where } from 'firebase/firestore';
+import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuCheckboxItem,
-  DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
@@ -49,7 +47,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { sendMessage as sendApiMessage } from '@/app/api/sendMessage/actions';
 import { users as mockUsers } from '@/lib/mock-data';
-import { Plus } from 'lucide-react';
 
 
 interface ChatWindowProps {
@@ -81,18 +78,11 @@ export default function ChatWindow({
   }, [firestore, user]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
   
-  const allTagsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
-  }, [firestore]);
-  const { data: allTags } = useCollection<Tag>(allTagsQuery);
-
   const templatesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title', 'asc'));
   }, [firestore, user]);
   const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
-
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
