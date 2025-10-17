@@ -65,6 +65,14 @@ function InboxPageContent() {
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
+  const handleSelectConversation = useCallback((conversation: Conversation) => {
+    setSelectedConversation(conversation);
+    if (conversation.unreadCount > 0 && firestore && user) {
+        const convRef = doc(firestore, `users/${user.uid}/conversations/${conversation.id}`);
+        updateDoc(convRef, { unreadCount: 0, status: 'respondido' }).catch(console.error);
+    }
+  }, [firestore, user]);
+
    useEffect(() => {
     if (isClient && !isAuthLoading && !user) {
       router.push('/login');
@@ -93,14 +101,6 @@ function InboxPageContent() {
       setSelectedConversation(updatedSelected);
     }
   }, [conversations, searchParams, router, handleSelectConversation, selectedConversation]);
-
-  const handleSelectConversation = useCallback((conversation: Conversation) => {
-    setSelectedConversation(conversation);
-    if (conversation.unreadCount > 0 && firestore && user) {
-        const convRef = doc(firestore, `users/${user.uid}/conversations/${conversation.id}`);
-        updateDoc(convRef, { unreadCount: 0, status: 'respondido' }).catch(console.error);
-    }
-  }, [firestore, user]);
 
   const selectedLead = useMemo(() => {
     if (!selectedConversation) return null;
