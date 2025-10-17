@@ -1,3 +1,4 @@
+
 'use client';
 import { type ReactNode, useMemo } from 'react';
 import AppHeader from './header';
@@ -23,8 +24,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    // A consulta agora inclui o filtro 'where' para corresponder às regras de segurança.
-    return query(collection(firestore, `users/${user.uid}/whatsappInstances`), where('userId', '==', user.uid), limit(1));
+    return query(collection(firestore, 'whatsappInstances'), where('userId', '==', user.uid), limit(1));
   }, [firestore, user]);
   
   const { data: whatsappInstances } = useCollection<WhatsappInstance>(whatsappInstancesQuery);

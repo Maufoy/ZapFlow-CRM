@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Conversation": {
@@ -240,6 +241,10 @@
       "type": "object",
       "description": "Stores configuration for a user's WhatsApp Business API instance.",
       "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this instance."
+        },
         "instanceName": {
           "type": "string",
           "description": "The unique name of the Evolution API instance."
@@ -250,6 +255,7 @@
         }
       },
       "required": [
+        "userId",
         "instanceName",
         "isConnected"
       ]
@@ -304,10 +310,6 @@
         "schema": "PipelineStage",
         "description": "Stores the customizable stages of the sales pipeline for a specific user. Path-based ownership simplifies security rules."
       },
-       "/users/{userId}/whatsappInstances/{instanceId}": {
-        "schema": "WhatsappInstance",
-        "description": "Stores WhatsApp instance configurations for a specific user."
-      },
       "/templates/{templateId}": {
         "schema": "Template",
         "description": "Stores message templates. This is a root collection. Security rules will enforce that users can only access templates where the 'userId' field matches their UID."
@@ -315,8 +317,12 @@
       "/tags/{tagId}": {
         "schema": "Tag",
         "description": "Stores tags. These are global for simplicity. All authenticated users can read, and perhaps only admins should write in a real app."
+      },
+       "/whatsappInstances/{instanceId}": {
+        "schema": "WhatsappInstance",
+        "description": "Stores WhatsApp instance configurations. This is a root collection. Security rules will enforce that users can only access instances where the 'userId' field matches their UID."
       }
     },
-    "reasoning": "The Firestore structure is designed for user data isolation. `conversations`, `pipelineStages` and `whatsappInstances` are subcollections of `users` to enforce strict ownership via path-based security rules. `templates` is a root collection, but each document contains a 'userId' field for secure, user-specific querying. 'tags' remains a global collection for simplicity."
+    "reasoning": "The Firestore structure is designed for user data isolation. `conversations` and `pipelineStages` are subcollections of `users` to enforce strict ownership via path-based security rules. `templates` and `whatsappInstances` are root collections, but each document contains a 'userId' field for secure, user-specific querying. 'tags' remains a global collection for simplicity."
   }
 }

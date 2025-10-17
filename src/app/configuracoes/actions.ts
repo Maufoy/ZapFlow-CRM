@@ -1,3 +1,4 @@
+
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
@@ -17,10 +18,10 @@ export async function createWhatsappInstance(payload: CreateInstancePayload): Pr
     const adminApp = initializeAdminApp();
     const db = getFirestore(adminApp);
     
-    // Changed to addDoc on the subcollection
-    const instanceRef = collection(db, `users/${userId}/whatsappInstances`);
+    const instanceRef = collection(db, 'whatsappInstances');
 
-    const newInstance: Omit<WhatsappInstance, 'id' | 'userId'> = {
+    const newInstance: Omit<WhatsappInstance, 'id'> = {
+      userId,
       instanceName,
       isConnected: true,
     };

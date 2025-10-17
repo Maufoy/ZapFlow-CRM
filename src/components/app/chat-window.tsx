@@ -1,3 +1,4 @@
+
 'use client';
 import {
   ArrowLeft,
@@ -96,7 +97,7 @@ export default function ChatWindow({
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return query(collection(firestore, `users/${user.uid}/whatsappInstances`), limit(1));
+    return query(collection(firestore, 'whatsappInstances'), where('userId', '==', user.uid), limit(1));
   }, [firestore, user]);
   
   const { data: whatsappInstances } = useCollection<WhatsappInstance>(whatsappInstancesQuery);
