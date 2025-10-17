@@ -56,12 +56,6 @@ function InboxPageContent() {
 
   const { data: conversations, isLoading: isConversationsLoading, error: conversationsError } = useCollection<Conversation>(conversationsQuery);
   
-  const templatesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title', 'asc'));
-  }, [firestore, user]);
-  const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
-
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -153,8 +147,6 @@ function InboxPageContent() {
               userId={user.uid}
               onBack={() => setSelectedConversation(null)}
               onOpenLeadDetails={() => setIsDrawerOpen(true)}
-              templates={templates}
-              isLoadingTemplates={isLoadingTemplates}
             />
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground p-4 bg-background">
