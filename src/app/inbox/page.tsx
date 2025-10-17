@@ -5,7 +5,7 @@ import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
 import { collection, doc, query, orderBy, updateDoc, where, limit } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import type { Conversation, Message, Contact, User, Lead, Template } from '@/lib/types';
+import type { Conversation, Lead, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import LeadDrawer from '@/components/app/lead-drawer';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -56,7 +56,6 @@ function InboxPageContent() {
 
   const { data: conversations, isLoading: isConversationsLoading, error: conversationsError } = useCollection<Conversation>(conversationsQuery);
   
-
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -67,7 +66,7 @@ function InboxPageContent() {
         updateDoc(convRef, { unreadCount: 0, status: 'respondido' }).catch(console.error);
     }
   }, [firestore, user]);
-
+  
    useEffect(() => {
     if (isClient && !isAuthLoading && !user) {
       router.push('/login');
