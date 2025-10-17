@@ -2,93 +2,87 @@
  * @fileoverview Firestore Security Rules for the CRM application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model. Users can only read and write data
- * associated with their own user ID, with the exception of publicly readable tags.
+ * This ruleset enforces a strict user-ownership model, ensuring that users can only
+ * access data explicitly associated with their accounts. It prioritizes data
+ * isolation and prevents unauthorized access.
  *
  * Data Structure:
- * - User profiles, conversations, pipeline stages, and WhatsApp instances are nested under /users/{userId}.
- * - Templates and WhatsApp Instances are stored in root collections with a `userId` field to link them to the owner.
- * - Tags are in a root collection and are globally readable.
+ * - User profiles are stored under `/users/{userId}`, where {userId} matches the
+ *   Firebase Auth UID.
+ * - User-specific data (conversations, pipeline stages, WhatsApp instances, and templates)
+ *   is nested under `/users/{userId}` or stored with a `userId` field that matches
+ *   the document's owner.
+ * - Tags are stored in the `/tags` collection and are globally readable, but write
+ *   access should eventually be limited to admins.
  *
  * Key Security Decisions:
- * - Users can only list their own documents in user-scoped subcollections.
- * - Root collections (templates, whatsappInstances) require matching `userId` in the document with the authenticated user's UID.
- * - Tags are publicly readable, but write access is not secured in this prototype (TODO).
+ * - User listing is disallowed for privacy.
+ * - Read-only collections (none currently exist) would use `allow get, list: if true;`.
+ * - Ambiguous relationships default to owner-only access.
  *
  * Denormalization for Authorization:
- * - Templates and WhatsApp Instances both store a `userId` to avoid needing a collection group query to determine ownership.
- *
- * Structural Segregation:
- * - Private user data is stored under the `/users/{userId}` path, ensuring it is not accidentally exposed.
+ * The ruleset relies on the `userId` field within documents in the `/templates` and
+ * `/whatsappInstances` collections for authorization. This avoids complex queries
+ * and ensures efficient rule evaluation.  The same applies to the `conversations` and `pipelineStages` subcollections.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Checks if the request is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * @description Checks if the authenticated user's UID matches the provided userId.
-     */
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
 
-    /**
-     * @description Checks if the authenticated user's UID matches the provided userId and the resource exists.
-     */
     function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
+        return isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Rule for user profiles.
+     * @description Secures user profiles, allowing only the owner to read and write their own data.
      * @path /users/{userId}
-     * @allow (create) - User with UID 'user123' creates their profile at /users/user123.
-     * @deny (create) - User with UID 'user123' tries to create a profile at /users/user456.
-     * @allow (get, update, delete) - User with UID 'user123' reads/updates/deletes their profile at /users/user123.
-     * @deny (get, update, delete) - User with UID 'user123' tries to read/update/delete the profile at /users/user456.
-     * @principle Enforces document ownership for writes and reads. Validates relational integrity by checking that document id matches the user id.
+     * @allow (create) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can create their own profile at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @allow (get, update, delete) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can read/update/delete their profile at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @deny (create) User abc cannot create a profile for pJ1kgbU2ISOXqqpVAElZSboEF5H2 at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @deny (get, update, delete) User abc cannot read/update/delete the profile of pJ1kgbU2ISOXqqpVAElZSboEF5H2 at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @principle Enforces document ownership for all operations on user profiles.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && resource.data.id == userId; // Enforce immutability of id on update
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
     }
 
-    /**
-     * @description Rules for conversations within a user's profile.
-     * @path /users/{userId}/conversations/{conversationId}
-     * @allow (create) - User with UID 'user123' creates a conversation at /users/user123/conversations/conv456.
-     * @deny (create) - User with UID 'user123' tries to create a conversation at /users/user456/conversations/conv456.
-     * @allow (get, list, update, delete) - User with UID 'user123' manages their conversations at /users/user123/conversations/....
-     * @deny (get, list, update, delete) - User with UID 'user123' tries to manage conversations at /users/user456/conversations/....
-     * @principle Restricts access to a user's own data tree.
-     */
+     /**
+      * @description Secures conversations, allowing only the owner to read and write conversations under their user ID.
+      * @path /users/{userId}/conversations/{conversationId}
+      * @allow (create) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can create a conversation at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2/conversations/123.
+      * @allow (get, list, update, delete) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can read/list/update/delete conversations at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2/conversations/123.
+      * @deny (create) User abc cannot create a conversation for pJ1kgbU2ISOXqqpVAElZSboEF5H2 at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2/conversations/123.
+      * @deny (get, list, update, delete) User abc cannot read/list/update/delete conversations of pJ1kgbU2ISOXqqpVAElZSboEF5H2 at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2/conversations/123.
+      * @principle Enforces document ownership for all operations on conversations.
+      */
     match /users/{userId}/conversations/{conversationId} {
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
-
     }
 
     /**
-     * @description Rules for messages within a conversation.
+     * @description Secures messages within conversations, inheriting ownership from the parent conversation.
      * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}
-     * @allow (create) - User with UID 'user123' creates a message at /users/user123/conversations/conv456/messages/msg789.
-     * @deny (create) - User with UID 'user123' tries to create a message at /users/user456/conversations/conv456/messages/msg789.
-     * @allow (get, list, update, delete) - User with UID 'user123' manages their messages at /users/user123/conversations/.../messages/....
-     * @deny (get, list, update, delete) - User with UID 'user123' tries to manage messages at /users/user456/conversations/.../messages/....
-     * @principle Restricts access to a user's own data tree.
+     * @allow (create) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can create a message in their conversation.
+     * @allow (get, list, update, delete) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can read/list/update/delete messages in their conversation.
+     * @deny (create) User abc cannot create a message in pJ1kgbU2ISOXqqpVAElZSboEF5H2's conversation.
+     * @deny (get, list, update, delete) User abc cannot read/list/update/delete messages in pJ1kgbU2ISOXqqpVAElZSboEF5H2's conversation.
+     * @principle Enforces document ownership for all operations on messages, based on the parent conversation's ownership.
      */
     match /users/{userId}/conversations/{conversationId}/messages/{messageId} {
       allow get: if isOwner(userId);
@@ -99,66 +93,83 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for pipeline stages within a user's profile.
+     * @description Secures pipeline stages, allowing only the owner to read and write stages under their user ID.
      * @path /users/{userId}/pipelineStages/{stageId}
-     * @allow (create) - User with UID 'user123' creates a pipeline stage at /users/user123/pipelineStages/stage456.
-     * @deny (create) - User with UID 'user123' tries to create a pipeline stage at /users/user456/pipelineStages/stage456.
-     * @allow (get, list, update, delete) - User with UID 'user123' manages their pipeline stages at /users/user123/pipelineStages/....
-     * @deny (get, list, update, delete) - User with UID 'user123' tries to manage pipeline stages at /users/user456/pipelineStages/....
-     * @principle Restricts access to a user's own data tree.
+     * @allow (create) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can create a pipeline stage at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2/pipelineStages/123.
+     * @allow (get, list, update, delete) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can read/list/update/delete pipeline stages at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2/pipelineStages/123.
+     * @deny (create) User abc cannot create a pipeline stage for pJ1kgbU2ISOXqqpVAElZSboEF5H2 at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2/pipelineStages/123.
+     * @deny (get, list, update, delete) User abc cannot read/list/update/delete pipeline stages of pJ1kgbU2ISOXqqpVAElZSboEF5H2 at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2/pipelineStages/123.
+     * @principle Enforces document ownership for all operations on pipeline stages.
      */
     match /users/{userId}/pipelineStages/{stageId} {
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Rules for message templates.
+     * @description Secures message templates, allowing only the owner (specified in the userId field) to read and write.
      * @path /templates/{templateId}
-     * @allow (create) - User with UID 'user123' creates a template at /templates/template456 with userId: 'user123'.
-     * @deny (create) - User with UID 'user123' tries to create a template at /templates/template456 with userId: 'user456'.
-     * @allow (get, list, update, delete) - User with UID 'user123' manages their templates at /templates/template456 with userId: 'user123'.
-     * @deny (get, list, update, delete) - User with UID 'user123' tries to manage templates at /templates/template456 with userId: 'user456'.
-     * @principle Enforces document ownership for writes and reads based on the userId field.
+     * @allow (create) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can create a template with userId=pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @allow (get, list, update, delete) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can read/list/update/delete their templates where userId=pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @deny (create) User abc cannot create a template for pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @deny (get, list, update, delete) User abc cannot read/list/update/delete templates of pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @principle Enforces document ownership based on the userId field within the template document.
      */
     match /templates/{templateId} {
       allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.userId);
-      allow delete: if isExistingOwner(resource.data.userId);
+      allow update: if isSignedIn() && isExistingOwner(resource.data.userId);
+      allow delete: if isSignedIn() && isExistingOwner(resource.data.userId);
     }
 
     /**
-     * @description Rules for tags.
+     * @description Secures tags.  All authenticated users can read. Write access is not secured, but should be limited to admins in a real application.
      * @path /tags/{tagId}
-     * @allow (get, list) - Any authenticated user can read tags.
-     * @deny (create, update, delete) -  No write access for this prototype.
-     * @principle Tags are globally readable for convenience.
+     * @allow (get, list) Any signed-in user can read/list tags.
+     * @allow (create, update, delete) Any signed-in user can create/update/delete tags.  THIS SHOULD BE RESTRICTED TO ADMINS.
+     * @principle Allows public read access for tags.  Write access is currently open, but should be restricted.
      */
     match /tags/{tagId} {
-      allow get, list: if true;
-      allow create, update, delete: if false; // TODO: Add admin role check for writes in the future
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn();
     }
 
     /**
-     * @description Rules for WhatsApp instance configurations.
-     * @path   /whatsappInstances/{instanceId}
-     * @allow  (create) - User with UID 'user123' creates an instance at /whatsappInstances/instance456 with userId: 'user123'.
-     * @deny   (create) - User with UID 'user123' tries to create an instance at /whatsappInstances/instance456 with userId: 'user456'.
-     * @allow  (get, list, update, delete) - User with UID 'user123' manages their instances at /whatsappInstances/instance456 with userId: 'user123'.
-     * @deny   (get, list, update, delete) - User with UID 'user123' tries to manage instances at /whatsappInstances/instance456 with userId: 'user456'.
-     * @principle Enforces document ownership for writes and reads based on the userId field.
+     * @description Secures WhatsApp instance configurations, allowing only the owner (specified in the userId field) to read and write.
+     * @path /whatsappInstances/{instanceId}
+     * @allow (create) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can create an instance with userId=pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @allow (get, list, update, delete) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can read/list/update/delete their instances where userId=pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @deny (create) User abc cannot create an instance for pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @deny (get, list, update, delete) User abc cannot read/list/update/delete instances of pJ1kgbU2ISOXqqpVAElZSboEF5H2.
+     * @principle Enforces document ownership based on the userId field within the WhatsAppInstance document.
      */
     match /whatsappInstances/{instanceId} {
       allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.userId);
-      allow delete: if isExistingOwner(resource.data.userId);
+      allow update: if isSignedIn() && isExistingOwner(resource.data.userId);
+      allow delete: if isSignedIn() && isExistingOwner(resource.data.userId);
+    }
+
+     /**
+      * @description Secures whatsappInstances subcollection, allowing only the owner to list their own documents.
+      * @path /users/{userId}/whatsappInstances/{instanceId}
+      * @allow (list) User pJ1kgbU2ISOXqqpVAElZSboEF5H2 can list their own whatsappInstances at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2/whatsappInstances.
+      * @deny (list) User abc cannot list the whatsappInstances of pJ1kgbU2ISOXqqpVAElZSboEF5H2 at /users/pJ1kgbU2ISOXqqpVAElZSboEF5H2/whatsappInstances.
+      * @principle Enforces path-based ownership for listing whatsappInstances.
+      */
+    match /users/{userId}/whatsappInstances/{instanceId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
   }
 }
