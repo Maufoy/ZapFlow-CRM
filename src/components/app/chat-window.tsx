@@ -326,7 +326,7 @@ export default function ChatWindow({
 
       <Composer 
         onSendMessage={handleSendMessage} 
-        templates={templates} 
+        templates={templates}
         isLoadingTemplates={isLoadingTemplates}
       />
     </div>

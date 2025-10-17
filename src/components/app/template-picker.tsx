@@ -10,7 +10,7 @@ import type { Template } from '@/lib/types';
 import { useMemo, useState } from 'react';
 
 interface TemplatePickerProps {
-    templates: Template[] | null;
+    templates: Template[];
     isLoading: boolean;
     onSelectTemplate: (body: string) => void;
 }

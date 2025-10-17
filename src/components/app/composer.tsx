@@ -9,8 +9,8 @@ import type { Template } from '@/lib/types';
 
 interface ComposerProps {
   onSendMessage: (text: string) => Promise<void>;
-  templates: Template[] | null | undefined;
-  isLoadingTemplates: boolean;
+  templates?: Template[] | null;
+  isLoadingTemplates?: boolean;
 }
 
 export default function Composer({ onSendMessage, templates, isLoadingTemplates }: ComposerProps) {
@@ -52,8 +52,8 @@ export default function Composer({ onSendMessage, templates, isLoadingTemplates 
         <div className="flex items-center gap-1">
           <TemplatePicker 
             onSelectTemplate={handleTemplateSelect} 
-            templates={templates}
-            isLoading={isLoadingTemplates}
+            templates={templates || []}
+            isLoading={isLoadingTemplates || false}
           />
           <Button variant="ghost" size="icon">
             <Paperclip className="h-5 w-5 text-muted-foreground" />
