@@ -33,9 +33,10 @@ export function TemplateRow({ template, userId }: { template: Template, userId: 
     const { toast } = useToast();
     const [isDeleting, setIsDeleting] = useState(false);
 
-    const handleDelete = async (templateId: string) => {
+    const handleDelete = async () => {
+        if (!template.id) return;
         setIsDeleting(true);
-        const result = await deleteTemplate({ templateId, userId });
+        const result = await deleteTemplate({ templateId: template.id, userId });
         if (result.success) {
             toast({ title: "Template apagado", description: "A mensagem rápida foi removida.", variant: "destructive" });
         } else {
@@ -73,7 +74,7 @@ export function TemplateRow({ template, userId }: { template: Template, userId: 
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => handleDelete(template.id)} className="bg-destructive hover:bg-destructive/90">
+                      <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
                         Sim, apagar
                       </AlertDialogAction>
                     </AlertDialogFooter>
