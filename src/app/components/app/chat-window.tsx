@@ -55,6 +55,8 @@ import { Plus } from 'lucide-react';
 interface ChatWindowProps {
   conversation: Conversation;
   userId: string;
+  templates: Template[] | null;
+  isLoadingTemplates: boolean;
   onBack: () => void;
   onOpenLeadDetails: () => void;
 }
@@ -62,6 +64,8 @@ interface ChatWindowProps {
 export default function ChatWindow({
   conversation,
   userId,
+  templates,
+  isLoadingTemplates,
   onBack,
   onOpenLeadDetails,
 }: ChatWindowProps) {
@@ -86,13 +90,6 @@ export default function ChatWindow({
     return query(collection(firestore, 'tags'), orderBy('name', 'asc'));
   }, [firestore]);
   const { data: allTags } = useCollection<Tag>(allTagsQuery);
-
-  const templatesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title', 'asc'));
-  }, [firestore, user]);
-  const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
-
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
