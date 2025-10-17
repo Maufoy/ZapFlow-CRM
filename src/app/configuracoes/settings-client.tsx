@@ -16,7 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import Image from 'next/image';
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo, Suspense } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit, orderBy, writeBatch } from 'firebase/firestore';
@@ -27,7 +27,7 @@ import { users as mockUsers } from '@/lib/mock-data';
 import { createWhatsappInstance } from './actions';
 import { createTemplate } from './templates/actions';
 import { Textarea } from '@/components/ui/textarea';
-import { TagsAndStagesTab } from './tags-and-stages-tab';
+import { TemplatesList } from './templates/templates-list';
 
 
 function GeneralTab() {
@@ -545,7 +545,7 @@ function IntegrationsTab() {
   )
 }
 
-export function SettingsClientPage({ templatesTabContent, tagsAndStagesTabContent }: { templatesTabContent: React.ReactNode; tagsAndStagesTabContent: React.ReactNode }) {
+export function SettingsClientPage({ userId, tagsAndStagesTabContent }: { userId: string, tagsAndStagesTabContent: React.ReactNode }) {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
   const [isClient, setIsClient] = useState(false);
@@ -618,7 +618,13 @@ export function SettingsClientPage({ templatesTabContent, tagsAndStagesTabConten
                     </DialogTrigger>
                 </CardHeader>
                 <CardContent>
-                    {templatesTabContent}
+                    <Suspense fallback={
+                        <div className="flex justify-center items-center h-40">
+                            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                        </div>
+                    }>
+                        <TemplatesList userId={userId} />
+                    </Suspense>
                 </CardContent>
             </Card>
         </TabsContent>
