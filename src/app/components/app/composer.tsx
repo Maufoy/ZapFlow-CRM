@@ -7,7 +7,6 @@ import TemplatePicker from './template-picker';
 import { useToast } from '@/hooks/use-toast';
 import type { Template } from '@/lib/types';
 
-
 interface ComposerProps {
   onSendMessage: (text: string) => Promise<void>;
   templates?: Template[] | null;
