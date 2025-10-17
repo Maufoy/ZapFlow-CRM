@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { restoreDefaultStages } from './actions';
 
 function SortableStageItem({ stage, onDelete }: { stage: PipelineStage, onDelete: (id: string) => void }) {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: stage.id });
@@ -177,33 +178,11 @@ export function TagsAndStagesTab({ userId }: { userId: string }) {
     };
 
     const handleRestoreDefaultStages = async () => {
-        if (!firestore || !userId) return;
-
-        const defaultStages = [
-            { name: 'Novo', order: 0 },
-            { name: 'Qualificação', order: 1 },
-            { name: 'Negociação', order: 2 },
-            { name: 'Ganho', order: 3 },
-            { name: 'Perdido', order: 4 }
-        ];
-
-        try {
-            const batch = writeBatch(firestore);
-            const stagesRef = collection(firestore, `users/${userId}/pipelineStages`);
-            
-            const q = query(stagesRef);
-            const snapshot = await getDocs(q);
-            snapshot.docs.forEach(doc => batch.delete(doc.ref));
-            
-            defaultStages.forEach(stage => {
-                const stageDoc = doc(stagesRef);
-                batch.set(stageDoc, { ...stage, userId });
-            });
-
-            await batch.commit();
+        const result = await restoreDefaultStages(userId);
+        if (result.success) {
             toast({ title: 'Etapas restauradas!', description: 'As etapas padrão do funil foram criadas com sucesso.' });
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Erro ao restaurar', description: error.message });
+        } else {
+            toast({ variant: 'destructive', title: 'Erro ao restaurar', description: result.error });
         }
     };
     

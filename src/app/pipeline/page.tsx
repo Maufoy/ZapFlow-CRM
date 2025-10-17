@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import LeadDrawer from '@/components/app/lead-drawer';
 import { Search, Filter, ChevronDown, UserPlus, Tag, ChevronsRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { restoreDefaultStages } from '@/app/configuracoes/actions';
 
 function PipelineSkeleton() {
     return (
@@ -80,6 +81,12 @@ export default function PipelinePage() {
       router.push('/login');
     }
   }, [user, isAuthLoading, isClient, router]);
+  
+  useEffect(() => {
+    if (!isLoadingStages && stages && stages.length === 0 && user) {
+        restoreDefaultStages(user.uid);
+    }
+  }, [isLoadingStages, stages, user]);
 
   const leads: Lead[] = useMemo(() => {
     if (!conversations) return [];
