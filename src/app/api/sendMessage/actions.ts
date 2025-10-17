@@ -18,15 +18,19 @@ export async function sendMessage(payload: SendMessagePayload): Promise<{ succes
         const adminApp = initializeAdminApp();
         const db = getFirestore(adminApp);
 
-        const instancesQuery = db.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName);
+        const instancesQuery = db.collectionGroup('whatsappInstances').where('instanceName', '==', instanceName).limit(1);
         const querySnapshot = await instancesQuery.get();
 
         if (querySnapshot.empty) {
             return { success: false, error: "Instance not associated with any user" };
         }
-        const userId = querySnapshot.docs[0].data().userId;
+        const instanceDoc = querySnapshot.docs[0];
+        const userId = instanceDoc.ref.parent.parent?.id;
+
+        if (!userId) {
+             return { success: false, error: "Could not determine user for the instance." };
+        }
         
-        // 1. Call n8n webhook to send the message via Evolution API
         const webhookUrl = process.env.N8N_SEND_MESSAGE_WEBHOOK_URL;
         if (!webhookUrl) {
             return { success: false, error: "Send message webhook URL is not configured." };
@@ -45,7 +49,6 @@ export async function sendMessage(payload: SendMessagePayload): Promise<{ succes
             throw new Error(`n8n workflow failed: ${errorText}`);
         }
 
-        // 2. Persist the outgoing message to Firestore
         const conversationRef = db.collection('users').doc(userId).collection('conversations').doc(number);
         const messagesRef = conversationRef.collection('messages');
 
@@ -68,9 +71,10 @@ export async function sendMessage(payload: SendMessagePayload): Promise<{ succes
         });
 
         await batch.commit();
-
-        // 3. Revalidate the path to show the new message on the client
+        
         revalidatePath(`/inbox`);
+        revalidatePath(`/leads`);
+        revalidatePath(`/pipeline`);
         
         return { success: true };
 

@@ -240,10 +240,6 @@
       "type": "object",
       "description": "Stores configuration for a user's WhatsApp Business API instance.",
       "properties": {
-        "userId": {
-          "type": "string",
-          "description": "The UID of the user who owns this instance."
-        },
         "instanceName": {
           "type": "string",
           "description": "The unique name of the Evolution API instance."
@@ -254,7 +250,6 @@
         }
       },
       "required": [
-        "userId",
         "instanceName",
         "isConnected"
       ]
@@ -272,11 +267,16 @@
         "order": {
           "type": "number",
           "description": "The numerical order of the stage for sorting."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this stage."
         }
       },
       "required": [
         "name",
-        "order"
+        "order",
+        "userId"
       ]
     }
   },
@@ -294,7 +294,7 @@
       },
       "/users/{userId}/conversations/{conversationId}": {
         "schema": "Conversation",
-        "description": "Stores conversations. This was previously using the phone number as an ID, but has been changed to a unique ID for robustness. It now includes a 'userId' field for security rules."
+        "description": "Stores conversations for a specific user."
       },
       "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
         "schema": "Message",
@@ -304,6 +304,10 @@
         "schema": "PipelineStage",
         "description": "Stores the customizable stages of the sales pipeline for a specific user. Path-based ownership simplifies security rules."
       },
+       "/users/{userId}/whatsappInstances/{instanceId}": {
+        "schema": "WhatsappInstance",
+        "description": "Stores WhatsApp instance configurations for a specific user."
+      },
       "/templates/{templateId}": {
         "schema": "Template",
         "description": "Stores message templates. This is a root collection. Security rules will enforce that users can only access templates where the 'userId' field matches their UID."
@@ -311,14 +315,8 @@
       "/tags/{tagId}": {
         "schema": "Tag",
         "description": "Stores tags. These are global for simplicity. All authenticated users can read, and perhaps only admins should write in a real app."
-      },
-       "/whatsappInstances/{instanceId}": {
-        "schema": "WhatsappInstance",
-        "description": "Stores WhatsApp instance configurations. This is a root collection. Security rules will enforce that users can only access instances where the 'userId' field matches their UID."
       }
     },
-    "reasoning": "The Firestore structure has been revised for better security and scalability. `pipelineStages` is now a subcollection of `users` to enforce strict ownership via path, resolving previous permission issues. `templates` remains a root collection, with each document containing a 'userId' field for secure querying. 'conversations' is a subcollection of 'users' using a unique ID for robustness. 'tags' remains a global collection. This hybrid approach provides a good balance of security and flexibility."
+    "reasoning": "The Firestore structure is designed for user data isolation. `conversations`, `pipelineStages` and `whatsappInstances` are subcollections of `users` to enforce strict ownership via path-based security rules. `templates` is a root collection, but each document contains a 'userId' field for secure, user-specific querying. 'tags' remains a global collection for simplicity."
   }
 }
-
-    

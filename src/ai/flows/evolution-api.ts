@@ -94,7 +94,7 @@ export const processWebhookFlow = ai.defineFlow(
       }
 
       const instanceDoc = instancesSnapshot.docs[0];
-      const targetUserId = instanceDoc.data().userId;
+      const targetUserId = instanceDoc.ref.parent.parent?.id;
 
       if (!targetUserId) {
         return { success: false, message: "User ID not found in instance configuration" };
@@ -131,6 +131,7 @@ export const processWebhookFlow = ai.defineFlow(
           unreadCount: 1,
           status: 'novo',
           lastMessage: text,
+          userId: targetUserId,
         });
       } else {
         batch.update(conversationRef, {

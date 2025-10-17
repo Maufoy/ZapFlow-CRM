@@ -1,4 +1,3 @@
-
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -226,8 +225,7 @@ function IntegrationsTab() {
   
   const instanceCollectionQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    // Querying the root collection and filtering by userId
-    return query(collection(firestore, `whatsappInstances`), where('userId', '==', user.uid), limit(1));
+    return query(collection(firestore, `users/${user.uid}/whatsappInstances`), limit(1));
   }, [firestore, user]);
   
   const { data: connectedInstances, isLoading: isLoadingInstances } = useCollection<WhatsappInstance>(instanceCollectionQuery);
@@ -374,7 +372,7 @@ function IntegrationsTab() {
   const handleDisconnectWhatsapp = async () => {
       if (!connectedInstance || !firestore || !user) return;
 
-      const instanceDocRef = doc(firestore, `whatsappInstances`, connectedInstance.id);
+      const instanceDocRef = doc(firestore, `users/${user.uid}/whatsappInstances`, connectedInstance.id);
       try {
         await deleteDoc(instanceDocRef);
         // TODO: Adicionar chamada ao webhook n8n para desconectar a instância na Evolution API

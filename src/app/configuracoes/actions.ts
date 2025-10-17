@@ -1,8 +1,9 @@
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
-import { getFirestore, collection, addDoc } from 'firebase-admin/firestore';
+import { getFirestore, collection, addDoc, doc } from 'firebase-admin/firestore';
 import type { WhatsappInstance } from '@/lib/types';
+import { revalidatePath } from 'next/cache';
 
 interface CreateInstancePayload {
   userId: string;
@@ -16,17 +17,19 @@ export async function createWhatsappInstance(payload: CreateInstancePayload): Pr
     const adminApp = initializeAdminApp();
     const db = getFirestore(adminApp);
     
-    // Changed to addDoc on a root collection
-    const instanceRef = collection(db, 'whatsappInstances');
+    // Changed to addDoc on the subcollection
+    const instanceRef = collection(db, `users/${userId}/whatsappInstances`);
 
-    const newInstance: Omit<WhatsappInstance, 'id'> = {
-      userId,
+    const newInstance: Omit<WhatsappInstance, 'id' | 'userId'> = {
       instanceName,
       isConnected: true,
     };
     
     await addDoc(instanceRef, newInstance);
 
+    revalidatePath('/configuracoes');
+    revalidatePath('/inbox');
+    
     console.log(`Successfully created instance "${instanceName}" for user "${userId}"`);
     return { success: true };
   } catch (error: any) {
