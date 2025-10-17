@@ -9,6 +9,9 @@ export default async function SettingsPage() {
   const session = await getServerSession();
   const userId = session?.user.uid;
 
+  // A TagsAndStagesTab é segura para ser passada como server component
+  const tagsAndStagesTabContent = userId ? <TagsAndStagesTab userId={userId} /> : null;
+
   return (
     <AppLayout>
       <div className="space-y-6">
@@ -16,7 +19,7 @@ export default async function SettingsPage() {
         {userId ? (
             <SettingsClientPage
                 userId={userId}
-                tagsAndStagesTabContent={<TagsAndStagesTab userId={userId}/>}
+                tagsAndStagesTabContent={tagsAndStagesTabContent}
             />
         ) : (
             <div className="flex items-center justify-center min-h-[400px]">

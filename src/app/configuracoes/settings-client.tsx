@@ -551,6 +551,7 @@ export function SettingsClientPage({ userId, tagsAndStagesTabContent }: { userId
   const { toast } = useToast();
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('general');
 
   useEffect(() => {
     setIsClient(true);
@@ -591,7 +592,7 @@ export function SettingsClientPage({ userId, tagsAndStagesTabContent }: { userId
 
   return (
     <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
-        <Tabs defaultValue="general" className="w-full">
+        <Tabs defaultValue="general" className="w-full" onValueChange={setActiveTab} value={activeTab}>
         <TabsList>
             <TabsTrigger value="general">Geral</TabsTrigger>
             <TabsTrigger value="users">Equipe</TabsTrigger>
@@ -622,7 +623,7 @@ export function SettingsClientPage({ userId, tagsAndStagesTabContent }: { userId
                             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                         </div>
                     }>
-                        <TemplatesList userId={userId} />
+                        {activeTab === 'templates' && <TemplatesList userId={userId} />}
                     </Suspense>
                 </CardContent>
             </Card>
