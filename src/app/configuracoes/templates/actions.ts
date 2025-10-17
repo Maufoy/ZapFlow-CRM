@@ -1,7 +1,7 @@
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
-import { getFirestore, query, collection, where, getDocs, orderBy, doc, addDoc } from 'firebase-admin/firestore'; // Adicionado 'doc'
+import { getFirestore, doc } from 'firebase-admin/firestore'; // Removido imports não utilizados
 import { revalidatePath } from 'next/cache';
 import type { Template } from '@/lib/types';
 
@@ -22,7 +22,7 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
     const adminApp = initializeAdminApp();
     const db = getFirestore(adminApp);
 
-    const templatesRef = collection(db, 'templates');
+    const templatesRef = db.collection('templates');
     
     const newTemplate: Omit<Template, 'id'> = {
       title: payload.title,
@@ -31,7 +31,7 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
       userId: payload.userId,
     };
 
-    await addDoc(templatesRef, newTemplate);
+    await templatesRef.add(newTemplate);
     
     revalidatePath('/configuracoes');
 
