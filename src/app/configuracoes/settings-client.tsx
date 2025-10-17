@@ -27,6 +27,7 @@ import { createWhatsappInstance } from './actions';
 import { createTemplate } from './templates/actions';
 import { Textarea } from '@/components/ui/textarea';
 import { TemplatesList } from './templates/templates-list';
+import { TagsAndStagesTab } from './tags-and-stages-tab';
 
 
 function GeneralTab() {
@@ -543,7 +544,7 @@ function IntegrationsTab() {
   )
 }
 
-export function SettingsClientPage({ userId, tagsAndStagesTabContent }: { userId: string, tagsAndStagesTabContent: React.ReactNode }) {
+export function SettingsClientPage({ userId }: { userId: string }) {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
   const [isClient, setIsClient] = useState(false);
@@ -617,20 +618,12 @@ export function SettingsClientPage({ userId, tagsAndStagesTabContent }: { userId
                     </DialogTrigger>
                 </CardHeader>
                 <CardContent>
-                   {activeTab === 'templates' && (
-                     <Suspense fallback={
-                        <div className="flex justify-center items-center h-40">
-                            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                        </div>
-                    }>
-                        <TemplatesList userId={userId} />
-                    </Suspense>
-                   )}
+                   {activeTab === 'templates' && <TemplatesList userId={userId} />}
                 </CardContent>
             </Card>
         </TabsContent>
         <TabsContent value="tags" className="mt-6">
-             {tagsAndStagesTabContent}
+             {activeTab === 'tags' && <TagsAndStagesTab userId={userId} />}
         </TabsContent>
         <TabsContent value="integrations" className="mt-6">
             <IntegrationsTab />

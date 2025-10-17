@@ -325,7 +325,7 @@ export default function ChatWindow({
       </ScrollArea>
 
       <Composer 
-        onSendMessage={handleSendMessage} 
+        onSendMessage={handleSendMessage}
         templates={templates}
         isLoadingTemplates={isLoadingTemplates}
       />
