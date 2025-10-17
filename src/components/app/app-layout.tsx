@@ -23,7 +23,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return query(collection(firestore, `users/${user.uid}/whatsappInstances`), limit(1));
+    // A consulta agora inclui o filtro 'where' para corresponder às regras de segurança.
+    return query(collection(firestore, `users/${user.uid}/whatsappInstances`), where('userId', '==', user.uid), limit(1));
   }, [firestore, user]);
   
   const { data: whatsappInstances } = useCollection<WhatsappInstance>(whatsappInstancesQuery);
