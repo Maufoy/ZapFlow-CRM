@@ -9,7 +9,7 @@ import type { Template } from '@/lib/types';
 
 interface ComposerProps {
   onSendMessage: (text: string) => Promise<void>;
-  templates: Template[] | null;
+  templates: Template[] | null | undefined;
   isLoadingTemplates: boolean;
 }
 
