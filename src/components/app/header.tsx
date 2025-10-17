@@ -26,12 +26,16 @@ import {
   Trello,
   BarChart2,
   Settings,
-  MoreHorizontal
+  MoreHorizontal,
+  Wifi,
+  WifiOff
 } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 
 interface AppHeaderProps {
   unreadCount: number;
+  isWhatsappConnected: boolean;
 }
 
 const navItems = [
@@ -66,7 +70,7 @@ function NavItem({ item, unreadCount }: { item: typeof navItems[0], unreadCount:
     );
 }
 
-export default function AppHeader({ unreadCount }: AppHeaderProps) {
+export default function AppHeader({ unreadCount, isWhatsappConnected }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-6 border-b bg-card px-4 sm:px-6">
       <Link href="/">
@@ -94,6 +98,24 @@ export default function AppHeader({ unreadCount }: AppHeaderProps) {
       <div className="flex-1" />
 
       <div className="flex items-center gap-4">
+        <TooltipProvider>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon">
+                        {isWhatsappConnected ? (
+                            <Wifi className="h-5 w-5 text-green-500" />
+                        ) : (
+                            <WifiOff className="h-5 w-5 text-destructive" />
+                        )}
+                        <span className="sr-only">Status do WhatsApp</span>
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>{isWhatsappConnected ? 'WhatsApp Conectado' : 'WhatsApp Desconectado'}</p>
+                </TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
