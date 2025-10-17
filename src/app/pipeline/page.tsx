@@ -150,20 +150,7 @@ export default function PipelinePage() {
     setIsDrawerOpen(true);
   }
 
-  if (!isClient || isAuthLoading || isConversationsLoading || isLoadingStages || !user) {
-     return (
-       <AppLayout>
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-3xl font-bold tracking-tight">Negócios</h1>
-            <Button>Novo Lead</Button>
-          </div>
-          <div className="flex-1 overflow-x-auto">
-            <PipelineSkeleton />
-          </div>
-       </AppLayout>
-     )
-  }
-
+  const isLoading = !isClient || isAuthLoading || isConversationsLoading || isLoadingStages || !user;
 
   return (
     <AppLayout>
@@ -171,7 +158,7 @@ export default function PipelinePage() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0 mb-6">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Negócios</h1>
-            <p className="text-muted-foreground">{leads.length} oportunidades de negócios</p>
+            {!isLoading && <p className="text-muted-foreground">{leads.length} oportunidades de negócios</p>}
           </div>
           <Button onClick={() => setIsNewLeadOpen(true)}>Novo Negócio</Button>
         </div>
@@ -190,12 +177,16 @@ export default function PipelinePage() {
         </div>
 
         <div className="flex-1 overflow-x-auto -mx-8 px-8">
-          <KanbanBoard 
-            stages={stages?.map(s => s.name) || []} 
-            leads={leads} 
-            onLeadStageChange={handleUpdateLeadStage}
-            onLeadDoubleClick={handleLeadDoubleClick}
-          />
+            {isLoading ? (
+                <PipelineSkeleton />
+            ) : (
+                <KanbanBoard 
+                    stages={stages?.map(s => s.name) || []} 
+                    leads={leads} 
+                    onLeadStageChange={handleUpdateLeadStage}
+                    onLeadDoubleClick={handleLeadDoubleClick}
+                />
+            )}
         </div>
       </div>
       <NewLeadDialog isOpen={isNewLeadOpen} onOpenChange={setIsNewLeadOpen} onAddLead={handleAddLead} />
@@ -209,5 +200,3 @@ export default function PipelinePage() {
     </AppLayout>
   );
 }
-
-    
