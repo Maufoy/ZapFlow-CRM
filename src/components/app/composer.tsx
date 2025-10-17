@@ -6,9 +6,6 @@ import { Textarea } from '@/components/ui/textarea';
 import TemplatePicker from './template-picker';
 import { useToast } from '@/hooks/use-toast';
 import type { Template } from '@/lib/types';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
-
 
 interface ComposerProps {
   onSendMessage: (text: string) => Promise<void>;
