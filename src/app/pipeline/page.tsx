@@ -83,7 +83,8 @@ export default function PipelinePage() {
   }, [user, isAuthLoading, isClient, router]);
   
   useEffect(() => {
-    if (!isLoadingStages && stages && stages.length === 0 && user) {
+    if (!isLoadingStages && stages?.length === 0 && user) {
+        console.log("No stages found for user, restoring defaults...");
         restoreDefaultStages(user.uid);
     }
   }, [isLoadingStages, stages, user]);
@@ -157,7 +158,7 @@ export default function PipelinePage() {
     setIsDrawerOpen(true);
   }
 
-  const isLoading = !isClient || isAuthLoading || isConversationsLoading || isLoadingStages || !user;
+  const isLoading = !isClient || isAuthLoading || isConversationsLoading || isLoadingStages;
 
   return (
     <AppLayout>
@@ -187,12 +188,14 @@ export default function PipelinePage() {
             {isLoading ? (
                 <PipelineSkeleton />
             ) : (
-                <KanbanBoard 
-                    stages={stages?.map(s => s.name) || []} 
-                    leads={leads} 
-                    onLeadStageChange={handleUpdateLeadStage}
-                    onLeadDoubleClick={handleLeadDoubleClick}
-                />
+                stages && stages.length > 0 && (
+                    <KanbanBoard 
+                        stages={stages.map(s => s.name)} 
+                        leads={leads} 
+                        onLeadStageChange={handleUpdateLeadStage}
+                        onLeadDoubleClick={handleLeadDoubleClick}
+                    />
+                )
             )}
         </div>
       </div>
