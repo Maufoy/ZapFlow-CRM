@@ -73,5 +73,3 @@ export default function Composer({ onSendMessage, templates, isLoadingTemplates 
     </div>
   );
 }
-
-    
