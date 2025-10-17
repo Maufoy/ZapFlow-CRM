@@ -1,4 +1,3 @@
-
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -618,13 +617,15 @@ export function SettingsClientPage({ userId, tagsAndStagesTabContent }: { userId
                     </DialogTrigger>
                 </CardHeader>
                 <CardContent>
-                    <Suspense fallback={
+                   {activeTab === 'templates' && (
+                     <Suspense fallback={
                         <div className="flex justify-center items-center h-40">
                             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                         </div>
                     }>
-                        {activeTab === 'templates' && <TemplatesList userId={userId} />}
+                        <TemplatesList userId={userId} />
                     </Suspense>
+                   )}
                 </CardContent>
             </Card>
         </TabsContent>
@@ -645,5 +646,3 @@ export function SettingsClientPage({ userId, tagsAndStagesTabContent }: { userId
     </Dialog>
   );
 }
-
-    
