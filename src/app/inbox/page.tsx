@@ -3,15 +3,13 @@ import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
-import { collection, doc, query, orderBy, getDocs, addDoc, updateDoc, increment, where, limit, serverTimestamp, getDoc } from 'firebase/firestore';
+import { collection, doc, query, orderBy, updateDoc, where, limit } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import type { Conversation, Message, Contact, User, Lead } from '@/lib/types';
+import type { Conversation, Message, Contact, User, Lead, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import LeadDrawer from '@/components/app/lead-drawer';
-import { users as mockUsers } from '@/lib/mock-data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MessageSquare } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -45,7 +43,6 @@ function InboxPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
-  const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   
   useEffect(() => {
@@ -58,6 +55,13 @@ function InboxPageContent() {
   }, [firestore, user]);
 
   const { data: conversations, isLoading: isConversationsLoading, error: conversationsError } = useCollection<Conversation>(conversationsQuery);
+  
+  const templatesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title', 'asc'));
+  }, [firestore, user]);
+  const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
+
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -88,7 +92,7 @@ function InboxPageContent() {
       const updatedSelected = conversations.find(c => c.id === selectedConversation.id) || null;
       setSelectedConversation(updatedSelected);
     }
-  }, [conversations, searchParams]);
+  }, [conversations, searchParams, router, handleSelectConversation, selectedConversation]);
 
   const handleSelectConversation = useCallback((conversation: Conversation) => {
     setSelectedConversation(conversation);
@@ -149,6 +153,8 @@ function InboxPageContent() {
               userId={user.uid}
               onBack={() => setSelectedConversation(null)}
               onOpenLeadDetails={() => setIsDrawerOpen(true)}
+              templates={templates}
+              isLoadingTemplates={isLoadingTemplates}
             />
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground p-4 bg-background">
