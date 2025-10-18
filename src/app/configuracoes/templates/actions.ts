@@ -19,8 +19,12 @@ interface DeletePayload {
 
 export async function createTemplate(payload: TemplatePayload): Promise<{ success: boolean; error?: string }> {
   const { userId, title, body, category } = payload;
+  
   if (!userId) {
     return { success: false, error: 'Authentication required.' };
+  }
+   if (!title.trim() || !body.trim()) {
+    return { success: false, error: 'Título e mensagem são obrigatórios.' };
   }
 
   try {

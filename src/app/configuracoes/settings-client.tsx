@@ -24,10 +24,9 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
 import { createWhatsappInstance } from './actions';
-import { createTemplate } from './templates/actions';
-import { Textarea } from '@/components/ui/textarea';
 import { TemplatesList } from './templates/templates-list';
 import { TagsAndStagesTab } from './tags-and-stages-tab';
+import { TemplateForm } from './templates/template-form';
 
 
 function GeneralTab() {
@@ -173,69 +172,6 @@ function UsersTab() {
       </CardContent>
     </Card>
   )
-}
-
-function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string, body: string, category: string }) => void, isSaving: boolean }) {
-    const [title, setTitle] = useState('');
-    const [body, setBody] = useState('');
-    const [category, setCategory] = useState('');
-
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        onSave({ title, body, category });
-        // Clear form after submission
-        setTitle('');
-        setBody('');
-        setCategory('');
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="title" className="text-right">
-                    Título
-                </Label>
-                <Input
-                    id="title"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="col-span-3"
-                    required
-                />
-            </div>
-            <div className="grid grid-cols-4 items-start gap-4">
-                <Label htmlFor="body" className="text-right mt-2">
-                    Mensagem
-                </Label>
-                <Textarea
-                    id="body"
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    className="col-span-3"
-                    rows={4}
-                    required
-                />
-            </div>
-             <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="category" className="text-right">
-                    Categoria
-                </Label>
-                <Input
-                    id="category"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="col-span-3"
-                    placeholder="Ex: Boas-vindas (opcional)"
-                />
-            </div>
-            <DialogFooter>
-                <Button type="submit" disabled={isSaving}>
-                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Salvar Template
-                </Button>
-            </DialogFooter>
-        </form>
-    );
 }
 
 function IntegrationsTab() {
@@ -567,8 +503,6 @@ export function SettingsClientPage() {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
   const [isClient, setIsClient] = useState(false);
-  const { toast } = useToast();
-  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
 
@@ -581,33 +515,6 @@ export function SettingsClientPage() {
       router.push('/login');
     }
   }, [user, isAuthLoading, isClient, router]);
-
-  const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
-    if (!user?.uid) {
-        toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado. Por favor, tente novamente.' });
-        return;
-    }
-    if (!payload.title.trim() || !payload.body.trim()) {
-        toast({ variant: 'destructive', title: 'Campos obrigatórios', description: 'Título e mensagem são obrigatórios.' });
-        return;
-    }
-    setIsSavingTemplate(true);
-    try {
-        const result = await createTemplate({ ...payload, userId: user.uid });
-        if (result.success) {
-            toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
-            setIsTemplateDialogOpen(false);
-        } else {
-            const description = result.error || 'Ocorreu um erro ao criar o template.';
-            toast({ variant: 'destructive', title: "Erro ao criar", description });
-        }
-    } catch(e: any) {
-         toast({ variant: 'destructive', title: "Erro ao criar", description: e.message });
-    } finally {
-        setIsSavingTemplate(false);
-    }
-  };
-
 
   if (!isClient || isAuthLoading || !user) {
     return (
@@ -661,7 +568,7 @@ export function SettingsClientPage() {
                 <DialogTitle>Novo Template</DialogTitle>
                 <DialogDescription>Crie uma nova mensagem rápida para reutilizar nas suas conversas.</DialogDescription>
             </DialogHeader>
-            <TemplateForm onSave={handleCreateTemplate} isSaving={isSavingTemplate} />
+            <TemplateForm userId={user.uid} onSave={() => setIsTemplateDialogOpen(false)} />
         </DialogContent>
     </Dialog>
   );
