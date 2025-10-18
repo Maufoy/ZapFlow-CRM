@@ -8,14 +8,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { DialogFooter } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { createTemplate } from './actions';
 
 interface TemplateFormProps {
-    userId: string;
-    onSave: () => void;
+    onSave: (payload: { title: string, body: string, category: string }) => Promise<{ success: boolean, error?: string }>;
 }
 
-export function TemplateForm({ userId, onSave }: TemplateFormProps) {
+export function TemplateForm({ onSave }: TemplateFormProps) {
     const { toast } = useToast();
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
@@ -25,7 +23,6 @@ export function TemplateForm({ userId, onSave }: TemplateFormProps) {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         
-        // A validação primária ainda pode acontecer aqui para feedback rápido
         if (!title.trim() || !body.trim()) {
             toast({
                 variant: 'destructive',
@@ -37,24 +34,15 @@ export function TemplateForm({ userId, onSave }: TemplateFormProps) {
 
         setIsSaving(true);
         try {
-            const result = await createTemplate({ title, body, category, userId });
+            const result = await onSave({ title, body, category });
 
             if (result.success) {
-                toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
-                onSave(); // Closes the dialog
                 setTitle('');
                 setBody('');
                 setCategory('');
-            } else {
-                // Ação específica se a criação falhar (ex: validação do servidor)
-                toast({
-                    variant: 'destructive',
-                    title: "Erro ao criar template",
-                    description: result.error || "Ocorreu um erro desconhecido."
-                });
             }
         } catch (error: any) {
-            // Fallback para erros inesperados de rede/servidor
+            // Fallback for unexpected errors not caught by the parent handler
             toast({
                 variant: 'destructive',
                 title: "Erro inesperado",

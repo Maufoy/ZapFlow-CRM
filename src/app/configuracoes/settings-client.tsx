@@ -27,6 +27,7 @@ import { createWhatsappInstance } from './actions';
 import { TemplatesList } from './templates/templates-list';
 import { TagsAndStagesTab } from './tags-and-stages-tab';
 import { TemplateForm } from './templates/template-form';
+import { createTemplate } from './templates/actions';
 
 
 function GeneralTab() {
@@ -502,6 +503,7 @@ function IntegrationsTab() {
 export function SettingsClientPage() {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
@@ -515,6 +517,26 @@ export function SettingsClientPage() {
       router.push('/login');
     }
   }, [user, isAuthLoading, isClient, router]);
+  
+  const handleCreateTemplate = async (payload: { title: string; body: string; category: string; }) => {
+    if (!user) return;
+    
+    const result = await createTemplate({ ...payload, userId: user.uid });
+    
+    if (result.success) {
+      toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
+      setIsTemplateDialogOpen(false);
+    } else {
+      toast({
+        variant: 'destructive',
+        title: "Erro ao criar template",
+        description: result.error || "Ocorreu um erro desconhecido."
+      });
+    }
+    
+    return result;
+  };
+
 
   if (!isClient || isAuthLoading || !user) {
     return (
@@ -568,7 +590,7 @@ export function SettingsClientPage() {
                 <DialogTitle>Novo Template</DialogTitle>
                 <DialogDescription>Crie uma nova mensagem rápida para reutilizar nas suas conversas.</DialogDescription>
             </DialogHeader>
-            <TemplateForm userId={user.uid} onSave={() => setIsTemplateDialogOpen(false)} />
+            <TemplateForm onSave={handleCreateTemplate} />
         </DialogContent>
     </Dialog>
   );
