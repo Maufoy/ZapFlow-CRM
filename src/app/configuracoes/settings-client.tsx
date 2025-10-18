@@ -183,6 +183,10 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         onSave({ title, body, category });
+        // Clear form after submission
+        setTitle('');
+        setBody('');
+        setCategory('');
     };
 
     return (
