@@ -7,50 +7,20 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { DialogFooter } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 
 interface TemplateFormProps {
-    onSave: (payload: { title: string, body: string, category: string }) => Promise<{ success: boolean, error?: string }>;
+    onSave: (payload: { title: string, body: string, category: string }) => Promise<void>;
+    isSaving: boolean;
 }
 
-export function TemplateForm({ onSave }: TemplateFormProps) {
-    const { toast } = useToast();
+export function TemplateForm({ onSave, isSaving }: TemplateFormProps) {
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
     const [category, setCategory] = useState('');
-    const [isSaving, setIsSaving] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        
-        if (!title.trim() || !body.trim()) {
-            toast({
-                variant: 'destructive',
-                title: 'Campos obrigatórios',
-                description: 'Título e mensagem são obrigatórios.'
-            });
-            return;
-        }
-
-        setIsSaving(true);
-        try {
-            const result = await onSave({ title, body, category });
-
-            if (result.success) {
-                setTitle('');
-                setBody('');
-                setCategory('');
-            }
-        } catch (error: any) {
-            // Fallback for unexpected errors not caught by the parent handler
-            toast({
-                variant: 'destructive',
-                title: "Erro inesperado",
-                description: error.message || "Não foi possível conectar ao servidor."
-            });
-        } finally {
-            setIsSaving(false);
-        }
+        await onSave({ title, body, category });
     };
 
     return (

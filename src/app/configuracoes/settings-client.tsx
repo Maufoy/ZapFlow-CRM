@@ -19,7 +19,7 @@ import { useState, useCallback, useEffect, useRef, useMemo, Suspense } from 'rea
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, query, where, getDocs, updateDoc, setDoc, limit, orderBy, writeBatch } from 'firebase/firestore';
-import type { WhatsappInstance, User, Tag, PipelineStage } from '@/lib/types';
+import type { WhatsappInstance, User, Tag, PipelineStage, Template } from '@/lib/types';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
@@ -507,6 +507,7 @@ export function SettingsClientPage() {
   const [isClient, setIsClient] = useState(false);
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
@@ -520,7 +521,16 @@ export function SettingsClientPage() {
   
   const handleCreateTemplate = async (payload: { title: string; body: string; category: string; }) => {
     if (!user) return;
+    if (!payload.title.trim() || !payload.body.trim()) {
+        toast({
+            variant: 'destructive',
+            title: 'Campos obrigatórios',
+            description: 'Título e mensagem são obrigatórios.'
+        });
+        return;
+    }
     
+    setIsSavingTemplate(true);
     const result = await createTemplate({ ...payload, userId: user.uid });
     
     if (result.success) {
@@ -533,8 +543,7 @@ export function SettingsClientPage() {
         description: result.error || "Ocorreu um erro desconhecido."
       });
     }
-    
-    return result;
+    setIsSavingTemplate(false);
   };
 
 
@@ -590,7 +599,7 @@ export function SettingsClientPage() {
                 <DialogTitle>Novo Template</DialogTitle>
                 <DialogDescription>Crie uma nova mensagem rápida para reutilizar nas suas conversas.</DialogDescription>
             </DialogHeader>
-            <TemplateForm onSave={handleCreateTemplate} />
+            <TemplateForm onSave={handleCreateTemplate} isSaving={isSavingTemplate} />
         </DialogContent>
     </Dialog>
   );
