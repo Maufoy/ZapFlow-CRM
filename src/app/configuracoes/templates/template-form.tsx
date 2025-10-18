@@ -25,6 +25,7 @@ export function TemplateForm({ userId, onSave }: TemplateFormProps) {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         
+        // A validação primária ainda pode acontecer aqui para feedback rápido
         if (!title.trim() || !body.trim()) {
             toast({
                 variant: 'destructive',
@@ -45,13 +46,19 @@ export function TemplateForm({ userId, onSave }: TemplateFormProps) {
                 setBody('');
                 setCategory('');
             } else {
-                throw new Error(result.error || "Ocorreu um erro desconhecido.");
+                // Ação específica se a criação falhar (ex: validação do servidor)
+                toast({
+                    variant: 'destructive',
+                    title: "Erro ao criar template",
+                    description: result.error || "Ocorreu um erro desconhecido."
+                });
             }
         } catch (error: any) {
+            // Fallback para erros inesperados de rede/servidor
             toast({
                 variant: 'destructive',
-                title: "Erro ao criar template",
-                description: error.message
+                title: "Erro inesperado",
+                description: error.message || "Não foi possível conectar ao servidor."
             });
         } finally {
             setIsSaving(false);
