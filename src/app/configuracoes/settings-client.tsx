@@ -565,12 +565,13 @@ export function SettingsClientPage() {
 
   const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
     if (!user) {
-        toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado.' });
+        toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado. Por favor, tente novamente.' });
         return;
     }
     setIsSavingTemplate(true);
     try {
-        const result = await createTemplate({ ...payload, userId: user.uid });
+        // O payload para a server action não precisa mais do userId
+        const result = await createTemplate(payload);
         if (result.success) {
             toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
             setIsTemplateDialogOpen(false);
