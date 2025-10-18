@@ -1,3 +1,4 @@
+
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,11 +24,10 @@ import type { WhatsappInstance, User, Tag, PipelineStage, Template } from '@/lib
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
-import { createWhatsappInstance } from './actions';
+import { createWhatsappInstance, createTemplate } from './actions';
 import { TemplatesList } from './templates/templates-list';
 import { TagsAndStagesTab } from './tags-and-stages-tab';
 import { TemplateForm } from './templates/template-form';
-import { createTemplate } from './templates/actions';
 
 
 function GeneralTab() {
@@ -521,14 +521,6 @@ export function SettingsClientPage() {
   
   const handleCreateTemplate = async (payload: { title: string; body: string; category: string; }) => {
     if (!user) return;
-    if (!payload.title.trim() || !payload.body.trim()) {
-        toast({
-            variant: 'destructive',
-            title: 'Campos obrigatórios',
-            description: 'Título e mensagem são obrigatórios.'
-        });
-        return;
-    }
     
     setIsSavingTemplate(true);
     const result = await createTemplate({ ...payload, userId: user.uid });

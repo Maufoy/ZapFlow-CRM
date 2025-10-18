@@ -3,7 +3,7 @@
 
 import { initializeAdminApp } from '@/firebase/server-init';
 import { getFirestore, collection, addDoc, doc, writeBatch, getDocs, query } from 'firebase-admin/firestore';
-import type { WhatsappInstance } from '@/lib/types';
+import type { WhatsappInstance, Template } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 
 interface CreateInstancePayload {
@@ -79,4 +79,45 @@ export async function restoreDefaultStages(userId: string): Promise<{ success: b
         console.error("Error restoring default stages:", error);
         return { success: false, error: error.message || "An unknown error occurred." };
     }
+}
+
+interface TemplatePayload {
+  title: string;
+  body: string;
+  category: string;
+  userId: string;
+}
+
+export async function createTemplate(payload: TemplatePayload): Promise<{ success: boolean; error?: string }> {
+  const { userId, title, body, category } = payload;
+  
+  if (!userId) {
+    return { success: false, error: 'Authentication required.' };
+  }
+  if (!title.trim() || !body.trim()) {
+    return { success: false, error: 'Título e mensagem são obrigatórios.' };
+  }
+
+  try {
+    const adminApp = initializeAdminApp();
+    const db = getFirestore(adminApp);
+    
+    const templatesRef = collection(db, 'templates');
+    
+    const newTemplate: Omit<Template, 'id'> = {
+      title: title,
+      body: body,
+      category: category || '',
+      userId: userId,
+    };
+
+    await addDoc(templatesRef, newTemplate);
+    
+    revalidatePath('/configuracoes');
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error creating template:', error);
+    return { success: false, error: error.message || 'An unknown error occurred.' };
+  }
 }
