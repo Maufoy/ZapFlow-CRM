@@ -16,8 +16,8 @@ import { createTemplate } from '../actions';
 import { useState } from "react";
 
 const templateFormSchema = z.object({
-    title: z.string().min(1, { message: "O título é obrigatório." }),
-    body: z.string().min(1, { message: "A mensagem é obrigatória." }),
+    title: z.string().trim().min(1, { message: "O título é obrigatório." }),
+    body: z.string().trim().min(1, { message: "A mensagem é obrigatória." }),
     category: z.string().optional(),
 });
 
@@ -49,7 +49,7 @@ export function TemplateForm({ onSuccess }: TemplateFormProps) {
 
         setIsSaving(true);
         try {
-            const result = await createTemplate({ ...data, userId: user.uid, category: data.category || '' });
+            const result = await createTemplate({ ...data, userId: user.uid });
             if (result.success) {
                 toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
                 form.reset();
