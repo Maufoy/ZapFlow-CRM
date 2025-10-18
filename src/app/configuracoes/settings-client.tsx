@@ -180,7 +180,7 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
     const [body, setBody] = useState('');
     const [category, setCategory] = useState('');
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         onSave({ title, body, category });
         // Reset form fields after submission
