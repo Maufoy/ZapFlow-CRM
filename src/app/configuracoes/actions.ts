@@ -94,7 +94,7 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
   if (!userId) {
     return { success: false, error: 'Authentication required.' };
   }
-  if (!title.trim() || !body.trim()) {
+  if (!title || !body || title.trim() === '' || body.trim() === '') {
     return { success: false, error: 'Título e mensagem são obrigatórios.' };
   }
 
