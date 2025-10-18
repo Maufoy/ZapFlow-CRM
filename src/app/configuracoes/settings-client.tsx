@@ -183,7 +183,6 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         onSave({ title, body, category });
-        // Reset form fields after submission if successful
     };
 
     return (
@@ -609,7 +608,7 @@ export function SettingsClientPage() {
   if (!isClient || isAuthLoading || !user) {
     return (
         <div className="flex items-center justify-center min-h-[400px]">
-            <p>Usuário não autenticado. Por favor, faça login.</p>
+            <Loader2 className="h-8 w-8 animate-spin" />
         </div>
     );
   }
