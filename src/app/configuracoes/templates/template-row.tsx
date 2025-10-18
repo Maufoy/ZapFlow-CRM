@@ -36,7 +36,7 @@ export function TemplateRow({ template, userId }: { template: Template, userId: 
     const handleDelete = async () => {
         if (!template.id) return;
         setIsDeleting(true);
-        const result = await deleteTemplate({ templateId: template.id, userId });
+        const result = await deleteTemplate({ templateId: template.id });
         if (result.success) {
             toast({ title: "Template apagado", description: "A mensagem rápida foi removida.", variant: "destructive" });
         } else {

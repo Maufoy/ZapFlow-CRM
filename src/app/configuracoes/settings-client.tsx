@@ -570,7 +570,7 @@ export function SettingsClientPage() {
     }
     setIsSavingTemplate(true);
     try {
-        const result = await createTemplate({ ...payload, userId: user.uid });
+        const result = await createTemplate(payload);
         if (result.success) {
             toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
             setIsTemplateDialogOpen(false);
