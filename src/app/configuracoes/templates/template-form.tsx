@@ -7,20 +7,46 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { DialogFooter } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface TemplateFormProps {
-    onSave: (payload: { title: string, body: string, category: string }) => Promise<void>;
+    onSave: (payload: { title: string, body: string, category: string }) => Promise<{ success: boolean, error?: string }>;
     isSaving: boolean;
+    onSuccess: () => void;
 }
 
-export function TemplateForm({ onSave, isSaving }: TemplateFormProps) {
+export function TemplateForm({ onSave, isSaving, onSuccess }: TemplateFormProps) {
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
     const [category, setCategory] = useState('');
+    const { toast } = useToast();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        await onSave({ title, body, category });
+
+        if (!title.trim() || !body.trim()) {
+            toast({
+                variant: 'destructive',
+                title: "Campos obrigatórios",
+                description: "Título e mensagem são obrigatórios.",
+            });
+            return;
+        }
+
+        const result = await onSave({ title, body, category });
+
+        if (result.success) {
+            setTitle('');
+            setBody('');
+            setCategory('');
+            onSuccess();
+        } else {
+             toast({
+                variant: 'destructive',
+                title: "Erro ao criar template",
+                description: result.error || "Ocorreu um erro desconhecido.",
+            });
+        }
     };
 
     return (
@@ -34,7 +60,6 @@ export function TemplateForm({ onSave, isSaving }: TemplateFormProps) {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     className="col-span-3"
-                    required
                 />
             </div>
             <div className="grid grid-cols-4 items-start gap-4">
@@ -47,7 +72,6 @@ export function TemplateForm({ onSave, isSaving }: TemplateFormProps) {
                     onChange={(e) => setBody(e.target.value)}
                     className="col-span-3"
                     rows={4}
-                    required
                 />
             </div>
              <div className="grid grid-cols-4 items-center gap-4">

@@ -24,7 +24,7 @@ import type { WhatsappInstance, User, Tag, PipelineStage, Template } from '@/lib
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
-import { createWhatsappInstance, createTemplate } from './actions';
+import { createWhatsappInstance, createTemplate, restoreDefaultStages } from './actions';
 import { TemplatesList } from './templates/templates-list';
 import { TagsAndStagesTab } from './tags-and-stages-tab';
 import { TemplateForm } from './templates/template-form';
@@ -520,22 +520,21 @@ export function SettingsClientPage() {
   }, [user, isAuthLoading, isClient, router]);
   
   const handleCreateTemplate = async (payload: { title: string; body: string; category: string; }) => {
-    if (!user) return;
+    if (!user) return { success: false, error: 'Usuário não autenticado.' };
     
     setIsSavingTemplate(true);
-    const result = await createTemplate({ ...payload, userId: user.uid });
-    
-    if (result.success) {
-      toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
-      setIsTemplateDialogOpen(false);
-    } else {
-      toast({
-        variant: 'destructive',
-        title: "Erro ao criar template",
-        description: result.error || "Ocorreu um erro desconhecido."
-      });
+    try {
+        const result = await createTemplate({ ...payload, userId: user.uid });
+        if (result.success) {
+            return { success: true };
+        } else {
+            return { success: false, error: result.error || "Ocorreu um erro desconhecido." };
+        }
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    } finally {
+        setIsSavingTemplate(false);
     }
-    setIsSavingTemplate(false);
   };
 
 
@@ -591,7 +590,14 @@ export function SettingsClientPage() {
                 <DialogTitle>Novo Template</DialogTitle>
                 <DialogDescription>Crie uma nova mensagem rápida para reutilizar nas suas conversas.</DialogDescription>
             </DialogHeader>
-            <TemplateForm onSave={handleCreateTemplate} isSaving={isSavingTemplate} />
+            <TemplateForm 
+                onSave={handleCreateTemplate} 
+                isSaving={isSavingTemplate}
+                onSuccess={() => {
+                    toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
+                    setIsTemplateDialogOpen(false);
+                }}
+            />
         </DialogContent>
     </Dialog>
   );
