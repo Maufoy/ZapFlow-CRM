@@ -24,7 +24,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
 import { createWhatsappInstance } from './actions';
-import { createTemplate } from './templates/actions';
+import { createTemplate } from './templates';
 import { Textarea } from '@/components/ui/textarea';
 import { TemplatesList } from './templates/templates-list';
 import { TagsAndStagesTab } from './tags-and-stages-tab';
@@ -662,3 +662,5 @@ export function SettingsClientPage() {
     </Dialog>
   );
 }
+
+    
