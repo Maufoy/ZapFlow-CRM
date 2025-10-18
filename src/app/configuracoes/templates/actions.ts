@@ -1,10 +1,10 @@
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
-import { getFirestore, collection, addDoc, doc } from 'firebase-admin/firestore';
+import { getFirestore, collection, addDoc, doc, deleteDoc } from 'firebase-admin/firestore';
 import { revalidatePath } from 'next/cache';
 import type { Template } from '@/lib/types';
-// A Server Action agora espera o userId no payload.
+
 interface TemplatePayload {
   userId: string;
   title: string;
@@ -18,7 +18,6 @@ interface DeletePayload {
 }
 
 export async function createTemplate(payload: TemplatePayload): Promise<{ success: boolean; error?: string }> {
-  // 1. Verifica se o userId foi fornecido.
   if (!payload.userId) {
     return { success: false, error: 'Authentication required.' };
   }
@@ -26,9 +25,9 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
   try {
     const adminApp = initializeAdminApp();
     const db = getFirestore(adminApp);
+    
     const templatesRef = collection(db, 'templates');
     
-    // 2. Usa o userId vindo do payload.
     const newTemplate: Omit<Template, 'id'> = {
       title: payload.title,
       body: payload.body,
@@ -36,7 +35,7 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
       userId: payload.userId,
     };
 
-    await templatesRef.add(newTemplate);
+    await addDoc(templatesRef, newTemplate);
     
     revalidatePath('/configuracoes');
 
