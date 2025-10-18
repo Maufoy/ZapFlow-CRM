@@ -24,7 +24,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
 import { createWhatsappInstance } from './actions';
-import { createTemplate } from './templates';
+import { createTemplate } from './templates/actions';
 import { Textarea } from '@/components/ui/textarea';
 import { TemplatesList } from './templates/templates-list';
 import { TagsAndStagesTab } from './tags-and-stages-tab';
@@ -183,6 +183,10 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         onSave({ title, body, category });
+        // Clear form after submission
+        setTitle('');
+        setBody('');
+        setCategory('');
     };
 
     return (
@@ -662,5 +666,3 @@ export function SettingsClientPage() {
     </Dialog>
   );
 }
-
-    
