@@ -12,10 +12,9 @@ import { useToast } from '@/hooks/use-toast';
 interface TemplateFormProps {
     onSave: (payload: { title: string, body: string, category: string }) => Promise<{ success: boolean, error?: string }>;
     isSaving: boolean;
-    onSuccess: () => void;
 }
 
-export function TemplateForm({ onSave, isSaving, onSuccess }: TemplateFormProps) {
+export function TemplateForm({ onSave, isSaving }: TemplateFormProps) {
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
     const [category, setCategory] = useState('');
@@ -39,13 +38,6 @@ export function TemplateForm({ onSave, isSaving, onSuccess }: TemplateFormProps)
             setTitle('');
             setBody('');
             setCategory('');
-            onSuccess();
-        } else {
-             toast({
-                variant: 'destructive',
-                title: "Erro ao criar template",
-                description: result.error || "Ocorreu um erro desconhecido.",
-            });
         }
     };
 

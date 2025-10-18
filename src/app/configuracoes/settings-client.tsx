@@ -526,11 +526,15 @@ export function SettingsClientPage() {
     try {
         const result = await createTemplate({ ...payload, userId: user.uid });
         if (result.success) {
+            toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
+            setIsTemplateDialogOpen(false);
             return { success: true };
         } else {
+            toast({ variant: "destructive", title: "Erro ao criar template", description: result.error || "Ocorreu um erro desconhecido." });
             return { success: false, error: result.error || "Ocorreu um erro desconhecido." };
         }
     } catch (error: any) {
+        toast({ variant: "destructive", title: "Erro ao criar template", description: error.message });
         return { success: false, error: error.message };
     } finally {
         setIsSavingTemplate(false);
@@ -593,10 +597,6 @@ export function SettingsClientPage() {
             <TemplateForm 
                 onSave={handleCreateTemplate} 
                 isSaving={isSavingTemplate}
-                onSuccess={() => {
-                    toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
-                    setIsTemplateDialogOpen(false);
-                }}
             />
         </DialogContent>
     </Dialog>
