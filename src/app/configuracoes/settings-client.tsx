@@ -570,8 +570,7 @@ export function SettingsClientPage() {
     }
     setIsSavingTemplate(true);
     try {
-        // O payload para a server action não precisa mais do userId
-        const result = await createTemplate(payload);
+        const result = await createTemplate({ ...payload, userId: user.uid });
         if (result.success) {
             toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
             setIsTemplateDialogOpen(false);

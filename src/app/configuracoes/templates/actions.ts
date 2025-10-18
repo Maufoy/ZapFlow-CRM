@@ -1,13 +1,12 @@
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
-import { getFirestore, doc } from 'firebase-admin/firestore';
+import { getFirestore, collection, addDoc, doc } from 'firebase-admin/firestore';
 import { revalidatePath } from 'next/cache';
 import type { Template } from '@/lib/types';
-import { getServerSession } from '@/lib/get-server-session';
-
-// A Server Action agora não recebe mais o userId no payload.
+// A Server Action agora espera o userId no payload.
 interface TemplatePayload {
+  userId: string;
   title: string;
   body: string;
   category: string;
@@ -19,25 +18,22 @@ interface DeletePayload {
 }
 
 export async function createTemplate(payload: TemplatePayload): Promise<{ success: boolean; error?: string }> {
-  try {
-    // 1. Obtém a sessão do utilizador de forma segura no servidor.
-    const session = await getServerSession();
-    if (!session?.user?.uid) {
-        return { success: false, error: 'Authentication required.' };
-    }
-    const userId = session.user.uid;
+  // 1. Verifica se o userId foi fornecido.
+  if (!payload.userId) {
+    return { success: false, error: 'Authentication required.' };
+  }
 
+  try {
     const adminApp = initializeAdminApp();
     const db = getFirestore(adminApp);
-
-    const templatesRef = db.collection('templates');
+    const templatesRef = collection(db, 'templates');
     
-    // 2. Usa o userId obtido do servidor.
+    // 2. Usa o userId vindo do payload.
     const newTemplate: Omit<Template, 'id'> = {
       title: payload.title,
       body: payload.body,
       category: payload.category || '',
-      userId: userId,
+      userId: payload.userId,
     };
 
     await templatesRef.add(newTemplate);
