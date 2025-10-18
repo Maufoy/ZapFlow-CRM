@@ -8,20 +8,28 @@ import { Textarea } from '@/components/ui/textarea';
 import { DialogFooter } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/firebase';
+import { createTemplate } from '../actions';
 
 interface TemplateFormProps {
-    onSave: (payload: { title: string, body: string, category: string }) => Promise<{ success: boolean, error?: string }>;
-    isSaving: boolean;
+    onSuccess: () => void;
 }
 
-export function TemplateForm({ onSave, isSaving }: TemplateFormProps) {
+export function TemplateForm({ onSuccess }: TemplateFormProps) {
+    const { user } = useUser();
+    const { toast } = useToast();
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
     const [category, setCategory] = useState('');
-    const { toast } = useToast();
+    const [isSaving, setIsSaving] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!user) {
+            toast({ variant: "destructive", title: "Erro de autenticação", description: "Usuário não encontrado." });
+            return;
+        }
 
         if (!title.trim() || !body.trim()) {
             toast({
@@ -31,13 +39,23 @@ export function TemplateForm({ onSave, isSaving }: TemplateFormProps) {
             });
             return;
         }
-
-        const result = await onSave({ title, body, category });
-
-        if (result.success) {
-            setTitle('');
-            setBody('');
-            setCategory('');
+        
+        setIsSaving(true);
+        try {
+            const result = await createTemplate({ title, body, category, userId: user.uid });
+            if (result.success) {
+                toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
+                setTitle('');
+                setBody('');
+                setCategory('');
+                onSuccess(); // Close the dialog on success
+            } else {
+                toast({ variant: "destructive", title: "Erro ao criar template", description: result.error });
+            }
+        } catch (error: any) {
+            toast({ variant: "destructive", title: "Erro ao criar template", description: error.message || "Ocorreu um erro desconhecido." });
+        } finally {
+            setIsSaving(false);
         }
     };
 

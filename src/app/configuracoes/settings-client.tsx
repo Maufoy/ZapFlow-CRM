@@ -1,4 +1,3 @@
-
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,7 +23,7 @@ import type { WhatsappInstance, User, Tag, PipelineStage, Template } from '@/lib
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
-import { createWhatsappInstance, createTemplate, restoreDefaultStages } from './actions';
+import { createWhatsappInstance, restoreDefaultStages, createTemplate, deleteTemplate } from './actions';
 import { TemplatesList } from './templates/templates-list';
 import { TagsAndStagesTab } from './tags-and-stages-tab';
 import { TemplateForm } from './templates/template-form';
@@ -507,7 +506,6 @@ export function SettingsClientPage() {
   const [isClient, setIsClient] = useState(false);
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
-  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
@@ -519,29 +517,6 @@ export function SettingsClientPage() {
     }
   }, [user, isAuthLoading, isClient, router]);
   
-  const handleCreateTemplate = async (payload: { title: string; body: string; category: string; }) => {
-    if (!user) return { success: false, error: 'Usuário não autenticado.' };
-    
-    setIsSavingTemplate(true);
-    try {
-        const result = await createTemplate({ ...payload, userId: user.uid });
-        if (result.success) {
-            toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
-            setIsTemplateDialogOpen(false);
-            return { success: true };
-        } else {
-            toast({ variant: "destructive", title: "Erro ao criar template", description: result.error || "Ocorreu um erro desconhecido." });
-            return { success: false, error: result.error || "Ocorreu um erro desconhecido." };
-        }
-    } catch (error: any) {
-        toast({ variant: "destructive", title: "Erro ao criar template", description: error.message });
-        return { success: false, error: error.message };
-    } finally {
-        setIsSavingTemplate(false);
-    }
-  };
-
-
   if (!isClient || isAuthLoading || !user) {
     return (
         <div className="flex items-center justify-center min-h-[400px]">
@@ -595,8 +570,7 @@ export function SettingsClientPage() {
                 <DialogDescription>Crie uma nova mensagem rápida para reutilizar nas suas conversas.</DialogDescription>
             </DialogHeader>
             <TemplateForm 
-                onSave={handleCreateTemplate} 
-                isSaving={isSavingTemplate}
+               onSuccess={() => setIsTemplateDialogOpen(false)}
             />
         </DialogContent>
     </Dialog>
