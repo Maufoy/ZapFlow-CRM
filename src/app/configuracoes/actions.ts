@@ -114,6 +114,7 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
     await addDoc(templatesRef, newTemplate);
     
     revalidatePath('/configuracoes');
+    revalidatePath('/inbox'); // Revalidate inbox to update template picker
 
     return { success: true };
   } catch (error: any) {
@@ -137,6 +138,7 @@ export async function deleteTemplate(payload: DeleteTemplatePayload): Promise<{ 
     await deleteDoc(templateRef);
 
     revalidatePath('/configuracoes');
+    revalidatePath('/inbox'); // Revalidate inbox to update template picker
     
     return { success: true };
   } catch (error: any) {
@@ -144,3 +146,4 @@ export async function deleteTemplate(payload: DeleteTemplatePayload): Promise<{ 
     return { success: false, error: error.message || 'An unknown error occurred.' };
   }
 }
+

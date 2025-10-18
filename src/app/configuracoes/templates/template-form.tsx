@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -48,7 +49,7 @@ export function TemplateForm({ onSuccess }: TemplateFormProps) {
 
         setIsSaving(true);
         try {
-            const result = await createTemplate({ ...data, userId: user.uid });
+            const result = await createTemplate({ ...data, userId: user.uid, category: data.category || '' });
             if (result.success) {
                 toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
                 form.reset();
