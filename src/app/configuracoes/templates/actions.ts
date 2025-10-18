@@ -10,6 +10,7 @@ interface TemplatePayload {
   title: string;
   body: string;
   category: string;
+  userId: string;
 }
 
 interface DeletePayload {
@@ -17,11 +18,10 @@ interface DeletePayload {
 }
 
 export async function createTemplate(payload: TemplatePayload): Promise<{ success: boolean; error?: string }> {
-  const session = await getServerSession();
-  if (!session?.user?.uid) {
+  const { userId, title, body, category } = payload;
+  if (!userId) {
     return { success: false, error: 'Authentication required.' };
   }
-  const userId = session.user.uid;
 
   try {
     const adminApp = initializeAdminApp();
@@ -30,9 +30,9 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
     const templatesRef = collection(db, 'templates');
     
     const newTemplate: Omit<Template, 'id'> = {
-      title: payload.title,
-      body: payload.body,
-      category: payload.category || '',
+      title: title,
+      body: body,
+      category: category || '',
       userId: userId,
     };
 
