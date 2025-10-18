@@ -195,19 +195,38 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
                 <Label htmlFor="title" className="text-right">
                     Título
                 </Label>
-                <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} className="col-span-3" required />
+                <Input
+                    id="title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="col-span-3"
+                    required
+                />
             </div>
             <div className="grid grid-cols-4 items-start gap-4">
                 <Label htmlFor="body" className="text-right mt-2">
                     Mensagem
                 </Label>
-                <Textarea id="body" value={body} onChange={(e) => setBody(e.target.value)} className="col-span-3" rows={4} required />
+                <Textarea
+                    id="body"
+                    value={body}
+                    onChange={(e) => setBody(e.target.value)}
+                    className="col-span-3"
+                    rows={4}
+                    required
+                />
             </div>
              <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="category" className="text-right">
                     Categoria
                 </Label>
-                <Input id="category" value={category} onChange={(e) => setCategory(e.target.value)} className="col-span-3" placeholder="Ex: Boas-vindas (opcional)" />
+                <Input
+                    id="category"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="col-span-3"
+                    placeholder="Ex: Boas-vindas (opcional)"
+                />
             </div>
             <DialogFooter>
                 <Button type="submit" disabled={isSaving}>
