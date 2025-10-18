@@ -5,7 +5,7 @@ import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
 import { collection, doc, query, orderBy, updateDoc } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import type { Conversation, Lead, Template } from '@/lib/types';
+import type { Conversation, Lead } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import LeadDrawer from '@/components/app/lead-drawer';
 import { Skeleton } from '@/components/ui/skeleton';
