@@ -9,10 +9,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { DialogFooter } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { useUser } from '@/firebase';
-import { createTemplate } from '../actions';
-import { useState } from "react";
 
 const templateFormSchema = z.object({
     title: z.string().trim().min(1, { message: "O título é obrigatório." }),
@@ -23,14 +19,12 @@ const templateFormSchema = z.object({
 type TemplateFormValues = z.infer<typeof templateFormSchema>;
 
 interface TemplateFormProps {
+    onSave: (data: TemplateFormValues) => Promise<void>;
+    isSaving: boolean;
     onSuccess: () => void;
 }
 
-export function TemplateForm({ onSuccess }: TemplateFormProps) {
-    const { user } = useUser();
-    const { toast } = useToast();
-    const [isSaving, setIsSaving] = useState(false);
-    
+export function TemplateForm({ onSave, isSaving, onSuccess }: TemplateFormProps) {
     const form = useForm<TemplateFormValues>({
         resolver: zodResolver(templateFormSchema),
         defaultValues: {
@@ -40,32 +34,14 @@ export function TemplateForm({ onSuccess }: TemplateFormProps) {
         }
     });
 
-    async function onSubmit(data: TemplateFormValues) {
-        if (!user) {
-            toast({ variant: "destructive", title: "Erro de autenticação", description: "Usuário não encontrado." });
-            return;
-        }
-
-        setIsSaving(true);
-        try {
-            const result = await createTemplate({ ...data, userId: user.uid });
-            if (result.success) {
-                toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
-                form.reset();
-                onSuccess();
-            } else {
-                toast({ variant: "destructive", title: "Erro ao criar template", description: result.error });
-            }
-        } catch (error: any) {
-            toast({ variant: "destructive", title: "Erro inesperado", description: error.message || "Ocorreu um erro desconhecido." });
-        } finally {
-            setIsSaving(false);
-        }
-    }
+    const handleSubmit = async (data: TemplateFormValues) => {
+        await onSave(data);
+        form.reset();
+    };
 
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
                 <FormField
                     control={form.control}
                     name="title"

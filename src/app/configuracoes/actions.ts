@@ -84,7 +84,7 @@ export async function restoreDefaultStages(userId: string): Promise<{ success: b
 interface TemplatePayload {
   title: string;
   body: string;
-  category: string;
+  category?: string;
   userId: string;
 }
 
@@ -146,4 +146,3 @@ export async function deleteTemplate(payload: DeleteTemplatePayload): Promise<{ 
     return { success: false, error: error.message || 'An unknown error occurred.' };
   }
 }
-
