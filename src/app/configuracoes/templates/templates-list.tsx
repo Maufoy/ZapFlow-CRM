@@ -59,7 +59,7 @@ export function TemplatesList({ userId }: { userId: string }) {
             </TableHeader>
             <TableBody>
                 {templates.map(template => (
-                    <TemplateRow key={template.id} template={template} userId={userId} />
+                    <TemplateRow key={template.id} template={template} />
                 ))}
             </TableBody>
         </Table>

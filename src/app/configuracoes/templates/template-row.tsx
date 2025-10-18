@@ -1,5 +1,4 @@
 'use client';
-import { deleteTemplate } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import {
     TableCell,
@@ -27,9 +26,10 @@ import { Button } from '@/components/ui/button';
 import { MoreHorizontal, Loader2 } from 'lucide-react';
 import { Template } from '@/lib/types';
 import { useState } from 'react';
+import { deleteTemplate } from './actions';
 
 
-export function TemplateRow({ template, userId }: { template: Template, userId: string }) {
+export function TemplateRow({ template }: { template: Template }) {
     const { toast } = useToast();
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -42,7 +42,7 @@ export function TemplateRow({ template, userId }: { template: Template, userId: 
         } else {
             toast({ variant: 'destructive', title: "Erro ao apagar", description: result.error });
         }
-        setIsDeleting(false);
+        // No need to set isDeleting back to false, as the component will be removed from the list on success
     };
     
     return (
