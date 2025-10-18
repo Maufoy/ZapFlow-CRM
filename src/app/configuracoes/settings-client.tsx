@@ -23,7 +23,7 @@ import type { WhatsappInstance, User, Tag, PipelineStage, Template } from '@/lib
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
-import { createWhatsappInstance, restoreDefaultStages, createTemplate } from './actions';
+import { createWhatsappInstance, restoreDefaultStages } from './actions';
 import { TemplatesList } from './templates/templates-list';
 import { TagsAndStagesTab } from './tags-and-stages-tab';
 import { TemplateForm } from './templates/template-form';
@@ -502,11 +502,9 @@ function IntegrationsTab() {
 export function SettingsClientPage() {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
-  const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
-  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
@@ -517,29 +515,6 @@ export function SettingsClientPage() {
       router.push('/login');
     }
   }, [user, isAuthLoading, isClient, router]);
-  
-    const handleCreateTemplate = async (data: { title: string; body: string; category?: string; }) => {
-        if (!user) {
-            toast({ variant: "destructive", title: "Erro de autenticação", description: "Usuário não encontrado." });
-            return;
-        }
-
-        setIsSaving(true);
-        try {
-            const result = await createTemplate({ ...data, userId: user.uid });
-            if (result.success) {
-                toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
-                setIsTemplateDialogOpen(false);
-            } else {
-                toast({ variant: "destructive", title: "Erro ao criar template", description: result.error });
-            }
-        } catch (error: any) {
-            toast({ variant: "destructive", title: "Erro inesperado", description: error.message || "Ocorreu um erro desconhecido." });
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
 
   if (!isClient || isAuthLoading || !user) {
     return (
@@ -594,8 +569,7 @@ export function SettingsClientPage() {
                 <DialogDescription>Crie uma nova mensagem rápida para reutilizar nas suas conversas.</DialogDescription>
             </DialogHeader>
             <TemplateForm 
-               onSave={handleCreateTemplate}
-               isSaving={isSaving}
+               userId={user.uid}
                onSuccess={() => setIsTemplateDialogOpen(false)}
             />
         </DialogContent>
