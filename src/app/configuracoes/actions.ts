@@ -2,7 +2,7 @@
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
-import { getFirestore, collection, addDoc, doc, writeBatch, getDocs, query } from 'firebase-admin/firestore';
+import { getFirestore, collection, addDoc, doc, writeBatch, getDocs, query, deleteDoc } from 'firebase-admin/firestore';
 import type { WhatsappInstance, Template } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 
@@ -118,6 +118,29 @@ export async function createTemplate(payload: TemplatePayload): Promise<{ succes
     return { success: true };
   } catch (error: any) {
     console.error('Error creating template:', error);
+    return { success: false, error: error.message || 'An unknown error occurred.' };
+  }
+}
+
+interface DeleteTemplatePayload {
+  templateId: string;
+}
+
+export async function deleteTemplate(payload: DeleteTemplatePayload): Promise<{ success: boolean; error?: string }> {
+  const { templateId } = payload;
+  
+  try {
+    const adminApp = initializeAdminApp();
+    const db = getFirestore(adminApp);
+    
+    const templateRef = doc(db, 'templates', templateId);
+    await deleteDoc(templateRef);
+
+    revalidatePath('/configuracoes');
+    
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error deleting template:', error);
     return { success: false, error: error.message || 'An unknown error occurred.' };
   }
 }

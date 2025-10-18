@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button';
 import { MoreHorizontal, Loader2 } from 'lucide-react';
 import { Template } from '@/lib/types';
 import { useState } from 'react';
-import { deleteTemplate } from './actions';
+import { deleteTemplate } from '../actions';
 
 
 export function TemplateRow({ template }: { template: Template }) {
