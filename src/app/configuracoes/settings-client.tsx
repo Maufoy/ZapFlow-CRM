@@ -182,7 +182,7 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        await onSave({ title, body, category });
+        onSave({ title, body, category });
         // Reset form fields after submission
         setTitle('');
         setBody('');
@@ -201,7 +201,7 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
                 <Label htmlFor="body" className="text-right mt-2">
                     Mensagem
                 </Label>
-                <Textarea id="body" value={body} onChange={(e) => setBody(e.target.value)} className="col-span-3" rows={4} required />
+                <Textarea id="body" value={body} onChange={(e) => setBody(e.target.value)} className="col-span-3" rows={4} />
             </div>
              <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="category" className="text-right">
@@ -566,6 +566,10 @@ export function SettingsClientPage() {
   const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
     if (!user) {
         toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado. Por favor, tente novamente.' });
+        return;
+    }
+    if (!payload.title.trim() || !payload.body.trim()) {
+        toast({ variant: 'destructive', title: 'Campos obrigatórios', description: 'Título e mensagem são obrigatórios.' });
         return;
     }
     setIsSavingTemplate(true);
