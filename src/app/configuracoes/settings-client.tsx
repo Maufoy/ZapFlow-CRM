@@ -564,7 +564,7 @@ export function SettingsClientPage() {
   }, [user, isAuthLoading, isClient, router]);
 
   const handleCreateTemplate = async (payload: { title: string, body: string, category: string }) => {
-    if (!user) {
+    if (!user?.uid) {
         toast({ variant: 'destructive', title: 'Erro de autenticação', description: 'Usuário não encontrado. Por favor, tente novamente.' });
         return;
     }
