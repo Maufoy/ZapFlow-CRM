@@ -23,7 +23,7 @@ import type { WhatsappInstance, User, Tag, PipelineStage, Template } from '@/lib
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
-import { createWhatsappInstance, restoreDefaultStages, createTemplate, deleteTemplate } from './actions';
+import { createWhatsappInstance, restoreDefaultStages } from './actions';
 import { TemplatesList } from './templates/templates-list';
 import { TagsAndStagesTab } from './tags-and-stages-tab';
 import { TemplateForm } from './templates/template-form';
