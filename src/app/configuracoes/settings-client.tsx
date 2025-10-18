@@ -201,7 +201,7 @@ function TemplateForm({ onSave, isSaving }: { onSave: (payload: { title: string,
                 <Label htmlFor="body" className="text-right mt-2">
                     Mensagem
                 </Label>
-                <Textarea id="body" value={body} onChange={(e) => setBody(e.target.value)} className="col-span-3" rows={4} />
+                <Textarea id="body" value={body} onChange={(e) => setBody(e.target.value)} className="col-span-3" rows={4} required />
             </div>
              <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="category" className="text-right">
