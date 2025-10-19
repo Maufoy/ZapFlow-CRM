@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Paperclip, Smile, Send, CircleDollarSign } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,8 +18,19 @@ export default function Composer({ conversation, onSendMessage, templates, isLoa
   const [text, setText] = useState('');
   const { toast } = useToast();
 
+  const handleTemplateSelect = useCallback((templateBody: string) => {
+    const contactName = conversation.contact.name || '';
+    const processedBody = templateBody.replace(/{{contact.name}}/g, contactName);
+    
+    setText(processedBody);
+    toast({
+        title: "Template inserido",
+        description: "O texto do template foi inserido e personalizado.",
+    });
+  }, [conversation.contact.name, toast]);
+
   useEffect(() => {
-    if (!templates) return;
+    if (!templates || !text) return;
 
     const shortcutMatch = text.match(/^\/(\S+)/);
     if (shortcutMatch) {
@@ -30,7 +41,7 @@ export default function Composer({ conversation, onSendMessage, templates, isLoa
         handleTemplateSelect(matchedTemplate.body);
       }
     }
-  }, [text, templates]);
+  }, [text, templates, handleTemplateSelect]);
 
 
   const handleSend = async () => {
@@ -38,17 +49,6 @@ export default function Composer({ conversation, onSendMessage, templates, isLoa
       await onSendMessage(text);
       setText('');
     }
-  };
-
-  const handleTemplateSelect = (templateBody: string) => {
-    const contactName = conversation.contact.name || '';
-    const processedBody = templateBody.replace(/{{contact.name}}/g, contactName);
-    
-    setText(processedBody);
-    toast({
-        title: "Template inserido",
-        description: "O texto do template foi inserido e personalizado.",
-    });
   };
 
   return (
@@ -92,5 +92,3 @@ export default function Composer({ conversation, onSendMessage, templates, isLoa
     </div>
   );
 }
-
-    
