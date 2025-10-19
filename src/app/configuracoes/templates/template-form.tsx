@@ -18,13 +18,11 @@ const templateFormSchema = z.object({
     title: z.string().trim().min(1, { message: "O título é obrigatório." }),
     body: z.string().trim().min(1, { message: "A mensagem é obrigatória." }),
     category: z.string().optional(),
-    shortcut: z.string().optional().refine(
+    shortcut: z.string().refine(
         (val) => !val || (val.startsWith('/') && !val.includes(' ')),
         { message: 'O atalho deve começar com "/" e não pode conter espaços.' }
-    ),
+    ).optional(),
 });
-
-type TemplateFormValues = z.infer<typeof templateFormSchema>
 
 interface TemplateFormProps {
     userId: string;
@@ -36,7 +34,7 @@ export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
     const firestore = useFirestore();
     const [isSaving, setIsSaving] = useState(false);
     
-    const form = useForm<TemplateFormValues>({
+    const form = useForm<z.infer<typeof templateFormSchema>>({
         resolver: zodResolver(templateFormSchema),
         defaultValues: {
             title: '',
@@ -46,7 +44,7 @@ export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
         }
     });
 
-    const onSubmit = async (data: TemplateFormValues) => {
+    const onSubmit = async (data: z.infer<typeof templateFormSchema>) => {
         if (!firestore) {
             toast({ variant: "destructive", title: "Erro", description: "Serviço da base de dados indisponível." });
             return;
