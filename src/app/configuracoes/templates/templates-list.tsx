@@ -20,12 +20,11 @@ export function TemplatesList({ userId }: { userId: string }) {
 
     const templatesQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
-        // Consulta segura que filtra por utilizador e ordena por título.
-        // O Firestore pode exigir um índice composto para esta consulta.
+        // Consulta segura que filtra por utilizador.
+        // A ordenação foi removida para evitar a necessidade de um índice composto.
         return query(
           collection(firestore, 'templates'), 
-          where('userId', '==', userId),
-          orderBy('title', 'asc')
+          where('userId', '==', userId)
         );
     }, [firestore, userId]);
 
