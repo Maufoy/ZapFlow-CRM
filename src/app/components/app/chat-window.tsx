@@ -80,7 +80,7 @@ export default function ChatWindow({
   
   const templatesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title', 'asc'));
+    return query(collection(firestore, 'templates'), where('userId', '==', user.uid));
   }, [firestore, user]);
   const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
 
