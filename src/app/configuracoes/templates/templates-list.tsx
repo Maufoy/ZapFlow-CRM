@@ -20,7 +20,7 @@ export function TemplatesList({ userId }: { userId: string }) {
 
     const templatesQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
-        // Consulta segura que filtra por utilizador.
+        // Consulta segura que filtra por utilizador, sem ordenação para evitar necessidade de índice.
         return query(
           collection(firestore, 'templates'), 
           where('userId', '==', userId)
@@ -51,6 +51,9 @@ export function TemplatesList({ userId }: { userId: string }) {
         );
     }
     
+    // Ordenação no lado do cliente
+    const sortedTemplates = templates.sort((a, b) => a.title.localeCompare(b.title));
+
     return (
         <Table>
             <TableHeader>
@@ -62,7 +65,7 @@ export function TemplatesList({ userId }: { userId: string }) {
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {templates.map(template => (
+                {sortedTemplates.map(template => (
                     <TemplateRow key={template.id} template={template} />
                 ))}
             </TableBody>

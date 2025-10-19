@@ -26,7 +26,7 @@ import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,7 +80,7 @@ export default function ChatWindow({
   
   const templatesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    // Correct, secure query for templates
+    // Consulta segura que filtra por utilizador, sem ordenação para evitar necessidade de índice.
     return query(
       collection(firestore, 'templates'),
       where('userId', '==', user.uid)
@@ -208,6 +208,12 @@ export default function ChatWindow({
     );
   }
 
+  // Ordenação no lado do cliente
+  const sortedTemplates = useMemo(() => {
+    if (!templates) return [];
+    return [...templates].sort((a, b) => a.title.localeCompare(b.title));
+  }, [templates]);
+
   return (
     <div className="flex flex-col h-full bg-background">
       <div className="flex items-center p-3 border-b">
@@ -320,7 +326,7 @@ export default function ChatWindow({
 
       <Composer
         onSendMessage={handleSendMessage}
-        templates={templates}
+        templates={sortedTemplates}
         isLoadingTemplates={isLoadingTemplates}
       />
     </div>
