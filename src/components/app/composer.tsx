@@ -1,21 +1,37 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Paperclip, Smile, Send, CircleDollarSign } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import TemplatePicker from './template-picker';
 import { useToast } from '@/hooks/use-toast';
-import type { Template } from '@/lib/types';
+import type { Conversation, Template } from '@/lib/types';
 
 interface ComposerProps {
+  conversation: Conversation;
   onSendMessage: (text: string) => Promise<void>;
   templates?: Template[] | null;
   isLoadingTemplates?: boolean;
 }
 
-export default function Composer({ onSendMessage, templates, isLoadingTemplates }: ComposerProps) {
+export default function Composer({ conversation, onSendMessage, templates, isLoadingTemplates }: ComposerProps) {
   const [text, setText] = useState('');
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (!templates || !text) return;
+
+    const shortcutMatch = text.match(/^\/(\S+)/);
+    if (shortcutMatch) {
+      const shortcut = shortcutMatch[0];
+      const matchedTemplate = templates.find(t => t.shortcut === shortcut);
+      
+      if (matchedTemplate) {
+        handleTemplateSelect(matchedTemplate.body);
+      }
+    }
+  }, [text, templates]);
+
 
   const handleSend = async () => {
     if (text.trim()) {
@@ -25,10 +41,13 @@ export default function Composer({ onSendMessage, templates, isLoadingTemplates 
   };
 
   const handleTemplateSelect = (templateBody: string) => {
-    setText(templateBody);
+    const contactName = conversation.contact.name || '';
+    const processedBody = templateBody.replace(/{{contact.name}}/g, contactName);
+    
+    setText(processedBody);
     toast({
         title: "Template inserido",
-        description: "O texto do template foi inserido na caixa de mensagem.",
+        description: "O texto do template foi inserido e personalizado.",
     });
   };
 
@@ -38,7 +57,7 @@ export default function Composer({ onSendMessage, templates, isLoadingTemplates 
         <Textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Digite sua mensagem..."
+          placeholder="Digite sua mensagem ou um atalho como /saudacao..."
           className="pr-4 min-h-[60px] bg-secondary border-none"
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
