@@ -10,7 +10,7 @@ import {
 import { BookText, Loader2 } from 'lucide-react';
 import { TemplateRow } from './template-row';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import type { Template } from '@/lib/types';
 
 
@@ -20,9 +20,13 @@ export function TemplatesList({ userId }: { userId: string }) {
 
     const templatesQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
-        // A consulta foi simplificada para remover a ordenação,
-        // evitando a necessidade de um índice composto no Firestore.
-        return query(collection(firestore, 'templates'), where('userId', '==', userId));
+        // Consulta segura que filtra por utilizador e ordena por título.
+        // O Firestore pode exigir um índice composto para esta consulta.
+        return query(
+          collection(firestore, 'templates'), 
+          where('userId', '==', userId),
+          orderBy('title', 'asc')
+        );
     }, [firestore, userId]);
 
     const { data: templates, error, isLoading } = useCollection<Template>(templatesQuery);
