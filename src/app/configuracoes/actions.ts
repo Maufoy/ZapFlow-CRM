@@ -122,12 +122,17 @@ export async function restoreDefaultTemplates(userId: string): Promise<{ success
     const db = getFirestore(adminApp);
     const templatesRef = collection(db, 'templates');
     
+    // 1. Fetch all templates for the user
     const existingTemplatesQuery = query(templatesRef, where('userId', '==', userId));
     const existingTemplatesSnapshot = await getDocs(existingTemplatesQuery);
+    
+    // 2. Create a set of existing titles for quick lookup
     const existingTitles = new Set(existingTemplatesSnapshot.docs.map(d => d.data().title));
     
+    // 3. Prepare a batch write
     const batch = writeBatch(db);
 
+    // 4. Iterate default templates and add only the ones that don't exist
     defaultTemplates.forEach(template => {
         if (!existingTitles.has(template.title)) {
             const newTemplateRef = doc(templatesRef);
@@ -135,8 +140,10 @@ export async function restoreDefaultTemplates(userId: string): Promise<{ success
         }
     });
 
+    // 5. Commit the batch
     await batch.commit();
 
+    // Revalidate paths to update the UI
     revalidatePath('/configuracoes');
     revalidatePath('/inbox');
 
