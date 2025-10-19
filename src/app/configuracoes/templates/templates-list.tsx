@@ -29,6 +29,13 @@ export function TemplatesList({ userId }: { userId: string }) {
     }, [firestore, userId]);
 
     const { data: templates, error, isLoading } = useCollection<Template>(templatesQuery);
+    
+    // A ordenação é feita no cliente para evitar a necessidade de um índice composto no Firestore
+    const sortedTemplates = useMemo(() => {
+        if (!templates) return [];
+        return [...templates].sort((a, b) => a.title.localeCompare(b.title));
+    }, [templates]);
+
 
     if (isLoading) {
         return (
@@ -51,12 +58,6 @@ export function TemplatesList({ userId }: { userId: string }) {
             </div>
         );
     }
-    
-    // A ordenação é feita no cliente para evitar a necessidade de um índice composto no Firestore
-    const sortedTemplates = useMemo(() => {
-        if (!templates) return [];
-        return [...templates].sort((a, b) => a.title.localeCompare(b.title));
-    }, [templates]);
 
     return (
         <Table>
