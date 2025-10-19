@@ -54,7 +54,7 @@ export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
 
         setIsSaving(true);
         try {
-            await createTemplate(firestore, { ...data, userId });
+            createTemplate(firestore, { ...data, userId });
             
             toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva com sucesso e estará disponível em breve." });
             form.reset();
