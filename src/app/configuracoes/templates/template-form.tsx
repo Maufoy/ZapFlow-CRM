@@ -141,5 +141,3 @@ export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
         </Form>
     );
 }
-
-    
