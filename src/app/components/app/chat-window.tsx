@@ -80,6 +80,8 @@ export default function ChatWindow({
   
   const templatesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
+    // IMPORTANT: A query with `where` on one field and `orderBy` on another requires a composite index.
+    // To avoid this, we fetch based on the user and then sort on the client-side.
     return query(
       collection(firestore, 'templates'),
       where('userId', '==', user.uid)
