@@ -1,3 +1,4 @@
+
 'use client';
 import {
   ArrowLeft,
@@ -80,10 +81,10 @@ export default function ChatWindow({
   
   const templatesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
+    // Correct, secure query for templates
     return query(
       collection(firestore, 'templates'),
-      where('userId', '==', user.uid),
-      orderBy('title', 'asc')
+      where('userId', '==', user.uid)
     );
   }, [firestore, user]);
   const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
