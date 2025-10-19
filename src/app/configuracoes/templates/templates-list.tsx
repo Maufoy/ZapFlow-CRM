@@ -65,6 +65,7 @@ export function TemplatesList() {
             <TableHeader>
                 <TableRow>
                     <TableHead>Título</TableHead>
+                    <TableHead>Atalho</TableHead>
                     <TableHead>Mensagem</TableHead>
                     <TableHead>Categoria</TableHead>
                     <TableHead className="text-right">Ações</TableHead>

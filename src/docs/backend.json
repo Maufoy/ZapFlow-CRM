@@ -165,6 +165,10 @@
         "userId": {
           "type": "string",
           "description": "The UID of the user who owns this template."
+        },
+        "shortcut": {
+          "type": "string",
+          "description": "A slash command to trigger the template (e.g., /saudacao)."
         }
       },
       "required": [

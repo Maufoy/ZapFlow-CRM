@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Paperclip, Smile, Send, CircleDollarSign } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,9 +14,24 @@ interface ComposerProps {
   isLoadingTemplates?: boolean;
 }
 
-export default function Composer({ onSendMessage, templates, isLoadingTemplates, conversation }: ComposerProps) {
+export default function Composer({ conversation, onSendMessage, templates, isLoadingTemplates }: ComposerProps) {
   const [text, setText] = useState('');
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (!templates) return;
+
+    const shortcutMatch = text.match(/^\/(\S+)/);
+    if (shortcutMatch) {
+      const shortcut = shortcutMatch[0];
+      const matchedTemplate = templates.find(t => t.shortcut === shortcut);
+      
+      if (matchedTemplate) {
+        handleTemplateSelect(matchedTemplate.body);
+      }
+    }
+  }, [text, templates]);
+
 
   const handleSend = async () => {
     if (text.trim()) {
@@ -42,7 +57,7 @@ export default function Composer({ onSendMessage, templates, isLoadingTemplates,
         <Textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Digite sua mensagem..."
+          placeholder="Digite sua mensagem ou um atalho como /saudacao..."
           className="pr-4 min-h-[60px] bg-secondary border-none"
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {

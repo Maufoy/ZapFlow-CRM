@@ -99,4 +99,6 @@ export type Template = {
   title: string;
   body: string;
   userId: string;
+  shortcut?: string;
 };
+

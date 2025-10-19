@@ -48,6 +48,7 @@ export function TemplateRow({ template }: { template: Template }) {
     return (
          <TableRow>
             <TableCell className="font-medium">{template.title}</TableCell>
+            <TableCell className="text-muted-foreground">{template.shortcut || '-'}</TableCell>
             <TableCell className="text-muted-foreground max-w-sm truncate">{template.body}</TableCell>
             <TableCell><Badge variant="outline">{template.category || 'Geral'}</Badge></TableCell>
             <TableCell className="text-right">
