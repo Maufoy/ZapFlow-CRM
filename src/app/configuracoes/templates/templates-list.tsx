@@ -10,7 +10,7 @@ import {
 import { BookText, Loader2 } from 'lucide-react';
 import { TemplateRow } from './template-row';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import type { Template } from '@/lib/types';
 import { useMemo } from 'react';
 
@@ -21,11 +21,10 @@ export function TemplatesList({ userId }: { userId: string }) {
 
     const templatesQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
-        // Consulta segura que filtra por utilizador e ordena
+        // Consulta segura que filtra por utilizador
         return query(
           collection(firestore, 'templates'), 
-          where('userId', '==', userId),
-          orderBy('title', 'asc')
+          where('userId', '==', userId)
         );
     }, [firestore, userId]);
 
@@ -53,7 +52,7 @@ export function TemplatesList({ userId }: { userId: string }) {
         );
     }
     
-    // A ordenação já é feita pela consulta do Firestore, mas como boa prática, podemos garantir no cliente
+    // A ordenação é feita no cliente para evitar a necessidade de um índice composto no Firestore
     const sortedTemplates = useMemo(() => {
         if (!templates) return [];
         return [...templates].sort((a, b) => a.title.localeCompare(b.title));
