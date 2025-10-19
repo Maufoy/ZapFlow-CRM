@@ -92,3 +92,5 @@ export default function Composer({ conversation, onSendMessage, templates, isLoa
     </div>
   );
 }
+
+    
