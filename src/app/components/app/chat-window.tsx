@@ -80,10 +80,10 @@ export default function ChatWindow({
   
   const templatesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    // Consulta segura que filtra por utilizador, sem ordenação para evitar necessidade de índice.
     return query(
       collection(firestore, 'templates'),
-      where('userId', '==', user.uid)
+      where('userId', '==', user.uid),
+      orderBy('title', 'asc')
     );
   }, [firestore, user]);
   const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
