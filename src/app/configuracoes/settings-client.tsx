@@ -18,12 +18,12 @@ import Image from 'next/image';
 import { useState, useCallback, useEffect, useRef, Suspense } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, deleteDoc, query, where, getDocs, limit } from 'firebase/firestore';
-import type { WhatsappInstance, User } from '@/lib/types';
+import { collection, doc, deleteDoc, query, where, getDocs, limit, writeBatch } from 'firebase/firestore';
+import type { WhatsappInstance, User, Template } from '@/lib/types';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
-import { createWhatsappInstance, restoreDefaultTemplates } from './actions';
+import { createWhatsappInstance } from './actions';
 import { TemplatesList } from './templates/templates-list';
 import { TagsAndStagesTab } from './tags-and-stages-tab';
 import { TemplateForm } from './templates/template-form';
@@ -501,6 +501,7 @@ function IntegrationsTab() {
 
 export function SettingsClientPage() {
   const { user, isAuthLoading } = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
@@ -518,23 +519,60 @@ export function SettingsClientPage() {
     }
   }, [user, isAuthLoading, isClient, router]);
   
-  const handleRestoreTemplates = async () => {
-    if (!user) return;
+ const handleRestoreTemplates = async () => {
+    if (!user || !firestore) {
+      toast({ variant: "destructive", title: "Erro", description: "Usuário ou base de dados indisponível." });
+      return;
+    }
     setIsRestoring(true);
-    const result = await restoreDefaultTemplates(user.uid);
-    if (result.success) {
-      toast({
-        title: "Templates restaurados!",
-        description: "Os templates padrão foram adicionados à sua conta.",
+
+    const defaultTemplates = [
+      { title: 'Saudação Inicial', body: 'Olá! Obrigado por entrar em contato com a nossa empresa. Como posso te ajudar hoje?', category: 'Boas-vindas' },
+      { title: 'Follow-up (Pós-Contato)', body: 'Olá, [Nome do Cliente]! Passando para saber se você teve um momento para pensar sobre a nossa conversa. Há algo mais em que eu possa ajudar?', category: 'Follow-up' },
+      { title: 'Apresentação de Produto/Serviço', body: 'Conforme conversamos, aqui estão mais detalhes sobre nosso [Produto/Serviço]. Ele pode te ajudar a [Benefício Principal]. Gostaria de agendar uma breve demonstração?', category: 'Apresentação' },
+      { title: 'Confirmação de Agendamento', body: 'Olá! Este é um lembrete amigável da sua reunião conosco amanhã, dia [Data], às [Hora]. Estamos ansiosos para falar com você!', category: 'Agendamento' },
+      { title: 'Agradecimento', body: 'Muito obrigado pelo seu tempo e interesse. Se tiver mais alguma dúvida, estou à sua disposição.', category: 'Encerramento' },
+    ];
+
+    try {
+      const templatesRef = collection(firestore, 'templates');
+      const q = query(templatesRef, where('userId', '==', user.uid));
+      const existingTemplatesSnapshot = await getDocs(q);
+      const existingTitles = new Set(existingTemplatesSnapshot.docs.map(doc => doc.data().title));
+      
+      const batch = writeBatch(firestore);
+      let templatesAddedCount = 0;
+
+      defaultTemplates.forEach(template => {
+        if (!existingTitles.has(template.title)) {
+          const newTemplateRef = doc(templatesRef);
+          batch.set(newTemplateRef, { ...template, userId: user.uid });
+          templatesAddedCount++;
+        }
       });
-    } else {
+
+      if (templatesAddedCount > 0) {
+        await batch.commit();
+        toast({
+          title: "Templates restaurados!",
+          description: `${templatesAddedCount} templates padrão foram adicionados à sua conta.`,
+        });
+      } else {
+        toast({
+          title: "Nenhuma alteração necessária",
+          description: "Você já possui todos os templates padrão.",
+        });
+      }
+    } catch (error: any) {
+      console.error('Error restoring default templates:', error);
       toast({
         variant: "destructive",
         title: "Erro ao restaurar",
-        description: result.error,
+        description: error.message || "Ocorreu um erro desconhecido.",
       });
+    } finally {
+      setIsRestoring(false);
     }
-    setIsRestoring(false);
   };
 
 
