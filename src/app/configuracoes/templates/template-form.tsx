@@ -24,7 +24,7 @@ const templateFormSchema = z.object({
     ),
 });
 
-type TemplateFormValues = z.infer<typeof templateFormSchema>
+type TemplateFormValues = z.infer<typeof templateFormSchema>;
 
 interface TemplateFormProps {
     userId: string;
