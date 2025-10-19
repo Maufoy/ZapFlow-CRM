@@ -20,7 +20,7 @@ export function TemplatesList({ userId }: { userId: string }) {
 
     const templatesQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
-        return query(collection(firestore, 'templates'), where('userId', '==', userId), orderBy('title', 'asc'));
+        return query(collection(firestore, 'templates'), where('userId', '==', userId));
     }, [firestore, userId]);
 
     const { data: templates, error, isLoading } = useCollection<Template>(templatesQuery);
