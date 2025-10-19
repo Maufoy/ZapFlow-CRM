@@ -81,48 +81,6 @@ export async function restoreDefaultStages(userId: string): Promise<{ success: b
     }
 }
 
-interface TemplatePayload {
-  title: string;
-  body: string;
-  category?: string;
-  userId: string;
-}
-
-export async function createTemplate(payload: TemplatePayload): Promise<{ success: boolean; error?: string }> {
-  const { userId, title, body, category } = payload;
-  
-  if (!userId) {
-    return { success: false, error: 'Authentication required.' };
-  }
-  if (!title || !title.trim() || !body || !body.trim()) {
-    return { success: false, error: 'Título e mensagem são obrigatórios.' };
-  }
-
-  try {
-    const adminApp = initializeAdminApp();
-    const db = getFirestore(adminApp);
-    
-    const templatesRef = collection(db, 'templates');
-    
-    const newTemplate: Omit<Template, 'id'> = {
-      title: title,
-      body: body,
-      category: category || '',
-      userId: userId,
-    };
-
-    await addDoc(templatesRef, newTemplate);
-    
-    revalidatePath('/configuracoes');
-    revalidatePath('/inbox'); // Revalidate inbox to update template picker
-
-    return { success: true };
-  } catch (error: any) {
-    console.error('Error creating template:', error);
-    return { success: false, error: error.message || 'An unknown error occurred.' };
-  }
-}
-
 interface DeleteTemplatePayload {
   templateId: string;
 }

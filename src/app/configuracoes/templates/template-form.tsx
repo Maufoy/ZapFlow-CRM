@@ -9,9 +9,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { DialogFooter } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
-import { createTemplate } from '../actions';
 import { useToast } from "@/hooks/use-toast";
 import { useState } from 'react';
+import { useFirestore } from "@/firebase";
+import { createTemplate } from "@/firebase/mutations";
 
 const templateFormSchema = z.object({
     title: z.string().trim().min(1, { message: "O título é obrigatório." }),
@@ -28,6 +29,7 @@ interface TemplateFormProps {
 
 export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
     const { toast } = useToast();
+    const firestore = useFirestore();
     const [isSaving, setIsSaving] = useState(false);
     
     const form = useForm<TemplateFormValues>({
@@ -40,17 +42,21 @@ export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
     });
 
     const onSubmit = async (data: TemplateFormValues) => {
+        if (!firestore) {
+            toast({ variant: "destructive", title: "Erro", description: "Serviço da base de dados indisponível." });
+            return;
+        }
+
         setIsSaving(true);
         try {
-            const result = await createTemplate({ ...data, userId });
-            if (result.success) {
-                toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva." });
-                form.reset();
-                onSuccess();
-            } else {
-                toast({ variant: "destructive", title: "Erro ao criar template", description: result.error || 'Ocorreu um erro desconhecido.' });
-            }
+            // Chama a função de mutação do lado do cliente
+            await createTemplate(firestore, { ...data, userId });
+            
+            toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva com sucesso e estará disponível em breve." });
+            form.reset();
+            onSuccess();
         } catch (error: any) {
+             // Erros de validação ou outros erros inesperados capturados localmente
              toast({ variant: "destructive", title: "Erro inesperado", description: error.message });
         } finally {
             setIsSaving(false);
