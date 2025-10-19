@@ -1,11 +1,10 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { Auth, onAuthStateChanged, User, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { useFirebase, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { doc, setDoc, writeBatch, collection, addDoc } from 'firebase/firestore';
+import { doc, setDoc, writeBatch, collection } from 'firebase/firestore';
 
 interface AuthContextType {
   user: User | null;
@@ -113,10 +112,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         { title: 'Agradecimento', body: 'Muito obrigado pelo seu tempo e interesse. Se tiver mais alguma dúvida, estou à sua disposição.', category: 'Encerramento' },
       ];
 
-      const templatesRef = collection(firestore, 'templates');
       defaultTemplates.forEach(template => {
-          const templateDoc = doc(templatesRef);
-          batch.set(templateDoc, {...template, userId: user.uid });
+          const templateDocRef = doc(collection(firestore, 'templates'));
+          batch.set(templateDocRef, {...template, userId: user.uid });
       });
 
 
