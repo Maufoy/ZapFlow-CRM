@@ -54,8 +54,6 @@ interface ChatWindowProps {
   userId: string;
   onBack: () => void;
   onOpenLeadDetails: () => void;
-  templates: Template[] | null;
-  isLoadingTemplates: boolean;
 }
 
 export default function ChatWindow({
@@ -63,8 +61,6 @@ export default function ChatWindow({
   userId,
   onBack,
   onOpenLeadDetails,
-  templates,
-  isLoadingTemplates,
 }: ChatWindowProps) {
 
   const firestore = useFirestore();
@@ -82,6 +78,12 @@ export default function ChatWindow({
   }, [firestore, user]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
   
+  const templatesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'templates'), where('userId', '==', user.uid));
+  }, [firestore, user]);
+  const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
+
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, 'whatsappInstances'), where('userId', '==', user.uid), limit(1));
