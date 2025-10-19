@@ -142,4 +142,3 @@ export async function restoreDefaultTemplates(userId: string): Promise<{ success
     return { success: false, error: error.message || "An unknown error occurred while restoring templates." };
   }
 }
-
