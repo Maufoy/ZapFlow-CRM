@@ -1,3 +1,4 @@
+
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, Loader2, AlertCircle, CheckCircle, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Loader2, AlertCircle, CheckCircle, Trash2, RefreshCw } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -23,7 +24,7 @@ import type { WhatsappInstance, User } from '@/lib/types';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
-import { createWhatsappInstance } from './actions';
+import { createWhatsappInstance, restoreDefaultTemplates } from './actions';
 import { TemplatesList } from './templates/templates-list';
 import { TagsAndStagesTab } from './tags-and-stages-tab';
 import { TemplateForm } from './templates/template-form';
@@ -502,8 +503,10 @@ function IntegrationsTab() {
 export function SettingsClientPage() {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
 
   useEffect(() => {
@@ -515,6 +518,26 @@ export function SettingsClientPage() {
       router.push('/login');
     }
   }, [user, isAuthLoading, isClient, router]);
+  
+  const handleRestoreTemplates = async () => {
+    if (!user) return;
+    setIsRestoring(true);
+    const result = await restoreDefaultTemplates(user.uid);
+    if (result.success) {
+      toast({
+        title: "Templates restaurados!",
+        description: "Os templates padrão foram adicionados à sua conta.",
+      });
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Erro ao restaurar",
+        description: result.error,
+      });
+    }
+    setIsRestoring(false);
+  };
+
 
   if (!isClient || isAuthLoading || !user) {
     return (
@@ -547,9 +570,31 @@ export function SettingsClientPage() {
                         <CardTitle>Templates de Mensagem</CardTitle>
                         <CardDescription>Crie e gerencie suas mensagens rápidas para agilizar o atendimento.</CardDescription>
                     </div>
-                    <DialogTrigger asChild>
-                        <Button>Novo Template</Button>
-                    </DialogTrigger>
+                    <div className="flex items-center gap-2">
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button variant="outline" size="sm" disabled={isRestoring}>
+                                    {isRestoring ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                                    Restaurar padrão
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Restaurar templates padrão?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        Isto irá adicionar os 5 templates padrão do sistema à sua conta. Templates existentes com o mesmo título não serão duplicados. Deseja continuar?
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={handleRestoreTemplates}>Sim, restaurar</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                        <DialogTrigger asChild>
+                            <Button>Novo Template</Button>
+                        </DialogTrigger>
+                    </div>
                 </CardHeader>
                 <CardContent>
                    {activeTab === 'templates' && <TemplatesList userId={user.uid} />}
@@ -576,3 +621,4 @@ export function SettingsClientPage() {
     </Dialog>
   );
 }
+

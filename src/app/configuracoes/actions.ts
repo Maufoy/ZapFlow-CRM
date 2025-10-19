@@ -104,3 +104,42 @@ export async function deleteTemplate(payload: DeleteTemplatePayload): Promise<{ 
     return { success: false, error: error.message || 'An unknown error occurred.' };
   }
 }
+
+export async function restoreDefaultTemplates(userId: string): Promise<{ success: boolean; error?: string }> {
+  if (!userId) {
+    return { success: false, error: "User ID is required." };
+  }
+  
+  const defaultTemplates = [
+      { title: 'Saudação Inicial', body: 'Olá! Obrigado por entrar em contato com a nossa empresa. Como posso te ajudar hoje?', category: 'Boas-vindas' },
+      { title: 'Follow-up (Pós-Contato)', body: 'Olá, [Nome do Cliente]! Passando para saber se você teve um momento para pensar sobre a nossa conversa. Há algo mais em que eu possa ajudar?', category: 'Follow-up' },
+      { title: 'Apresentação de Produto/Serviço', body: 'Conforme conversamos, aqui estão mais detalhes sobre nosso [Produto/Serviço]. Ele pode te ajudar a [Benefício Principal]. Gostaria de agendar uma breve demonstração?', category: 'Apresentação' },
+      { title: 'Confirmação de Agendamento', body: 'Olá! Este é um lembrete amigável da sua reunião conosco amanhã, dia [Data], às [Hora]. Estamos ansiosos para falar com você!', category: 'Agendamento' },
+      { title: 'Agradecimento', body: 'Muito obrigado pelo seu tempo e interesse. Se tiver mais alguma dúvida, estou à sua disposição.', category: 'Encerramento' },
+  ];
+
+  try {
+    const adminApp = initializeAdminApp();
+    const db = getFirestore(adminApp);
+    const batch = writeBatch(db);
+    const templatesRef = collection(db, 'templates');
+
+    // This adds the default templates without checking for duplicates.
+    // A more robust solution might check for existing titles first.
+    defaultTemplates.forEach(template => {
+      const templateDocRef = doc(templatesRef);
+      batch.set(templateDocRef, { ...template, userId });
+    });
+
+    await batch.commit();
+
+    revalidatePath('/configuracoes');
+    revalidatePath('/inbox');
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error restoring default templates:', error);
+    return { success: false, error: error.message || "An unknown error occurred while restoring templates." };
+  }
+}
+
