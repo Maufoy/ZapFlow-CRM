@@ -90,7 +90,10 @@ function InboxPageContent() {
         router.replace('/inbox', { scroll: false });
       }
     } else if (!selectedConversation) {
-      handleSelectConversation(conversations[0]);
+      // Avoid auto-selecting on mobile to show the list first
+      if (window.innerWidth > 768) {
+        handleSelectConversation(conversations[0]);
+      }
     }
      if (conversations && selectedConversation) {
       const updatedSelected = conversations.find(c => c.id === selectedConversation.id) || null;

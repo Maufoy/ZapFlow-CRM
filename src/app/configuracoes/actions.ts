@@ -1,7 +1,7 @@
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
-import { getFirestore, collection, addDoc, doc, writeBatch, getDocs, query, deleteDoc } from 'firebase-admin/firestore';
+import { getFirestore, collection, addDoc, doc, writeBatch, getDocs, query, deleteDoc, where } from 'firebase-admin/firestore';
 import type { WhatsappInstance, Template } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 
@@ -121,12 +121,13 @@ export async function restoreDefaultTemplates(userId: string): Promise<{ success
     const adminApp = initializeAdminApp();
     const db = getFirestore(adminApp);
     const templatesRef = collection(db, 'templates');
-    const batch = writeBatch(db);
-
-    const q = query(templatesRef, where('userId', '==', userId));
-    const existingTemplatesSnapshot = await getDocs(q);
+    
+    const existingTemplatesQuery = query(templatesRef, where('userId', '==', userId));
+    const existingTemplatesSnapshot = await getDocs(existingTemplatesQuery);
     const existingTitles = new Set(existingTemplatesSnapshot.docs.map(d => d.data().title));
     
+    const batch = writeBatch(db);
+
     defaultTemplates.forEach(template => {
         if (!existingTitles.has(template.title)) {
             const newTemplateRef = doc(templatesRef);
