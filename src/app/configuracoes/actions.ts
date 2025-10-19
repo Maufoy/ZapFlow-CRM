@@ -121,17 +121,13 @@ export async function restoreDefaultTemplates(userId: string): Promise<{ success
   try {
     const adminApp = initializeAdminApp();
     const db = getFirestore(adminApp);
-    const batch = writeBatch(db);
     const templatesRef = collection(db, 'templates');
 
     // This adds the default templates without checking for duplicates.
     // A more robust solution might check for existing titles first.
-    defaultTemplates.forEach(template => {
-      const templateDocRef = doc(templatesRef);
-      batch.set(templateDocRef, { ...template, userId });
-    });
-
-    await batch.commit();
+    for (const template of defaultTemplates) {
+      await addDoc(templatesRef, { ...template, userId });
+    }
 
     revalidatePath('/configuracoes');
     revalidatePath('/inbox');
