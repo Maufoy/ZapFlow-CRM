@@ -82,8 +82,7 @@ export default function ChatWindow({
     if (!firestore || !user) return null;
     return query(
       collection(firestore, 'templates'),
-      where('userId', '==', user.uid),
-      orderBy('title', 'asc')
+      where('userId', '==', user.uid)
     );
   }, [firestore, user]);
   const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
@@ -332,3 +331,5 @@ export default function ChatWindow({
     </div>
   );
 }
+
+    
