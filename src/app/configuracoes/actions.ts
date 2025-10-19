@@ -122,16 +122,19 @@ export async function restoreDefaultTemplates(userId: string): Promise<{ success
     const db = getFirestore(adminApp);
     const templatesRef = collection(db, 'templates');
     
+    // Correctly query for existing templates for the user
     const existingTemplatesQuery = query(templatesRef, where('userId', '==', userId));
     const existingTemplatesSnapshot = await getDocs(existingTemplatesQuery);
     
+    // Create a Set of existing template titles for efficient lookup
     const existingTitles = new Set(existingTemplatesSnapshot.docs.map(d => d.data().title));
     
     const batch = writeBatch(db);
 
     defaultTemplates.forEach(template => {
+        // Only add the template if its title doesn't already exist for the user
         if (!existingTitles.has(template.title)) {
-            const newTemplateRef = doc(templatesRef);
+            const newTemplateRef = doc(templatesRef); // Create a new doc reference in the root collection
             batch.set(newTemplateRef, { ...template, userId });
         }
     });
