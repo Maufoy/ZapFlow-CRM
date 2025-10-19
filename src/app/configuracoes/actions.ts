@@ -1,4 +1,3 @@
-
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
@@ -122,12 +121,20 @@ export async function restoreDefaultTemplates(userId: string): Promise<{ success
     const adminApp = initializeAdminApp();
     const db = getFirestore(adminApp);
     const templatesRef = collection(db, 'templates');
+    const batch = writeBatch(db);
 
-    // This adds the default templates without checking for duplicates.
-    // A more robust solution might check for existing titles first.
-    for (const template of defaultTemplates) {
-      await addDoc(templatesRef, { ...template, userId });
-    }
+    const q = query(templatesRef, where('userId', '==', userId));
+    const existingTemplatesSnapshot = await getDocs(q);
+    const existingTitles = new Set(existingTemplatesSnapshot.docs.map(d => d.data().title));
+    
+    defaultTemplates.forEach(template => {
+        if (!existingTitles.has(template.title)) {
+            const newTemplateRef = doc(templatesRef);
+            batch.set(newTemplateRef, { ...template, userId });
+        }
+    });
+
+    await batch.commit();
 
     revalidatePath('/configuracoes');
     revalidatePath('/inbox');
