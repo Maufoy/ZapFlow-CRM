@@ -9,7 +9,7 @@ import {
   Archive,
   MailWarning,
 } from 'lucide-react';
-import type { Conversation, Message, WhatsappInstance, User, PipelineStage, Tag, Template } from '@/lib/types';
+import type { Conversation, Message, WhatsappInstance, User, PipelineStage, Template } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import TagBadge from './tag-badge';
 import {
@@ -318,6 +318,7 @@ export default function ChatWindow({
       </ScrollArea>
 
       <Composer
+        conversation={conversation}
         onSendMessage={handleSendMessage}
         templates={sortedTemplates}
         isLoadingTemplates={isLoadingTemplates}

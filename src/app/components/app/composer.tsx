@@ -5,15 +5,16 @@ import { Paperclip, Smile, Send, CircleDollarSign } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import TemplatePicker from './template-picker';
 import { useToast } from '@/hooks/use-toast';
-import type { Template } from '@/lib/types';
+import type { Conversation, Template } from '@/lib/types';
 
 interface ComposerProps {
+  conversation: Conversation;
   onSendMessage: (text: string) => Promise<void>;
   templates?: Template[] | null;
   isLoadingTemplates?: boolean;
 }
 
-export default function Composer({ onSendMessage, templates, isLoadingTemplates }: ComposerProps) {
+export default function Composer({ onSendMessage, templates, isLoadingTemplates, conversation }: ComposerProps) {
   const [text, setText] = useState('');
   const { toast } = useToast();
 
@@ -25,10 +26,13 @@ export default function Composer({ onSendMessage, templates, isLoadingTemplates 
   };
 
   const handleTemplateSelect = (templateBody: string) => {
-    setText(templateBody);
+    const contactName = conversation.contact.name || '';
+    const processedBody = templateBody.replace(/{{contact.name}}/g, contactName);
+    
+    setText(processedBody);
     toast({
         title: "Template inserido",
-        description: "O texto do template foi inserido na caixa de mensagem.",
+        description: "O texto do template foi inserido e personalizado.",
     });
   };
 
