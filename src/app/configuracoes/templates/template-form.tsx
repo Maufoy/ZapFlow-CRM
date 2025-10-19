@@ -64,7 +64,7 @@ export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
         } finally {
             setIsSaving(false);
         }
-    }
+    };
 
     return (
         <Form {...form}>
