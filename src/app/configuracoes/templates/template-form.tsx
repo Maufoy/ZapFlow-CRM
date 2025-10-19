@@ -54,14 +54,12 @@ export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
 
         setIsSaving(true);
         try {
-            // Chama a função de mutação do lado do cliente
             await createTemplate(firestore, { ...data, userId });
             
             toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva com sucesso e estará disponível em breve." });
             form.reset();
             onSuccess();
         } catch (error: any) {
-             // Erros de validação ou outros erros inesperados capturados localmente
              toast({ variant: "destructive", title: "Erro inesperado", description: error.message });
         } finally {
             setIsSaving(false);
