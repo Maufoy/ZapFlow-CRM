@@ -18,6 +18,17 @@ export default function Composer({ conversation, onSendMessage, templates, isLoa
   const [text, setText] = useState('');
   const { toast } = useToast();
 
+  const handleTemplateSelect = (templateBody: string) => {
+    const contactName = conversation.contact.name || '';
+    const processedBody = templateBody.replace(/{{contact.name}}/g, contactName);
+    
+    setText(processedBody);
+    toast({
+        title: "Template inserido",
+        description: "O texto do template foi inserido e personalizado.",
+    });
+  };
+
   useEffect(() => {
     if (!templates || !text) return;
 
@@ -30,6 +41,7 @@ export default function Composer({ conversation, onSendMessage, templates, isLoa
         handleTemplateSelect(matchedTemplate.body);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, templates]);
 
 
@@ -38,17 +50,6 @@ export default function Composer({ conversation, onSendMessage, templates, isLoa
       await onSendMessage(text);
       setText('');
     }
-  };
-
-  const handleTemplateSelect = (templateBody: string) => {
-    const contactName = conversation.contact.name || '';
-    const processedBody = templateBody.replace(/{{contact.name}}/g, contactName);
-    
-    setText(processedBody);
-    toast({
-        title: "Template inserido",
-        description: "O texto do template foi inserido e personalizado.",
-    });
   };
 
   return (
