@@ -9,24 +9,25 @@ import {
 } from '@/components/ui/table';
 import { BookText, Loader2 } from 'lucide-react';
 import { TemplateRow } from './template-row';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import type { Template } from '@/lib/types';
 import { useMemo } from 'react';
 
 
 // This is now a Client Component
-export function TemplatesList({ userId }: { userId: string }) {
+export function TemplatesList() {
     const firestore = useFirestore();
+    const { user } = useUser();
 
     const templatesQuery = useMemoFirebase(() => {
-        if (!firestore || !userId) return null;
+        if (!firestore || !user?.uid) return null;
         // Consulta segura que filtra por utilizador
         return query(
           collection(firestore, 'templates'), 
-          where('userId', '==', userId)
+          where('userId', '==', user.uid)
         );
-    }, [firestore, userId]);
+    }, [firestore, user?.uid]);
 
     const { data: templates, error, isLoading } = useCollection<Template>(templatesQuery);
     
@@ -54,7 +55,7 @@ export function TemplatesList({ userId }: { userId: string }) {
             <div className="flex flex-col items-center justify-center h-40 text-center text-muted-foreground border-2 border-dashed rounded-lg">
                 <BookText className="h-8 w-8 mb-2" />
                 <h3 className="font-semibold">Nenhum template encontrado</h3>
-                <p className="text-sm">Clique em "Novo Template" para criar sua primeira mensagem rápida.</p>
+                <p className="text-sm">Clique em "Novo Template" ou "Restaurar padrão" para começar.</p>
             </div>
         );
     }

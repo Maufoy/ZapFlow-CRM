@@ -15,7 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import Image from 'next/image';
-import { useState, useCallback, useEffect, useRef, useMemo, Suspense } from 'react';
+import { useState, useCallback, useEffect, useRef, Suspense } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, deleteDoc, query, where, getDocs, limit } from 'firebase/firestore';
@@ -596,7 +596,7 @@ export function SettingsClientPage() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                   {activeTab === 'templates' && <TemplatesList userId={user.uid} />}
+                   {activeTab === 'templates' && <TemplatesList />}
                 </CardContent>
             </Card>
         </TabsContent>
