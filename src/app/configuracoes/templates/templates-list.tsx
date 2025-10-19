@@ -12,6 +12,7 @@ import { TemplateRow } from './template-row';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import type { Template } from '@/lib/types';
+import { useMemo } from 'react';
 
 
 // This is now a Client Component
@@ -52,8 +53,11 @@ export function TemplatesList({ userId }: { userId: string }) {
         );
     }
     
-    // A ordenação já é feita pela consulta do Firestore
-    const sortedTemplates = templates;
+    // A ordenação já é feita pela consulta do Firestore, mas como boa prática, podemos garantir no cliente
+    const sortedTemplates = useMemo(() => {
+        if (!templates) return [];
+        return [...templates].sort((a, b) => a.title.localeCompare(b.title));
+    }, [templates]);
 
     return (
         <Table>
