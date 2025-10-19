@@ -64,7 +64,7 @@ export default function ChatWindow({
   onBack,
   onOpenLeadDetails,
   templates,
-  isLoadingTemplates
+  isLoadingTemplates,
 }: ChatWindowProps) {
 
   const firestore = useFirestore();
