@@ -3,9 +3,9 @@ import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import AppLayout from '@/components/app/app-layout';
 import ConversationList from '@/components/app/conversation-list';
 import ChatWindow from '@/components/app/chat-window';
-import { collection, doc, query, orderBy, updateDoc } from 'firebase/firestore';
+import { collection, doc, query, orderBy, updateDoc, where } from 'firebase/firestore';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import type { Conversation, Lead } from '@/lib/types';
+import type { Conversation, Lead, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import LeadDrawer from '@/components/app/lead-drawer';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -66,6 +66,12 @@ function InboxPageContent() {
 
   const { data: conversations, isLoading: isConversationsLoading, error: conversationsError } = useCollection<Conversation>(conversationsQuery);
   
+  const templatesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'templates'), where('userId', '==', user.uid));
+  }, [firestore, user]);
+  const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
+
    useEffect(() => {
     if (isClient && !isAuthLoading && !user) {
       router.push('/login');
@@ -143,6 +149,8 @@ function InboxPageContent() {
               userId={user.uid}
               onBack={() => setSelectedConversation(null)}
               onOpenLeadDetails={() => setIsDrawerOpen(true)}
+              templates={templates}
+              isLoadingTemplates={isLoadingTemplates}
             />
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground p-4 bg-background">

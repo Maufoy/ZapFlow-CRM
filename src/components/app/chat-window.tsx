@@ -26,7 +26,7 @@ import { ScrollArea } from '../ui/scroll-area';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, doc, updateDoc, query, orderBy, deleteDoc, getDocs, limit, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,6 +54,8 @@ interface ChatWindowProps {
   userId: string;
   onBack: () => void;
   onOpenLeadDetails: () => void;
+  templates: Template[] | null;
+  isLoadingTemplates: boolean;
 }
 
 export default function ChatWindow({
@@ -61,6 +63,8 @@ export default function ChatWindow({
   userId,
   onBack,
   onOpenLeadDetails,
+  templates,
+  isLoadingTemplates,
 }: ChatWindowProps) {
 
   const firestore = useFirestore();
@@ -78,12 +82,6 @@ export default function ChatWindow({
   }, [firestore, user]);
   const { data: pipelineStages } = useCollection<PipelineStage>(stagesQuery);
   
-  const templatesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, 'templates'), where('userId', '==', user.uid), orderBy('title', 'asc'));
-  }, [firestore, user]);
-  const { data: templates, isLoading: isLoadingTemplates } = useCollection<Template>(templatesQuery);
-
   const whatsappInstancesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, 'whatsappInstances'), where('userId', '==', user.uid), limit(1));
@@ -204,6 +202,11 @@ export default function ChatWindow({
     );
   }
 
+  const sortedTemplates = useMemo(() => {
+    if (!templates) return [];
+    return [...templates].sort((a, b) => a.title.localeCompare(b.title));
+  }, [templates]);
+
   return (
     <div className="flex flex-col h-full bg-background">
       <div className="flex items-center p-3 border-b">
@@ -316,7 +319,7 @@ export default function ChatWindow({
 
       <Composer
         onSendMessage={handleSendMessage}
-        templates={templates}
+        templates={sortedTemplates}
         isLoadingTemplates={isLoadingTemplates}
       />
     </div>
