@@ -53,19 +53,20 @@ function NavItem({ item, unreadCount }: { item: typeof navItems[0], unreadCount:
     const isActive = pathname === item.href;
 
     return (
-        <Link href={item.href} passHref>
-            <Button variant="ghost" className={cn(
-              "text-sm font-medium h-auto py-2 px-3",
+        <Link 
+            href={item.href} 
+            className={cn(
+              "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+              "hover:bg-accent hover:text-accent-foreground h-auto py-2 px-3",
               isActive ? "text-primary" : "text-muted-foreground",
-              "hover:bg-accent hover:text-accent-foreground"
-            )}>
-                {item.label}
-                {item.href === '/inbox' && unreadCount > 0 && (
-                    <Badge variant="destructive" className="ml-2 h-5 w-5 flex items-center justify-center p-0 rounded-full">
-                        {unreadCount > 9 ? '9+' : unreadCount}
-                    </Badge>
-                )}
-            </Button>
+            )}
+        >
+            {item.label}
+            {item.href === '/inbox' && unreadCount > 0 && (
+                <Badge variant="destructive" className="ml-2 h-5 w-5 flex items-center justify-center p-0 rounded-full">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                </Badge>
+            )}
         </Link>
     );
 }
