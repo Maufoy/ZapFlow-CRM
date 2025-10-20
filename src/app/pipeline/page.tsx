@@ -14,7 +14,6 @@ import { useRouter } from 'next/navigation';
 import LeadDrawer from '@/components/app/lead-drawer';
 import { Search, Filter, ChevronDown, UserPlus, Tag, ChevronsRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { restoreDefaultStages } from '@/app/configuracoes/actions';
 
 function PipelineSkeleton() {
     return (
@@ -82,13 +81,6 @@ export default function PipelinePage() {
     }
   }, [user, isAuthLoading, isClient, router]);
   
-  useEffect(() => {
-    if (!isLoadingStages && stages?.length === 0 && user) {
-        console.log("No stages found for user, restoring defaults...");
-        restoreDefaultStages(user.uid);
-    }
-  }, [isLoadingStages, stages, user]);
-
   const leads: Lead[] = useMemo(() => {
     if (!conversations) return [];
     return conversations.map(c => ({
@@ -196,6 +188,12 @@ export default function PipelinePage() {
                         onLeadDoubleClick={handleLeadDoubleClick}
                     />
                 )
+            )}
+             {!isLoading && (!stages || stages.length === 0) && (
+              <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-4">
+                <p>Nenhuma etapa de pipeline encontrada.</p>
+                <p className="text-sm">Vá para Configurações -> Tags e Etapas para restaurar as etapas padrão.</p>
+              </div>
             )}
         </div>
       </div>
