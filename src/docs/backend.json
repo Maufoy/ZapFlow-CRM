@@ -209,6 +209,10 @@
         "active": {
           "type": "boolean",
           "description": "Indicates whether the user is active."
+        },
+        "company": {
+          "$ref": "#/entities/Company",
+          "description": "Embedded company data for this user."
         }
       },
       "required": [
@@ -288,6 +292,24 @@
         "order",
         "userId"
       ]
+    },
+     "Company": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Company",
+      "type": "object",
+      "description": "Stores company-specific settings and branding as an embedded object within a User document.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the company."
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "URL for the company's logo.",
+          "format": "uri"
+        }
+      },
+      "required": ["name"]
     }
   },
   "auth": {
@@ -300,7 +322,7 @@
     "paths": {
       "/users/{userId}": {
         "schema": "User",
-        "description": "Stores user profiles. Path-based ownership ensures only the user can modify their own profile. The 'userId' parameter is the Firebase Authentication UID."
+        "description": "Stores user profiles. Path-based ownership ensures only the user can modify their own profile. The 'userId' parameter is the Firebase Authentication UID. Company data is embedded here."
       },
       "/users/{userId}/conversations/{conversationId}": {
         "schema": "Conversation",
@@ -327,6 +349,6 @@
         "description": "Stores WhatsApp instance configurations. This is a root collection. Security rules will enforce that users can only access instances where the 'userId' field matches their UID."
       }
     },
-    "reasoning": "The Firestore structure is designed for user data isolation. `conversations` and `pipelineStages` are subcollections of `users` to enforce strict ownership via path-based security rules. `templates` and `whatsappInstances` are root collections, but each document contains a 'userId' field for secure, user-specific querying. 'tags' remains a global collection for simplicity."
+    "reasoning": "The Firestore structure is designed for user data isolation. `conversations` and `pipelineStages` are subcollections of `users`. `company` data is now embedded directly in the `User` document for simpler, secure access. `templates` and `whatsappInstances` are root collections, but each document contains a 'userId' field for secure, user-specific querying. 'tags' remains a global collection for simplicity."
   }
 }

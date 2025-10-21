@@ -89,13 +89,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         avatarUrl: `https://picsum.photos/seed/${user.uid}/40/40`,
         role: 'vendedor',
         active: true,
-      });
-
-      const companyDocRef = doc(collection(firestore, 'companies'));
-      batch.set(companyDocRef, {
+        company: {
           name: COMPANY.name,
           logoUrl: COMPANY.logoUrl,
-          userId: user.uid,
+        }
       });
 
       const defaultStages = [

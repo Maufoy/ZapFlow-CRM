@@ -2,6 +2,12 @@
 import type { LucideIcon } from 'lucide-react';
 import type { Timestamp } from 'firebase/firestore';
 
+export type Company = {
+  id?: string; // id is optional as it's embedded
+  name: string;
+  logoUrl?: string;
+};
+
 export type User = {
   id: string;
   name: string;
@@ -9,13 +15,7 @@ export type User = {
   avatarUrl: string;
   role: 'admin' | 'gestor' | 'vendedor';
   active: boolean;
-};
-
-export type Company = {
-  id: string;
-  name: string;
-  logoUrl?: string;
-  userId: string;
+  company?: Company;
 };
 
 export type Tag = {

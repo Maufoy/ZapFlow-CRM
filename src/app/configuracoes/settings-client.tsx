@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import Image from 'next/image';
 import { useState, useCallback, useEffect, useRef, Suspense } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, doc, deleteDoc, query, where, getDocs, limit, writeBatch, updateDoc, setDoc, addDoc } from 'firebase/firestore';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import type { WhatsappInstance, User, Template, Company } from '@/lib/types';
@@ -35,13 +35,12 @@ function GeneralTab() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  const companyQuery = useMemoFirebase(() => {
+  const userDocQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return query(collection(firestore, `users/${user.uid}/companies`), limit(1));
+    return doc(firestore, `users/${user.uid}`);
   }, [firestore, user]);
 
-  const { data: companyData, isLoading: isLoadingCompany } = useCollection<Company>(companyQuery);
-  const company = companyData?.[0];
+  const { data: userData, isLoading: isLoadingUser } = useDoc<User>(userDocQuery);
 
   const [companyName, setCompanyName] = useState('');
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -49,11 +48,11 @@ function GeneralTab() {
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (company) {
-      setCompanyName(company.name);
-      setLogoPreview(company.logoUrl || null);
+    if (userData?.company) {
+      setCompanyName(userData.company.name);
+      setLogoPreview(userData.company.logoUrl || null);
     }
-  }, [company]);
+  }, [userData]);
   
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -71,10 +70,10 @@ function GeneralTab() {
 
 
   const handleSave = async () => {
-    if (!user || !firestore) return;
+    if (!user || !firestore || !userData) return;
     setIsSaving(true);
     try {
-        let logoUrl = company?.logoUrl || null;
+        let logoUrl = userData.company?.logoUrl || null;
 
         if (logoFile) {
             const storage = getStorage();
@@ -83,21 +82,16 @@ function GeneralTab() {
             logoUrl = await getDownloadURL(uploadResult.ref);
         }
         
-        const companyCollectionRef = collection(firestore, `users/${user.uid}/companies`);
+        const userDocRef = doc(firestore, 'users', user.uid);
+        
+        const updatedCompanyData = {
+          name: companyName,
+          logoUrl: logoUrl,
+        };
 
-        if (company) { // If company exists, update it
-          const companyRef = doc(firestore, `users/${user.uid}/companies`, company.id);
-          await updateDoc(companyRef, {
-              name: companyName,
-              logoUrl: logoUrl,
-          });
-        } else { // If company doesn't exist, create it
-          await addDoc(companyCollectionRef, {
-            name: companyName,
-            logoUrl: logoUrl,
-            userId: user.uid,
-          });
-        }
+        await updateDoc(userDocRef, {
+            company: updatedCompanyData
+        });
 
         toast({ title: 'Sucesso!', description: 'Os dados da empresa foram atualizados.' });
     } catch (error: any) {
@@ -108,7 +102,7 @@ function GeneralTab() {
     }
   };
   
-  if (isLoadingCompany) {
+  if (isLoadingUser) {
       return (
           <Card>
               <CardHeader>
@@ -780,5 +774,3 @@ export function SettingsClientPage() {
     </Dialog>
   );
 }
-
-    
