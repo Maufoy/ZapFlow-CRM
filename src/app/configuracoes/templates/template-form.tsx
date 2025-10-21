@@ -119,7 +119,7 @@ export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
                                     <Textarea rows={4} {...field} />
                                 </FormControl>
                                 <FormDescription className="mt-2">
-                                    Use `{{'{'}}{'{'}contact.name{'}'}{'}'}` para inserir o nome do contato.
+                                    Use {"{{contact.name}}"} para inserir o nome do contato.
                                 </FormDescription>
                                 <FormMessage />
                             </div>
