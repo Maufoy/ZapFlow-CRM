@@ -18,9 +18,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { DialogFooter } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useFirestore } from "@/firebase";
-import { createTemplate } from "@/firebase/mutations";
+import { createTemplate, updateTemplate } from "@/firebase/mutations";
+import type { Template } from '@/lib/types';
+
 
 const templateFormSchema = z.object({
     title: z.string().trim().min(1, { message: "O título é obrigatório." }),
@@ -37,22 +39,37 @@ const templateFormSchema = z.object({
 interface TemplateFormProps {
     userId: string;
     onSuccess: () => void;
+    templateToEdit?: Template | null;
 }
 
-export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
+export function TemplateForm({ userId, onSuccess, templateToEdit }: TemplateFormProps) {
     const { toast } = useToast();
     const firestore = useFirestore();
     const [isSaving, setIsSaving] = useState(false);
     
+    const isEditMode = !!templateToEdit;
+
     const form = useForm<z.infer<typeof templateFormSchema>>({
         resolver: zodResolver(templateFormSchema),
         defaultValues: {
-            title: '',
-            body: '',
-            category: '',
-            shortcut: ''
+            title: templateToEdit?.title || '',
+            body: templateToEdit?.body || '',
+            category: templateToEdit?.category || '',
+            shortcut: templateToEdit?.shortcut || ''
         }
     });
+    
+    useEffect(() => {
+        if (templateToEdit) {
+            form.reset({
+                title: templateToEdit.title,
+                body: templateToEdit.body,
+                category: templateToEdit.category || '',
+                shortcut: templateToEdit.shortcut || ''
+            });
+        }
+    }, [templateToEdit, form]);
+
 
     const onSubmit = async (data: z.infer<typeof templateFormSchema>) => {
         if (!firestore) {
@@ -62,9 +79,14 @@ export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
 
         setIsSaving(true);
         try {
-            createTemplate(firestore, { ...data, userId });
+            if (isEditMode && templateToEdit.id) {
+                await updateTemplate(firestore, templateToEdit.id, data);
+                toast({ title: "Template atualizado!", description: "Sua mensagem rápida foi salva com sucesso." });
+            } else {
+                createTemplate(firestore, { ...data, userId });
+                toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva com sucesso e estará disponível em breve." });
+            }
             
-            toast({ title: "Template criado!", description: "Sua mensagem rápida foi salva com sucesso e estará disponível em breve." });
             form.reset();
             onSuccess();
         } catch (error: any) {
@@ -119,7 +141,7 @@ export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
                                     <Textarea rows={4} {...field} />
                                 </FormControl>
                                 <FormDescription className="mt-2">
-                                    Use {"{{contact.name}}"} para inserir o nome do contato.
+                                    Use {'{{contact.name}}'} para inserir o nome do contato.
                                 </FormDescription>
                                 <FormMessage />
                             </div>
@@ -142,7 +164,7 @@ export function TemplateForm({ userId, onSuccess }: TemplateFormProps) {
                 <DialogFooter>
                     <Button type="submit" disabled={isSaving}>
                         {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Salvar Template
+                        {isEditMode ? "Salvar Alterações" : "Salvar Template"}
                     </Button>
                 </DialogFooter>
             </form>

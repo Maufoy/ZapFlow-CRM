@@ -15,8 +15,11 @@ import type { Template } from '@/lib/types';
 import { useMemo } from 'react';
 
 
-// This is now a Client Component
-export function TemplatesList() {
+interface TemplatesListProps {
+  onEditTemplate: (template: Template) => void;
+}
+
+export function TemplatesList({ onEditTemplate }: TemplatesListProps) {
     const firestore = useFirestore();
     const { user } = useUser();
 
@@ -73,7 +76,7 @@ export function TemplatesList() {
             </TableHeader>
             <TableBody>
                 {sortedTemplates.map(template => (
-                    <TemplateRow key={template.id} template={template} />
+                    <TemplateRow key={template.id} template={template} onEdit={onEditTemplate} />
                 ))}
             </TableBody>
         </Table>

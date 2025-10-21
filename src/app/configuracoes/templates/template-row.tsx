@@ -29,7 +29,7 @@ import { useState } from 'react';
 import { deleteTemplate } from '../actions';
 
 
-export function TemplateRow({ template }: { template: Template }) {
+export function TemplateRow({ template, onEdit }: { template: Template, onEdit: (template: Template) => void }) {
     const { toast } = useToast();
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -60,7 +60,7 @@ export function TemplateRow({ template }: { template: Template }) {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem disabled>Editar</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => onEdit(template)}>Editar</DropdownMenuItem>
                       <AlertDialogTrigger asChild>
                         <DropdownMenuItem className="text-destructive">Apagar</DropdownMenuItem>
                       </AlertDialogTrigger>

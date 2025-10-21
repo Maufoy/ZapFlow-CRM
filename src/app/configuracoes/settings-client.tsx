@@ -506,6 +506,7 @@ export function SettingsClientPage() {
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
 
@@ -518,6 +519,23 @@ export function SettingsClientPage() {
       router.push('/login');
     }
   }, [user, isAuthLoading, isClient, router]);
+
+  const handleEditTemplate = useCallback((template: Template) => {
+    setEditingTemplate(template);
+    setIsTemplateDialogOpen(true);
+  }, []);
+  
+  const handleOpenNewTemplateDialog = () => {
+    setEditingTemplate(null);
+    setIsTemplateDialogOpen(true);
+  };
+
+  const handleDialogChange = (open: boolean) => {
+    if (!open) {
+      setEditingTemplate(null);
+    }
+    setIsTemplateDialogOpen(open);
+  };
   
  const handleRestoreTemplates = async () => {
     if (!user || !firestore) {
@@ -585,7 +603,7 @@ export function SettingsClientPage() {
   }
 
   return (
-    <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
+    <Dialog open={isTemplateDialogOpen} onOpenChange={handleDialogChange}>
         <Tabs defaultValue="general" className="w-full" onValueChange={setActiveTab} value={activeTab}>
         <TabsList>
             <TabsTrigger value="general">Geral</TabsTrigger>
@@ -629,12 +647,12 @@ export function SettingsClientPage() {
                             </AlertDialogContent>
                         </AlertDialog>
                         <DialogTrigger asChild>
-                            <Button>Novo Template</Button>
+                            <Button onClick={handleOpenNewTemplateDialog}>Novo Template</Button>
                         </DialogTrigger>
                     </div>
                 </CardHeader>
                 <CardContent>
-                   {activeTab === 'templates' && <TemplatesList />}
+                   {activeTab === 'templates' && <TemplatesList onEditTemplate={handleEditTemplate} />}
                 </CardContent>
             </Card>
         </TabsContent>
@@ -645,14 +663,18 @@ export function SettingsClientPage() {
             <IntegrationsTab />
         </TabsContent>
         </Tabs>
-         <DialogContent className="sm:max-w-[625px]">
+        <DialogContent className="sm:max-w-[625px]">
             <DialogHeader>
-                <DialogTitle>Novo Template</DialogTitle>
-                <DialogDescription>Crie uma nova mensagem rápida para reutilizar nas suas conversas.</DialogDescription>
+                <DialogTitle>{editingTemplate ? "Editar Template" : "Novo Template"}</DialogTitle>
+                <DialogDescription>
+                    {editingTemplate ? "Altere as informações do seu template." : "Crie uma nova mensagem rápida para reutilizar nas suas conversas."}
+                </DialogDescription>
             </DialogHeader>
             <TemplateForm 
+               key={editingTemplate?.id || 'new'}
                userId={user.uid}
-               onSuccess={() => setIsTemplateDialogOpen(false)}
+               onSuccess={() => handleDialogChange(false)}
+               templateToEdit={editingTemplate}
             />
         </DialogContent>
     </Dialog>
