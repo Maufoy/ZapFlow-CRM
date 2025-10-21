@@ -53,12 +53,12 @@ export default function AppHeader({ unreadCount, isWhatsappConnected }: AppHeade
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-card px-4 sm:px-6">
       
       {/* Desktop Logo & Nav */}
-      <div className="flex items-center gap-6">
+      <div className="hidden md:flex items-center gap-6">
         <Link href="/">
           <ZapFlowLogo />
         </Link>
         
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="flex items-center gap-1">
           {navItems.map((item) => (
               <Link
                 key={item.href} 
