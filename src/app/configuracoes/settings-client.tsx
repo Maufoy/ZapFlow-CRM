@@ -1,3 +1,4 @@
+
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,7 +18,7 @@ import Image from 'next/image';
 import { useState, useCallback, useEffect, useRef, Suspense } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, deleteDoc, query, where, getDocs, limit, writeBatch, updateDoc, setDoc } from 'firebase/firestore';
+import { collection, doc, deleteDoc, query, where, getDocs, limit, writeBatch, updateDoc, setDoc, addDoc } from 'firebase/firestore';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import type { WhatsappInstance, User, Template, Company } from '@/lib/types';
 import { useAuth } from '@/contexts/auth-context';
@@ -36,7 +37,7 @@ function GeneralTab() {
 
   const companyQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return query(collection(firestore, 'companies'), where('userId', '==', user.uid), limit(1));
+    return query(collection(firestore, `users/${user.uid}/companies`), limit(1));
   }, [firestore, user]);
 
   const { data: companyData, isLoading: isLoadingCompany } = useCollection<Company>(companyQuery);
@@ -70,10 +71,10 @@ function GeneralTab() {
 
 
   const handleSave = async () => {
-    if (!user || !firestore || !company) return;
+    if (!user || !firestore) return;
     setIsSaving(true);
     try {
-        let logoUrl = company.logoUrl;
+        let logoUrl = company?.logoUrl || null;
 
         if (logoFile) {
             const storage = getStorage();
@@ -82,11 +83,21 @@ function GeneralTab() {
             logoUrl = await getDownloadURL(uploadResult.ref);
         }
         
-        const companyRef = doc(firestore, 'companies', company.id);
-        await updateDoc(companyRef, {
+        const companyCollectionRef = collection(firestore, `users/${user.uid}/companies`);
+
+        if (company) { // If company exists, update it
+          const companyRef = doc(firestore, `users/${user.uid}/companies`, company.id);
+          await updateDoc(companyRef, {
+              name: companyName,
+              logoUrl: logoUrl,
+          });
+        } else { // If company doesn't exist, create it
+          await addDoc(companyCollectionRef, {
             name: companyName,
             logoUrl: logoUrl,
-        });
+            userId: user.uid,
+          });
+        }
 
         toast({ title: 'Sucesso!', description: 'Os dados da empresa foram atualizados.' });
     } catch (error: any) {
@@ -769,3 +780,5 @@ export function SettingsClientPage() {
     </Dialog>
   );
 }
+
+    

@@ -336,6 +336,10 @@
         "schema": "PipelineStage",
         "description": "Stores the customizable stages of the sales pipeline for a specific user. Path-based ownership simplifies security rules."
       },
+       "/users/{userId}/companies/{companyId}": {
+        "schema": "Company",
+        "description": "Stores company-specific settings for a tenant. Security rules will enforce that only the user where the 'userId' field matches their UID can write."
+      },
       "/templates/{templateId}": {
         "schema": "Template",
         "description": "Stores message templates. This is a root collection. Security rules will enforce that users can only access templates where the 'userId' field matches their UID."
@@ -347,12 +351,10 @@
        "/whatsappInstances/{instanceId}": {
         "schema": "WhatsappInstance",
         "description": "Stores WhatsApp instance configurations. This is a root collection. Security rules will enforce that users can only access instances where the 'userId' field matches their UID."
-      },
-      "/companies/{companyId}": {
-        "schema": "Company",
-        "description": "Stores company-specific settings for a tenant. Security rules will enforce that only the user where the 'userId' field matches their UID can write."
       }
     },
-    "reasoning": "The Firestore structure is designed for user data isolation. `conversations` and `pipelineStages` are subcollections of `users` to enforce strict ownership via path-based security rules. `templates`, `whatsappInstances`, and `companies` are root collections, but each document contains a 'userId' field for secure, user-specific querying. 'tags' remains a global collection for simplicity."
+    "reasoning": "The Firestore structure is designed for user data isolation. `conversations`, `pipelineStages`, and `companies` are subcollections of `users` to enforce strict ownership via path-based security rules. `templates` and `whatsappInstances` are root collections, but each document contains a 'userId' field for secure, user-specific querying. 'tags' remains a global collection for simplicity."
   }
 }
+
+    
