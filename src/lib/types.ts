@@ -1,4 +1,3 @@
-
 'use client';
 import type { LucideIcon } from 'lucide-react';
 import type { Timestamp } from 'firebase/firestore';
@@ -10,6 +9,13 @@ export type User = {
   avatarUrl: string;
   role: 'admin' | 'gestor' | 'vendedor';
   active: boolean;
+};
+
+export type Company = {
+  id: string;
+  name: string;
+  logoUrl?: string;
+  userId: string;
 };
 
 export type Tag = {
@@ -101,4 +107,3 @@ export type Template = {
   userId: string;
   shortcut?: string;
 };
-

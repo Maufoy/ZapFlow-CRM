@@ -5,6 +5,7 @@ import { Auth, onAuthStateChanged, User, signInWithEmailAndPassword, signOut, cr
 import { useFirebase, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { doc, setDoc, writeBatch, collection } from 'firebase/firestore';
+import { COMPANY } from '@/lib/company';
 
 interface AuthContextType {
   user: User | null;
@@ -88,6 +89,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         avatarUrl: `https://picsum.photos/seed/${user.uid}/40/40`,
         role: 'vendedor',
         active: true,
+      });
+
+      const companyDocRef = doc(collection(firestore, 'companies'));
+      batch.set(companyDocRef, {
+          name: COMPANY.name,
+          logoUrl: COMPANY.logoUrl,
+          userId: user.uid,
       });
 
       const defaultStages = [

@@ -5,12 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { COMPANY } from '@/lib/company';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, Loader2, AlertCircle, CheckCircle, Trash2, RefreshCw } from 'lucide-react';
+import { MoreHorizontal, Loader2, AlertCircle, CheckCircle, Trash2, RefreshCw, Upload } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -18,8 +17,9 @@ import Image from 'next/image';
 import { useState, useCallback, useEffect, useRef, Suspense } from 'react';
 import { getWhatsappConnectionQrCode, getWhatsappInstanceStatus } from '@/ai/flows/evolution-api';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, deleteDoc, query, where, getDocs, limit, writeBatch } from 'firebase/firestore';
-import type { WhatsappInstance, User, Template } from '@/lib/types';
+import { collection, doc, deleteDoc, query, where, getDocs, limit, writeBatch, updateDoc, setDoc } from 'firebase/firestore';
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+import type { WhatsappInstance, User, Template, Company } from '@/lib/types';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
 import { users as mockUsers } from '@/lib/mock-data';
@@ -31,9 +31,87 @@ import { TemplateForm } from './templates/template-form';
 
 function GeneralTab() {
   const { toast } = useToast();
-  const handleSave = () => {
-    toast({ title: 'Salvo localmente', description: 'As configurações gerais foram salvas.' });
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const companyQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, 'companies'), where('userId', '==', user.uid), limit(1));
+  }, [firestore, user]);
+
+  const { data: companyData, isLoading: isLoadingCompany } = useCollection<Company>(companyQuery);
+  const company = companyData?.[0];
+
+  const [companyName, setCompanyName] = useState('');
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (company) {
+      setCompanyName(company.name);
+      setLogoPreview(company.logoUrl || null);
+    }
+  }, [company]);
+  
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && file.type === 'image/jpeg') {
+        setLogoFile(file);
+        setLogoPreview(URL.createObjectURL(file));
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Formato de ficheiro inválido',
+            description: 'Por favor, selecione um ficheiro JPG.'
+        });
+    }
+  };
+
+
+  const handleSave = async () => {
+    if (!user || !firestore || !company) return;
+    setIsSaving(true);
+    try {
+        let logoUrl = company.logoUrl;
+
+        if (logoFile) {
+            const storage = getStorage();
+            const fileRef = storageRef(storage, `logos/${user.uid}/${logoFile.name}`);
+            const uploadResult = await uploadBytes(fileRef, logoFile);
+            logoUrl = await getDownloadURL(uploadResult.ref);
+        }
+        
+        const companyRef = doc(firestore, 'companies', company.id);
+        await updateDoc(companyRef, {
+            name: companyName,
+            logoUrl: logoUrl,
+        });
+
+        toast({ title: 'Sucesso!', description: 'Os dados da empresa foram atualizados.' });
+    } catch (error: any) {
+        console.error("Error saving company data:", error);
+        toast({ variant: 'destructive', title: 'Erro ao salvar', description: error.message });
+    } finally {
+        setIsSaving(false);
+    }
+  };
+  
+  if (isLoadingCompany) {
+      return (
+          <Card>
+              <CardHeader>
+                  <CardTitle>Geral</CardTitle>
+                  <CardDescription>Gerencie as configurações da sua empresa.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                  <Loader2 className="animate-spin" />
+                  <p>A carregar dados da empresa...</p>
+              </CardContent>
+          </Card>
+      )
   }
+  
   return (
     <Card>
       <CardHeader>
@@ -43,17 +121,28 @@ function GeneralTab() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="companyName">Nome da Empresa</Label>
-          <Input id="companyName" defaultValue={COMPANY.name} />
+          <Input id="companyName" value={companyName} onChange={e => setCompanyName(e.target.value)} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="logoUrl">URL do Logo</Label>
-          <Input id="logoUrl" defaultValue={COMPANY.logoUrl} />
+            <Label>Logo da Empresa (JPG)</Label>
+             <Input id="logo-upload" type="file" accept="image/jpeg" onChange={handleLogoChange} className="hidden" />
+             <label htmlFor="logo-upload" className="cursor-pointer">
+                <div className="flex items-center justify-center w-full h-32 border-2 border-dashed rounded-lg text-muted-foreground hover:bg-accent">
+                    {logoPreview ? (
+                        <Image src={logoPreview} alt="Pré-visualização do logo" width={128} height={128} className="object-contain h-full" />
+                    ): (
+                        <div className="text-center">
+                            <Upload className="mx-auto h-8 w-8 mb-2" />
+                            <p>Clique para enviar um ficheiro</p>
+                        </div>
+                    )}
+                </div>
+            </label>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="domainLabel">Domínio</Label>
-          <Input id="domainLabel" defaultValue={COMPANY.domainLabel} readOnly />
-        </div>
-        <Button onClick={handleSave}>ATUALIZAR DADOS DA EMPRESA</Button>
+        <Button onClick={handleSave} disabled={isSaving}>
+            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            ATUALIZAR DADOS DA EMPRESA
+        </Button>
       </CardContent>
     </Card>
   )
