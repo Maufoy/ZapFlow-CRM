@@ -38,47 +38,6 @@ export async function createWhatsappInstance(payload: CreateInstancePayload): Pr
   }
 }
 
-
-export async function restoreDefaultStages(userId: string): Promise<{ success: boolean; error?: string }> {
-    if (!userId) {
-        return { success: false, error: "User ID is required." };
-    }
-
-    const defaultStages = [
-        { name: 'Novo', order: 0 },
-        { name: 'Qualificação', order: 1 },
-        { name: 'Negociação', order: 2 },
-        { name: 'Ganho', order: 3 },
-        { name: 'Perdido', order: 4 }
-    ];
-
-    try {
-        const adminApp = initializeAdminApp();
-        const db = getFirestore(adminApp);
-        const batch = db.batch();
-        const stagesRef = db.collection(`users/${userId}/pipelineStages`);
-        
-        // Delete existing stages
-        const snapshot = await stagesRef.get();
-        snapshot.docs.forEach(doc => batch.delete(doc.ref));
-        
-        // Add default stages
-        defaultStages.forEach(stage => {
-            const stageDoc = stagesRef.doc(); // Create a new doc reference in the collection
-            batch.set(stageDoc, { ...stage, userId });
-        });
-
-        await batch.commit();
-        revalidatePath('/pipeline');
-        revalidatePath('/configuracoes');
-        
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error restoring default stages:", error);
-        return { success: false, error: error.message || "An unknown error occurred." };
-    }
-}
-
 interface DeleteTemplatePayload {
   templateId: string;
 }

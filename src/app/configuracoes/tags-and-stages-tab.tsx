@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,7 +15,6 @@ import { useToast } from '@/hooks/use-toast';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { restoreDefaultStages } from './actions';
 
 function SortableStageItem({ stage, onDelete }: { stage: PipelineStage, onDelete: (id: string) => void }) {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: stage.id });
@@ -58,6 +56,7 @@ function SortableStageItem({ stage, onDelete }: { stage: PipelineStage, onDelete
 export function TagsAndStagesTab({ userId }: { userId: string }) {
     const { toast } = useToast();
     const firestore = useFirestore();
+    const [isRestoring, setIsRestoring] = useState(false);
     
     // Tags Logic
     const tagsQuery = useMemoFirebase(() => {
@@ -178,11 +177,40 @@ export function TagsAndStagesTab({ userId }: { userId: string }) {
     };
 
     const handleRestoreDefaultStages = async () => {
-        const result = await restoreDefaultStages(userId);
-        if (result.success) {
-            toast({ title: 'Etapas restauradas!', description: 'As etapas padrão do funil foram criadas com sucesso.' });
-        } else {
-            toast({ variant: 'destructive', title: 'Erro ao restaurar', description: result.error });
+        if (!firestore || !userId) {
+            toast({ variant: 'destructive', title: 'Erro', description: 'Utilizador ou base de dados indisponível.' });
+            return;
+        }
+
+        setIsRestoring(true);
+
+        const defaultStages = [
+            { name: 'Novo', order: 0 },
+            { name: 'Qualificação', order: 1 },
+            { name: 'Negociação', order: 2 },
+            { name: 'Ganho', order: 3 },
+            { name: 'Perdido', order: 4 }
+        ];
+
+        try {
+            const batch = writeBatch(firestore);
+            const stagesRef = collection(firestore, `users/${userId}/pipelineStages`);
+            
+            const snapshot = await getDocs(stagesRef);
+            snapshot.docs.forEach(doc => batch.delete(doc.ref));
+            
+            defaultStages.forEach(stage => {
+                const stageDoc = doc(stagesRef);
+                batch.set(stageDoc, { ...stage, userId });
+            });
+
+            await batch.commit();
+            toast({ title: 'Etapas restauradas!', description: 'As etapas padrão do funil foram recriadas.' });
+        } catch (error: any) {
+            console.error("Error restoring default stages:", error);
+            toast({ variant: 'destructive', title: 'Erro ao restaurar', description: error.message || 'Ocorreu um erro desconhecido.' });
+        } finally {
+            setIsRestoring(false);
         }
     };
     
@@ -260,7 +288,11 @@ export function TagsAndStagesTab({ userId }: { userId: string }) {
               </div>
               <AlertDialog>
                   <AlertDialogTrigger asChild>
-                      <Button variant="outline" size="sm"><RefreshCw className="mr-2 h-4 w-4" />Restaurar padrão</Button>
+                      <Button variant="outline" size="sm" disabled={isRestoring}>
+                        {isRestoring && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        <RefreshCw className="mr-2 h-4 w-4" />
+                        Restaurar padrão
+                      </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                       <AlertDialogHeader>
