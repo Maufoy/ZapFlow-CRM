@@ -26,23 +26,26 @@ import { Button } from '@/components/ui/button';
 import { MoreHorizontal, Loader2 } from 'lucide-react';
 import { Template } from '@/lib/types';
 import { useState } from 'react';
-import { deleteTemplate } from '../actions';
+import { useFirestore } from '@/firebase';
+import { doc, deleteDoc } from 'firebase/firestore';
 
 
 export function TemplateRow({ template, onEdit }: { template: Template, onEdit: (template: Template) => void }) {
     const { toast } = useToast();
+    const firestore = useFirestore();
     const [isDeleting, setIsDeleting] = useState(false);
 
     const handleDelete = async () => {
-        if (!template.id) return;
+        if (!template.id || !firestore) return;
         setIsDeleting(true);
-        const result = await deleteTemplate({ templateId: template.id });
-        if (result.success) {
+        try {
+            const templateRef = doc(firestore, 'templates', template.id);
+            await deleteDoc(templateRef);
             toast({ title: "Template apagado", description: "A mensagem rápida foi removida.", variant: "destructive" });
-        } else {
-            toast({ variant: 'destructive', title: "Erro ao apagar", description: result.error });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: "Erro ao apagar", description: error.message });
+            setIsDeleting(false); // Only set back to false on error, on success the component unmounts
         }
-        // No need to set isDeleting back to false, as the component will be removed from the list on success
     };
     
     return (
