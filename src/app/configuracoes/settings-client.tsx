@@ -774,5 +774,3 @@ export function SettingsClientPage() {
     </Dialog>
   );
 }
-
-    
