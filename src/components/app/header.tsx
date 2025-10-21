@@ -50,7 +50,7 @@ const navItems = [
 export default function AppHeader({ unreadCount, isWhatsappConnected }: AppHeaderProps) {
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-card px-4 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-card px-4 sm:px-6 relative">
       
       {/* Desktop Logo & Nav */}
       <div className="hidden md:flex items-center gap-6">
@@ -92,13 +92,12 @@ export default function AppHeader({ unreadCount, isWhatsappConnected }: AppHeade
         </nav>
       </div>
 
-       {/* Mobile Logo (centered) */}
-       <div className="md:hidden flex-1 flex justify-center">
-         <Link href="/">
-           <ZapFlowLogo />
-         </Link>
-       </div>
-
+      {/* Mobile Logo (centered) */}
+      <div className="md:hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+        <Link href="/">
+          <ZapFlowLogo />
+        </Link>
+      </div>
 
       <div className="flex items-center gap-4 ml-auto">
         <TooltipProvider>
