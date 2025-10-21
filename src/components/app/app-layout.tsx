@@ -5,6 +5,7 @@ import AppHeader from './header';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import type { Conversation, WhatsappInstance } from '@/lib/types';
+import BottomNav from './bottom-nav';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { user } = useUser();
@@ -33,9 +34,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
       <div className="flex flex-col h-screen">
         <AppHeader unreadCount={totalUnreadCount} isWhatsappConnected={isWhatsappConnected} />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 bg-background">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 bg-background pb-24 md:pb-8">
           {children}
         </main>
+        <BottomNav unreadCount={totalUnreadCount} />
       </div>
   );
 }
