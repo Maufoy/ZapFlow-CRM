@@ -1,7 +1,7 @@
 'use server';
 
 import { initializeAdminApp } from '@/firebase/server-init';
-import { getFirestore, collection, addDoc, doc, writeBatch, getDocs, query, deleteDoc, where } from 'firebase-admin/firestore';
+import { getFirestore } from 'firebase-admin/firestore';
 import type { WhatsappInstance, Template } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 
@@ -17,7 +17,7 @@ export async function createWhatsappInstance(payload: CreateInstancePayload): Pr
     const adminApp = initializeAdminApp();
     const db = getFirestore(adminApp);
     
-    const instanceRef = collection(db, 'whatsappInstances');
+    const instanceRef = db.collection('whatsappInstances');
 
     const newInstance: Omit<WhatsappInstance, 'id'> = {
       userId,
@@ -25,7 +25,7 @@ export async function createWhatsappInstance(payload: CreateInstancePayload): Pr
       isConnected: true,
     };
     
-    await addDoc(instanceRef, newInstance);
+    await instanceRef.add(newInstance);
 
     revalidatePath('/configuracoes');
     revalidatePath('/inbox');
@@ -55,17 +55,16 @@ export async function restoreDefaultStages(userId: string): Promise<{ success: b
     try {
         const adminApp = initializeAdminApp();
         const db = getFirestore(adminApp);
-        const batch = writeBatch(db);
-        const stagesRef = collection(db, `users/${userId}/pipelineStages`);
+        const batch = db.batch();
+        const stagesRef = db.collection(`users/${userId}/pipelineStages`);
         
         // Delete existing stages
-        const q = query(stagesRef);
-        const snapshot = await getDocs(q);
+        const snapshot = await stagesRef.get();
         snapshot.docs.forEach(doc => batch.delete(doc.ref));
         
         // Add default stages
         defaultStages.forEach(stage => {
-            const stageDoc = doc(stagesRef);
+            const stageDoc = stagesRef.doc(); // Create a new doc reference in the collection
             batch.set(stageDoc, { ...stage, userId });
         });
 
@@ -91,8 +90,8 @@ export async function deleteTemplate(payload: DeleteTemplatePayload): Promise<{ 
     const adminApp = initializeAdminApp();
     const db = getFirestore(adminApp);
     
-    const templateRef = doc(db, 'templates', templateId);
-    await deleteDoc(templateRef);
+    const templateRef = db.doc(`templates/${templateId}`);
+    await templateRef.delete();
 
     revalidatePath('/configuracoes');
     revalidatePath('/inbox'); // Revalidate inbox to update template picker
